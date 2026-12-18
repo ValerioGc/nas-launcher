@@ -230,7 +230,9 @@ async function submit() {
       </div>
 
       <div v-if="askFilePassword" class="config_field">
-        <label class="config_label" for="config_file_password">{{ t('filePassword') }}</label>
+        <label class="config_label" for="config_file_password">
+          {{ t(mode === 'export' ? 'filePasswordOptional' : 'filePassword') }}
+        </label>
         <CommonPasswordInput
           id="config_file_password"
           v-model="filePassword"

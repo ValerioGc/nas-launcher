@@ -7,7 +7,7 @@ use crate::{
         eject::{self, EjectRequest, LockRequest},
         inventory::{self, Disk},
         network::{self, NetworkDisks, NetworkRequest},
-        InitializeAccepted, InitializeRequest, RenameRequest, SmartRequest,
+        InitializeAccepted, InitializeRequest, MountRequest, RenameRequest, SmartRequest,
     },
 };
 use axum::{
@@ -95,6 +95,20 @@ async fn smart_disk(
     ValidJson(input): ValidJson<SmartRequest>,
 ) -> Result<Json<serde_json::Value>, ApiFailure> {
     storage::smart_data(input).await.map(Json)
+}
+
+/// Mounts a data volume that the discovery left unmounted, or says why it cannot.
+#[utoipa::path(
+    post,
+    path = "/storage/disks/mount",
+    request_body = MountRequest,
+    responses((status = NO_CONTENT))
+)]
+async fn mount_disk(
+    ValidJson(input): ValidJson<MountRequest>,
+) -> Result<axum::http::StatusCode, ApiFailure> {
+    storage::mount_volume(input).await?;
+    Ok(axum::http::StatusCode::NO_CONTENT)
 }
 
 /// Ejects an external disk, unless it is marked as not removable.
@@ -217,6 +231,7 @@ pub fn routes() -> OpenApiRouter<AppState> {
         .routes(routes!(initialize_disk))
         .routes(routes!(rename_disk))
         .routes(routes!(smart_disk))
+        .routes(routes!(mount_disk))
         .routes(routes!(eject_disk))
         .routes(routes!(locks, set_lock))
 }

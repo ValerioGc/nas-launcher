@@ -374,6 +374,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/storage/disks/mount': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Mounts a data volume that the discovery left unmounted, or says why it cannot. */
+    post: operations['postStorageDisksMount'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/storage/disks/eject': {
     parameters: {
       query?: never;
@@ -1779,6 +1796,9 @@ export interface components {
       checkOnOpen?: boolean;
       /** @description Applies updates found by the associated check. */
       updateOnOpen?: boolean;
+    };
+    MountRequest: {
+      device: string;
     };
     /** @description The components installed on the NAS and their updates. */
     NasUpdates: {
@@ -3288,6 +3308,46 @@ export interface operations {
       };
     };
     responses: {
+      /** @description The request was refused */
+      '4XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description The launcher or the machine could not answer */
+      '5XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  postStorageDisksMount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MountRequest'];
+      };
+    };
+    responses: {
+      /** @description Success */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description The request was refused */
       '4XX': {
         headers: {

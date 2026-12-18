@@ -1018,8 +1018,9 @@ describe('apply-hostname.sh', () => {
     writeFileSync(hosts, initial);
     writeFileSync(join(state, 'hostname'), name);
     const calls = join(temp.path, 'hostname-calls');
+    const restarts = join(temp.path, 'systemctl-calls');
     fakeCommand(temp.path, 'hostname', 'echo debian');
-    fakeCommand(temp.path, 'systemctl', 'exit 0');
+    fakeCommand(temp.path, 'systemctl', `printf '%s\\n' "$*" >> ${JSON.stringify(restarts)}`);
     fakeCommand(
       temp.path,
       'hostnamectl',
@@ -1039,6 +1040,7 @@ describe('apply-hostname.sh', () => {
       hosts: readFileSync(hosts, 'utf8'),
       initial,
       calls: existsSync(calls) ? readFileSync(calls, 'utf8') : '',
+      restarts: existsSync(restarts) ? readFileSync(restarts, 'utf8') : '',
       error: existsSync(join(state, 'hostname.error'))
         ? readFileSync(join(state, 'hostname.error'), 'utf8')
         : '',
@@ -1052,6 +1054,8 @@ describe('apply-hostname.sh', () => {
     expect(changed.hosts).toContain('127.0.0.1 localhost\n');
     expect(changed.hosts).toContain('192.168.1.10 printer\n');
     expect(changed.calls).toContain('--static --transient hostname nas-valerio');
+    expect(changed.restarts).toContain('try-restart --no-block nas-os-gateway.service');
+    expect(changed.restarts).toContain('try-restart --no-block avahi-daemon.service');
     expect(changed.error).toBe('');
   });
 
@@ -1060,6 +1064,7 @@ describe('apply-hostname.sh', () => {
     expect(changed.result.code).not.toBe(0);
     expect(changed.hosts).toBe(changed.initial);
     expect(changed.error).toContain('refused');
+    expect(changed.restarts).not.toContain('avahi-daemon');
   });
 
   it('rejects an invalid name before changing the system', () => {

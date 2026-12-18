@@ -10,10 +10,12 @@ import CommonIcon from '@/components/commons/CommonIcon.vue';
 
 const shell = useShellStore();
 const tabsScroll = ref<HTMLElement>();
+const tabsBefore = ref(false);
 const moreTabs = ref(false);
 
 function updateOverflow() {
   const element = tabsScroll.value;
+  tabsBefore.value = !!element && element.scrollLeft > 1;
   moreTabs.value = !!element && element.scrollWidth - element.clientWidth - element.scrollLeft > 1;
 }
 
@@ -73,6 +75,13 @@ watch(() => shell.openApps, updateOverflow, { flush: 'post' });
         </li>
       </ul>
     </div>
+    <span
+      v-if="tabsBefore"
+      class="app_tabs_overflow app_tabs_overflow_start"
+      data-testid="app_tabs_overflow_start"
+    >
+      <CommonIcon :src="chevronRightIcon" :label="t('moreOpenAppsBefore')" tinted />
+    </span>
     <span v-if="moreTabs" class="app_tabs_overflow" data-testid="app_tabs_overflow">
       <CommonIcon :src="chevronRightIcon" :label="t('moreOpenApps')" tinted />
     </span>
@@ -112,6 +121,13 @@ watch(() => shell.openApps, updateOverflow, { flush: 'post' });
   pointer-events: none;
   background: linear-gradient(to right, transparent, var(--surface) 50%);
   color: var(--theme-foreground);
+
+  // The same arrow and fade, mirrored to point at the tabs hidden on the left.
+  &_start {
+    right: auto;
+    left: 0;
+    transform: scaleX(-1);
+  }
 }
 
 .app_tab {

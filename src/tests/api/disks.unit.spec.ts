@@ -25,6 +25,17 @@ describe('what the disk manager may ask about the disks', () => {
     });
   });
 
+  it('mounts a data volume by its device name, waiting for the discovery', async () => {
+    await diskCall('mount-disk', { device: 'sdc1' })?.();
+
+    expect(request).toHaveBeenCalledWith('/storage/disks/mount', {
+      method: 'POST',
+      body: JSON.stringify({ device: 'sdc1' }),
+      signal: expect.any(AbortSignal),
+    });
+    expect(diskCall('mount-disk', { device: '/dev/sdc1' })).toBeNull();
+  });
+
   it('reads and changes the marks of the disks not to be ejected', async () => {
     await expect(diskCall('disk-locks', {})?.()).resolves.toEqual(['ab12-cd34']);
     await diskCall('lock-disk', { uuid: 'AB12-CD34', locked: true })?.();

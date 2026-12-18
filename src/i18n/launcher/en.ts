@@ -33,6 +33,7 @@ export default {
     'The application does not answer. It can be started or restarted from the Application manager.',
   openApps: 'Open applications',
   moreOpenApps: 'More tabs to the right',
+  moreOpenAppsBefore: 'More tabs to the left',
   light: 'Light',
   dark: 'Dark',
   system: 'System',

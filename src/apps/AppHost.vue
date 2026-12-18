@@ -67,6 +67,11 @@ function attach(id: string, frame: HTMLIFrameElement | null) {
   }
 }
 
+/** Whether the page of an application has shown up, so a later start leaves it as it is. */
+function shown(id: string) {
+  return bridge.ready.has(id) || loaded.has(id);
+}
+
 /**
  * The cover stays until the application says it is ready, so its own first paint and loading
  * text stay behind it
@@ -76,7 +81,7 @@ function covered(id: string) {
     return false;
   }
 
-  return shell.starting.includes(id) || (!bridge.ready.has(id) && !loaded.has(id));
+  return !shown(id);
 }
 
 async function announce(id: string, url: string) {
@@ -166,7 +171,7 @@ function retry(id: string) {
         </CommonEmpty>
 
         <iframe
-          v-if="!shell.starting.includes(app.id) && !shell.startErrors[app.id]"
+          v-if="!shell.startErrors[app.id] && (shown(app.id) || !shell.starting.includes(app.id))"
           :key="reloads.get(app.id) ?? 0"
           :ref="(element) => attach(app.id, element as HTMLIFrameElement | null)"
           :src="address(app.id, app.entry.source.url)"

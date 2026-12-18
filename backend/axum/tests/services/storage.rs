@@ -273,3 +273,104 @@ fn a_disk_in_standby_is_told_from_one_that_cannot_be_read() {
         &serde_json::json!({ "smart_status": { "passed": true } })
     ));
 }
+
+fn volume(id: &str) -> Disk {
+    Disk {
+        id: id.to_owned(),
+        name: "Dati".to_owned(),
+        device: Some(format!("/dev/{id}")),
+        kind: "local",
+        disk_type: "part".to_owned(),
+        size_bytes: 1024,
+        mount: None,
+        filesystem: Some("ext4".to_owned()),
+        model: None,
+        transport: Some("sata".to_owned()),
+        removable: false,
+        read_only: false,
+        initializable: false,
+        parent: Some("sdc".to_owned()),
+        uuid: Some("AB-12".to_owned()),
+        system_disk: false,
+        identity: "wwn/1/1024".to_owned(),
+        encryption: None,
+        keys: None,
+    }
+}
+
+#[test]
+fn only_an_unmounted_data_volume_the_discovery_knows_can_be_mounted() {
+    let mounted = Disk {
+        id: "sdd1".to_owned(),
+        mount: Some("/srv/nas-volumes/v-1".to_owned()),
+        ..volume("sdd1")
+    };
+    let blank = Disk {
+        id: "sde".to_owned(),
+        filesystem: None,
+        ..volume("sde")
+    };
+    let locked = Disk {
+        id: "sdf1".to_owned(),
+        filesystem: Some("crypto_LUKS".to_owned()),
+        ..volume("sdf1")
+    };
+    let system = Disk {
+        id: "sda2".to_owned(),
+        system_disk: true,
+        ..volume("sda2")
+    };
+    let disks = [volume("sdc1"), mounted, blank, locked, system];
+
+    assert_eq!(
+        mountable(&disks, "sdc1").map(|disk| disk.id.as_str()),
+        Ok("sdc1")
+    );
+    assert_eq!(
+        mountable(&disks, "sdd1").map(|_| ()),
+        Err("the volume is already mounted")
+    );
+    for refused in ["sde", "sdf1", "sda2"] {
+        assert_eq!(
+            mountable(&disks, refused).map(|_| ()),
+            Err("the volume has no filesystem the NAS can mount")
+        );
+    }
+    assert_eq!(
+        mountable(&disks, "sdz1").map(|_| ()),
+        Err("the volume is no longer present")
+    );
+}
+
+#[test]
+fn the_discovery_records_why_each_volume_stayed_unmounted() {
+    let folder = std::env::temp_dir().join(format!("nas-unmounted-{}", std::process::id()));
+    fs::create_dir_all(&folder).unwrap();
+    let path = folder.join("storage-unmounted.tsv");
+
+    record_unmounted(
+        &path,
+        &[
+            (
+                "AB-12".to_owned(),
+                "mount: wrong fs type,\tbad superblock\non /dev/sdc1".to_owned(),
+            ),
+            ("cd-34".to_owned(), "not writable".to_owned()),
+        ],
+    );
+    let text = fs::read_to_string(&path).unwrap();
+    assert_eq!(text.lines().count(), 2);
+    assert_eq!(
+        unmounted_reason(&text, "ab-12").as_deref(),
+        Some("mount: wrong fs type, bad superblock on /dev/sdc1")
+    );
+    assert_eq!(
+        unmounted_reason(&text, "CD-34").as_deref(),
+        Some("not writable")
+    );
+    assert_eq!(unmounted_reason(&text, "ef-56"), None);
+
+    record_unmounted(&path, &[]);
+    assert_eq!(fs::read_to_string(&path).unwrap(), "");
+    fs::remove_dir_all(folder).unwrap();
+}

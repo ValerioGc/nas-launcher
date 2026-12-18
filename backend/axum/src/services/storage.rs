@@ -7,7 +7,7 @@ pub mod inventory;
 pub mod network;
 
 use inventory::{
-    classify, contains_system, fstab_system_uuids, system_mount, Candidate, Device, Devices,
+    classify, contains_system, fstab_system_uuids, system_mount, Candidate, Device, Devices, Disk,
 };
 
 use crate::{
@@ -37,6 +37,7 @@ const INITIALIZE_UNIT: &str = "nas-os-storage-initialize.service";
 const INITIALIZE_TASK: &str = "initialize-storage";
 const RENAME_UNIT: &str = "nas-os-storage-rename.service";
 const SMART_UNIT: &str = "nas-os-storage-smart.service";
+const STORAGE_UNIT: &str = "nas-os-storage.service";
 const SHARES_UNIT: &str = "nas-os-smb-shares.service";
 /// Reconciliation time budget for automatic network-disk connections.
 const NETWORK_BUDGET: Duration = Duration::from_secs(30);
@@ -67,6 +68,12 @@ pub struct RenameRequest {
 #[derive(Debug, Clone, Deserialize, Serialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SmartRequest {
+    pub device: String,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, utoipa::ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct MountRequest {
     pub device: String,
 }
 
@@ -945,15 +952,20 @@ pub async fn reconcile() -> Result<(), String> {
     crypt::root::write_status_of(&devices.blockdevices);
     let candidates = classify(devices, &fstab_system_uuids(&fstab));
     let mut grants = Vec::new();
+    let mut failures = Vec::new();
     let mut used = HashSet::new();
     for candidate in &candidates {
         if used.insert(&candidate.id) {
             match mount_candidate(candidate, &user, &account, gid) {
                 Ok(grant) => grants.push(grant),
-                Err(reason) => eprintln!("{} unavailable: {reason}", candidate.id),
+                Err(reason) => {
+                    eprintln!("{} unavailable: {reason}", candidate.id);
+                    failures.push((candidate.uuid.clone(), reason));
+                }
             }
         }
     }
+    record_unmounted(&unmounted_path(), &failures);
     let (shares, pending) = network::root::mounted_shares();
     grants.extend(shares);
     seal_unmounted(Path::new(VOLUMES_ROOT));
@@ -969,6 +981,92 @@ pub async fn reconcile() -> Result<(), String> {
         volumes_changed();
     }
     Ok(())
+}
+
+fn unmounted_path() -> PathBuf {
+    state_file("storage-unmounted.tsv")
+}
+
+/// Writes why each data volume stayed unmounted, one `uuid<TAB>reason` line each, for the disk
+/// manager to show.
+fn record_unmounted(path: &Path, failures: &[(String, String)]) {
+    let content: String = failures
+        .iter()
+        .map(|(uuid, reason)| {
+            format!(
+                "{}\t{}\n",
+                uuid.to_ascii_lowercase(),
+                reason.replace(['\t', '\n'], " ")
+            )
+        })
+        .collect();
+    if fs::read_to_string(path).ok().as_deref() != Some(content.as_str()) {
+        let _ = fs::write(path, content);
+    }
+}
+
+/// Why the last discovery left the volume `uuid` unmounted.
+fn unmounted_reason(text: &str, uuid: &str) -> Option<String> {
+    text.lines().find_map(|line| {
+        let (volume, reason) = line.split_once('\t')?;
+        volume.eq_ignore_ascii_case(uuid).then(|| reason.to_owned())
+    })
+}
+
+/// The volume `device` names, when the discovery would mount it and it is not mounted yet.
+fn mountable<'a>(disks: &'a [Disk], device: &str) -> Result<&'a Disk, &'static str> {
+    let disk = disks
+        .iter()
+        .find(|disk| disk.id == device)
+        .ok_or("the volume is no longer present")?;
+    if disk.mount.is_some() {
+        return Err("the volume is already mounted");
+    }
+    if disk.system_disk
+        || disk.read_only
+        || disk.uuid.is_none()
+        || !disk.filesystem.as_deref().is_some_and(inventory::supported)
+    {
+        return Err("the volume has no filesystem the NAS can mount");
+    }
+    Ok(disk)
+}
+
+async fn current_disks() -> Result<Vec<Disk>, ApiFailure> {
+    tokio::task::spawn_blocking(|| inventory::disks(None))
+        .await
+        .map_err(|_| ApiFailure::unavailable("disk inspection failed"))?
+        .map_err(ApiFailure::unavailable)
+}
+
+/// Mounts a data volume through the discovery that runs at boot and on every new disk, so no
+/// other mount path exists. A volume it cannot mount comes back with the reason it recorded.
+pub async fn mount_volume(input: MountRequest) -> Result<(), ApiFailure> {
+    if !valid_device_name(&input.device) {
+        return Err(ApiFailure::bad("invalid device"));
+    }
+    let uuid = mountable(&current_disks().await?, &input.device)
+        .map_err(ApiFailure::bad)?
+        .uuid
+        .clone()
+        .unwrap_or_default();
+    utils::systemctl(&["start", STORAGE_UNIT], Duration::from_secs(90))
+        .await
+        .map_err(ApiFailure::unavailable)?;
+    let mounted = current_disks()
+        .await?
+        .iter()
+        .any(|disk| disk.id == input.device && disk.mount.is_some());
+    if mounted {
+        return Ok(());
+    }
+    let reason = tokio::fs::read_to_string(unmounted_path())
+        .await
+        .ok()
+        .and_then(|text| unmounted_reason(&text, &uuid));
+    Err(ApiFailure::unavailable(
+        reason.unwrap_or_else(|| "the volume was not mounted".to_owned()),
+    ))
 }
 
 /// Restricts unmounted volume directories to root to prevent writes onto the system disk.

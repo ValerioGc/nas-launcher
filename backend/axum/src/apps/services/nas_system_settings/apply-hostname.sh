@@ -2,8 +2,8 @@
 # Applies the validated NAS name as the system's static hostname.
 # Reads the request written beside the launcher database and revalidates its syntax.
 # Writes failures to hostname.error for the launcher to report.
-# Runs as root through nas-os-hostname.service and restarts the gateway to renew
-# its HTTPS certificate for the updated name.
+# Runs as root through nas-os-hostname.service. It restarts the gateway to renew its HTTPS
+# certificate for the updated name, and avahi-daemon to announce <name>.local on the network.
 
 set -euo pipefail
 
@@ -62,3 +62,5 @@ fi
 # Queues the gateway restart so the hostname-change request can complete before certificate
 # renewal.
 systemctl try-restart --no-block nas-os-gateway.service || true
+# avahi-daemon reads the hostname only when it starts. try-restart leaves it alone when it is off.
+systemctl try-restart --no-block avahi-daemon.service || true

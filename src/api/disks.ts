@@ -2,8 +2,9 @@ import { request } from '@/api/client';
 import type { DiskPayload, DiskRequest } from '@/types/types';
 
 /**
- * What the disk manager may ask about the disks, through the shell: list them, eject an external
- * one, mark one as not removable, format a data disk and open, close and key an encrypted volume.
+ * What the disk manager may ask about the disks through the shell. It lists them, ejects an
+ * external one, mounts a data volume, marks one as not removable, formats a data disk and opens,
+ * closes and keys an encrypted volume.
  * The application never reaches the launcher itself, and what it sends is checked here again
  * before anything is asked.
  */
@@ -12,6 +13,8 @@ const DEVICE = /^[\w-]{1,64}$/;
 const UUID = /^[\dA-Za-z-]{1,64}$/;
 /** The launcher waits for the root unit, which unmounts and detaches the disk. */
 const EJECT_WAIT_MS = 130_000;
+/** The launcher waits for the discovery of the volumes and lists the disks again. */
+const MOUNT_WAIT_MS = 130_000;
 /** A format partitions the disk and makes its filesystem, a lock waits for the unmounts. */
 const CRYPT_WAIT_MS = 16 * 60 * 1000;
 const NETWORK_OPERATIONS = new Set([
@@ -98,15 +101,17 @@ function inventory({ kind }: DiskPayload): Call | null {
     : null;
 }
 
-function eject({ device }: DiskPayload): Call | null {
-  return typeof device === 'string' && DEVICE.test(device)
-    ? () =>
-        request('/storage/disks/eject', {
-          method: 'POST',
-          body: JSON.stringify({ device }),
-          signal: AbortSignal.timeout(EJECT_WAIT_MS),
-        })
-    : null;
+/** A request about one device, which the launcher waits for up to `waitMs`. */
+function onDevice(path: string, waitMs: number) {
+  return ({ device }: DiskPayload): Call | null =>
+    typeof device === 'string' && DEVICE.test(device)
+      ? () =>
+          request(path, {
+            method: 'POST',
+            body: JSON.stringify({ device }),
+            signal: AbortSignal.timeout(waitMs),
+          })
+      : null;
 }
 
 function lock({ uuid, locked }: DiskPayload): Call | null {
@@ -126,7 +131,8 @@ const CALLS: Record<DiskRequest, (payload: DiskPayload) => Call | null> = {
   'disk-crypt': withSecrets(CRYPT_OPERATIONS, '/storage/encryption'),
   'smb-disks': () => () => request<unknown>('/storage/network'),
   'smb-disk': withSecrets(NETWORK_OPERATIONS, '/storage/network'),
-  'eject-disk': eject,
+  'eject-disk': onDevice('/storage/disks/eject', EJECT_WAIT_MS),
+  'mount-disk': onDevice('/storage/disks/mount', MOUNT_WAIT_MS),
   'disk-locks': () => () => request<string[]>('/storage/locks'),
   'lock-disk': lock,
 };

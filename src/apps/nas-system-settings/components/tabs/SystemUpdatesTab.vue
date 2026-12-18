@@ -32,9 +32,20 @@ const columns: TableColumn<SystemPackage>[] = [
 const selected = ref<string[]>([]);
 const running = computed(() => data.value?.running ?? null);
 const idle = computed(() => Boolean(data.value?.manageable) && !running.value && !busy.value);
+const packageIds = computed(() => data.value?.packages.map((item) => item.id) ?? []);
+const chosenCount = computed(
+  () => packageIds.value.filter((id) => selected.value.includes(id)).length,
+);
+const allChosen = computed(
+  () => packageIds.value.length > 0 && chosenCount.value === packageIds.value.length,
+);
 
 function choose(id: string, chosen: boolean) {
   selected.value = chosen ? [...selected.value, id] : selected.value.filter((item) => item !== id);
+}
+
+function chooseAll(chosen: boolean) {
+  selected.value = chosen ? [...packageIds.value] : [];
 }
 
 function refresh() {
@@ -112,6 +123,22 @@ usePolling(
       />
       <SettingsStatus :loading="loading && !data" :error="error" />
 
+      <label v-if="data?.packages.length" class="system_updates_all">
+        <input
+          type="checkbox"
+          name="system_updates_all"
+          :checked="allChosen"
+          :indeterminate="chosenCount > 0 && !allChosen"
+          :disabled="!idle"
+          data-testid="system_updates_all"
+          @change="chooseAll(($event.target as HTMLInputElement).checked)"
+        />
+        <span>{{ t('selectAllUpdates') }}</span>
+        <span class="muted" data-testid="system_updates_count">
+          {{ t('updatesChosen', { count: chosenCount, total: packageIds.length }) }}
+        </span>
+      </label>
+
       <CommonTable
         v-if="data?.packages.length"
         class="system_updates_list"
@@ -150,6 +177,18 @@ usePolling(
 
 .system_updates_busy {
   opacity: 0.55;
+}
+
+.system_updates_all {
+  display: flex;
+  align-items: center;
+  gap: $space_2;
+  width: fit-content;
+  cursor: pointer;
+
+  .muted {
+    margin-left: $space_2;
+  }
 }
 
 </style>

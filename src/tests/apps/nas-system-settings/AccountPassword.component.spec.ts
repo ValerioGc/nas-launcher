@@ -23,10 +23,29 @@ beforeEach(() => {
 });
 
 async function fill(wrapper: ReturnType<typeof mount>, next: string, repeated: string) {
+  if (!wrapper.find('form').exists()) {
+    await wrapper.get('[data-testid="account_password_edit"]').trigger('click');
+  }
   await wrapper.get('[data-testid="account_current_password"]').setValue('long enough');
   await wrapper.get('[data-testid="account_new_password"]').setValue(next);
   await wrapper.get('[data-testid="account_repeat_password"]').setValue(repeated);
 }
+
+it('opens the fields of the password only on request, and closes them on cancel', async () => {
+  const wrapper = mount(AccountPassword);
+  expect(wrapper.find('form').exists()).toBe(false);
+  expect(wrapper.get('[data-testid="account_password_edit"]').text()).toBe(
+    t('accountPasswordEdit'),
+  );
+
+  await fill(wrapper, 'a new password', 'a new password');
+  await wrapper.get('[data-testid="account_password_cancel"]').trigger('click');
+  expect(wrapper.find('form').exists()).toBe(false);
+  await wrapper.get('[data-testid="account_password_edit"]').trigger('click');
+  expect(
+    (wrapper.get('[data-testid="account_new_password"]').element as HTMLInputElement).value,
+  ).toBe('');
+});
 
 it('asks for the same new password twice before changing it', async () => {
   const wrapper = mount(AccountPassword);
@@ -39,6 +58,7 @@ it('asks for the same new password twice before changing it', async () => {
   await flushPromises();
   expect(changePassword).toHaveBeenCalledWith('a new password', 'code');
   expect(wrapper.text()).toContain(t('accountPasswordChanged'));
+  expect(wrapper.find('form').exists()).toBe(false);
 });
 
 it('says when the address has to wait', async () => {
@@ -49,10 +69,14 @@ it('says when the address has to wait', async () => {
   await flushPromises();
   expect(wrapper.text()).toContain(t('tooManyPasswordAttempts'));
   expect(changePassword).not.toHaveBeenCalled();
+  expect(
+    (wrapper.get('[data-testid="account_current_password"]').element as HTMLInputElement).value,
+  ).toBe('');
 });
 
-it('carries the name of the account in its form, for the password managers', () => {
+it('carries the name of the account in its form, for the password managers', async () => {
   const wrapper = mount(AccountPassword, { props: { username: 'valerio' } });
+  await wrapper.get('[data-testid="account_password_edit"]').trigger('click');
   const account = wrapper.get('form input[autocomplete="username"]');
   expect((account.element as HTMLInputElement).value).toBe('valerio');
   expect(account.attributes('aria-hidden')).toBe('true');

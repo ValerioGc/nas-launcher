@@ -67,6 +67,7 @@ describe('general preferences', () => {
     expect(puts()).toBe(1);
     expect(store.general?.theme).toBe('light');
     expect(store.general?.nasName).toBe('home-nas');
+    expect(wrapper.get('[data-testid="settings_nas_address"]').text()).toContain('home-nas.local');
     expect(store.general?.desktopIconSize).toBe('xlarge');
     expect(store.general?.background.direction).toBe(90);
 
@@ -74,6 +75,7 @@ describe('general preferences', () => {
     await vi.advanceTimersByTimeAsync(700);
     await flushPromises();
     expect(puts()).toBe(1);
+    expect(wrapper.get('[data-testid="settings_nas_address"]').text()).toContain('home-nas.local');
     wrapper.unmount();
     vi.useRealTimers();
     setLocale('it');

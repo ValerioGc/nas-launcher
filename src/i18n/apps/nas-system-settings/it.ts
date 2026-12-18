@@ -4,6 +4,7 @@ export default {
   nasName: 'Nome del NAS',
   nasNameHint:
     'Nome del NAS nel launcher, nelle applicazioni e nella rete. Sono ammessi lettere, numeri e trattini.',
+  nasNameAddress: 'Dalla rete locale il NAS si apre anche con l’indirizzo {host}.',
   power: 'Alimentazione',
   networkSettings: 'Rete',
   powerReal:
@@ -55,8 +56,9 @@ export default {
   configWrongFilePassword:
     'Password del file non corretta. È richiesta la password scelta durante l’esportazione.',
   filePassword: 'Password del file',
+  filePasswordOptional: 'Password del file (facoltativa)',
   filePasswordExportNote:
-    'Facoltativa. Con una password il file viene cifrato e la stessa password è richiesta per l’importazione.',
+    'Con una password il file viene cifrato e per importarlo serve la stessa password. Senza password il file resta in chiaro e chiunque lo apra può leggere le impostazioni.',
   filePasswordImportNote: 'File cifrato. È richiesta la password scelta durante l’esportazione.',
   configPasswordNote: 'Richiesta per autorizzare l’operazione.',
   accountPassword: 'Password dell’account',
@@ -143,6 +145,8 @@ export default {
   updateLauncher: 'Aggiorna tutti',
   checkUpdates: 'Controlla aggiornamenti',
   applyUpdates: 'Aggiorna selezionati',
+  selectAllUpdates: 'Seleziona tutti',
+  updatesChosen: '{count} di {total} selezionati',
   package: 'Pacchetto',
   systemUpToDate: 'Nessun aggiornamento disponibile. Il sistema è aggiornato.',
   aptRefreshing: 'Aggiornamento dell’elenco dei pacchetti in corso',
@@ -218,6 +222,12 @@ export default {
   accountUsernameInvalid:
     'Nome utente non valido. Sono ammessi lettere, numeri, punto, trattino e trattino basso, con una lettera o un trattino basso iniziale.',
   accountCurrentPassword: 'Password attuale',
+  accountAccess: 'Credenziali di accesso',
+  accountUsernameEdit: 'Modifica',
+  accountUsernameConfirmTitle: 'Conferma il nuovo nome utente',
+  accountUsernameConfirmNote:
+    'Il nome di accesso diventa {name}. Per confermare è richiesta la password attuale.',
+  accountPasswordEdit: 'Cambia password',
   accountUsernameChanged: 'Nome utente cambiato.',
   accountPasswordTitle: 'Password',
   accountPasswordChanged: 'Password cambiata. Le altre sessioni sono state chiuse.',

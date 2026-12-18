@@ -112,6 +112,9 @@ describe('ConfigTransferModal', () => {
   it('exports the configuration in clear when no password is given for the file', async () => {
     const wrapper = mountModal('export');
     await flushPromises();
+    expect(document.querySelector('label[for="config_file_password"]')?.textContent?.trim()).toBe(
+      'Password del file (facoltativa)',
+    );
 
     await confirm('long enough');
     await vi.waitFor(() => expect(byTestId('config_exported')).not.toBeNull());
@@ -184,6 +187,9 @@ describe('ConfigTransferModal', () => {
     await flushPromises();
 
     await choose(await exported({ config, signIn }, 'for the file'));
+    expect(document.querySelector('label[for="config_file_password"]')?.textContent?.trim()).toBe(
+      'Password del file',
+    );
     expect(byTestId('config_transfer_confirm')?.hasAttribute('disabled')).toBe(true);
     await confirm('the account one', 'for the file');
     await vi.waitFor(() => expect(reload).toHaveBeenCalled());

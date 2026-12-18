@@ -129,6 +129,9 @@ onMounted(() => {
             data-testid="settings_nas_name"
           />
           <span class="muted">{{ t('nasNameHint') }}</span>
+          <span v-if="settings.general" class="muted" data-testid="settings_nas_address">
+            {{ t('nasNameAddress', { host: `${settings.general.nasName.toLowerCase()}.local` }) }}
+          </span>
         </label>
 
         <div class="settings_fields">

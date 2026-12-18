@@ -1,9 +1,10 @@
 use super::*;
 
 #[test]
-fn default_configuration_never_enables_antivirus_or_jobs() {
+fn default_configuration_never_enables_antivirus_or_jobs_and_quarantines_threats() {
     let config = Settings::default();
-    assert!(!config.enabled && !config.scheduler_enabled && !config.auto_quarantine);
+    assert!(!config.enabled && !config.scheduler_enabled);
+    assert!(config.auto_quarantine);
     assert!(config.schedules.is_empty());
     config.validate().expect("valid defaults");
 }

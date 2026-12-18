@@ -117,7 +117,7 @@ pub(super) fn system_partition(parttype: Option<&str>) -> bool {
     })
 }
 
-fn supported(fstype: &str) -> bool {
+pub(super) fn supported(fstype: &str) -> bool {
     matches!(
         fstype,
         "ext2" | "ext3" | "ext4" | "xfs" | "btrfs" | "vfat" | "exfat" | "ntfs" | "ntfs3"

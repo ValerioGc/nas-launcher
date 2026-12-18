@@ -243,6 +243,7 @@ export type DiskRequest =
   | 'smb-disks'
   | 'smb-disk'
   | 'eject-disk'
+  | 'mount-disk'
   | 'disk-locks'
   | 'lock-disk';
 export type DiskReply = `${DiskRequest}-result`;

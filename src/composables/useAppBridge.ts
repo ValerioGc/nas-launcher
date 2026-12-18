@@ -84,8 +84,9 @@ function navigateHttps(port: number) {
   }
 }
 
+/** Only the applications that ask for passwords or certificates move the launcher to HTTPS. */
 async function openHttps(id: string) {
-  if (id !== SECURITY_CENTER) {
+  if (id !== SECURITY_CENTER && id !== DISK_MANAGER) {
     return;
   }
   try {
@@ -817,6 +818,7 @@ export function useAppBridge() {
       case 'smb-disks':
       case 'smb-disk':
       case 'eject-disk':
+      case 'mount-disk':
       case 'disk-locks':
       case 'lock-disk':
         await disks(id, message);

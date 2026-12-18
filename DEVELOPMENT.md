@@ -298,6 +298,13 @@ while configuring and empties it at handover. Security Center controls it afterw
 to a `discovery` file beside the database, or removes it, then starts `nas-os-discovery.service`
 through polkit rule 63. `apply-discovery.sh` fills or empties the fixed-port set.
 
+### Name on the local network
+
+avahi-daemon, installed by the wizard, announces the hostname as `<name>.local`. Saving the name
+of the NAS runs `apply-hostname.sh`, which sets the hostname and restarts the gateway, to renew the
+certificate, and avahi-daemon, which reads the hostname only when it starts. General settings show
+the resulting address under the field of the name.
+
 At startup, enabled discovery is reapplied after the firewall resets. Disabled discovery does
 nothing so it cannot close the wizard's active responder. `setup/complete` records `discoveryOff`
 with instructions for enabling it. Outside real firewall mode, only the preference is saved.

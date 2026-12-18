@@ -188,6 +188,42 @@ describe('multiple app views', () => {
     host.unmount();
   });
 
+  it('keeps a ready application on screen while it is started again, as a widget does', async () => {
+    const apps = useAppsStore();
+    const store = useShellStore();
+    apps.installed = [{ id: 'ext', name: 'Monitor sistema', info: '', system: false }];
+    store.open('ext');
+    const host = mount(AppHost, { attachTo: document.body });
+    await flushPromises();
+
+    const frame = host.get<HTMLIFrameElement>('[data-testid="app_frame_ext"]');
+    const ready = new MessageEvent('message', {
+      data: { nas: 1, type: 'ready' },
+      origin: window.location.origin,
+    });
+    Object.defineProperty(ready, 'source', { value: frame.element.contentWindow });
+    window.dispatchEvent(ready);
+    await flushPromises();
+
+    let started = () => {};
+    vi.mocked(request).mockReturnValueOnce(
+      new Promise((resolve) => {
+        started = () => resolve(undefined as never);
+      }),
+    );
+    const again = store.start('ext');
+    await flushPromises();
+    expect(store.starting).toEqual(['ext']);
+    expect(host.get('[data-testid="app_frame_ext"]').element).toBe(frame.element);
+    expect(host.find('[data-testid="app_loading_ext"]').exists()).toBe(false);
+
+    started();
+    await again;
+    await flushPromises();
+    expect(host.get('[data-testid="app_frame_ext"]').element).toBe(frame.element);
+    host.unmount();
+  });
+
   it('shows an application that never says it is ready a few seconds after its page loaded', async () => {
     vi.useFakeTimers();
     const apps = useAppsStore();
@@ -275,7 +311,7 @@ describe('multiple app views', () => {
     tabs.unmount();
   });
 
-  it('indicates tabs hidden to the right and updates after scrolling and resizing', async () => {
+  it('indicates tabs hidden on either side and updates after scrolling and resizing', async () => {
     const apps = useAppsStore();
     apps.installed = [{ id: 'a', name: 'A', info: '', system: false }];
     useShellStore().open('a');
@@ -290,14 +326,23 @@ describe('multiple app views', () => {
     onResize([], {} as ResizeObserver);
     await flushPromises();
     expect(tabs.find('[data-testid="app_tabs_overflow"]').exists()).toBe(true);
+    expect(tabs.find('[data-testid="app_tabs_overflow_start"]').exists()).toBe(false);
+    viewport.element.scrollLeft = 200;
+    await viewport.trigger('scroll');
+    expect(tabs.find('[data-testid="app_tabs_overflow"]').exists()).toBe(true);
+    expect(tabs.get('[data-testid="app_tabs_overflow_start"]').html()).toContain(
+      'Altre schede a sinistra',
+    );
     viewport.element.scrollLeft = 400;
     await viewport.trigger('scroll');
     expect(tabs.find('[data-testid="app_tabs_overflow"]').exists()).toBe(false);
+    expect(tabs.find('[data-testid="app_tabs_overflow_start"]').exists()).toBe(true);
     viewport.element.scrollLeft = 0;
     Object.defineProperty(viewport.element, 'clientWidth', { value: 800 });
     onResize([], {} as ResizeObserver);
     await flushPromises();
     expect(tabs.find('[data-testid="app_tabs_overflow"]').exists()).toBe(false);
+    expect(tabs.find('[data-testid="app_tabs_overflow_start"]').exists()).toBe(false);
     tabs.unmount();
     expect(resize.disconnect).toHaveBeenCalled();
   });

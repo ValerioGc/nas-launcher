@@ -884,7 +884,7 @@ describe('the bridge between the shell and an application', () => {
     wrapper.unmount();
   });
 
-  it('opens the configured HTTPS port for the security center alone, preserving the URL', async () => {
+  it('opens the configured HTTPS port for the security center and the disk manager alone, preserving the URL', async () => {
     vi.stubGlobal(
       'fetch',
       vi
@@ -912,6 +912,12 @@ describe('the bridge between the shell and an application', () => {
     await flushPromises();
     expect(assign).toHaveBeenCalledWith('https://192.168.1.20:8443/console?app=x#certificates');
 
+    const disks = frame();
+    api.attach('nas-disk-manager', disks.element);
+    arrive({ nas: APP_PROTOCOL, type: 'open-https' }, ORIGIN, disks.element.contentWindow);
+    await flushPromises();
+    expect(assign).toHaveBeenCalledTimes(2);
+
     vi.stubGlobal('location', {
       href: 'https://nas:8443/',
       protocol: 'https:',
@@ -921,7 +927,7 @@ describe('the bridge between the shell and an application', () => {
     });
     arrive({ nas: APP_PROTOCOL, type: 'open-https' }, ORIGIN, security.element.contentWindow);
     await flushPromises();
-    expect(assign).toHaveBeenCalledTimes(1);
+    expect(assign).toHaveBeenCalledTimes(2);
     vi.unstubAllGlobals();
     wrapper.unmount();
   });

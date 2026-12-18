@@ -33,6 +33,7 @@ export default {
     'L’applicazione non risponde. È possibile avviarla o riavviarla dal Gestore applicazioni.',
   openApps: 'Applicazioni aperte',
   moreOpenApps: 'Altre schede a destra',
+  moreOpenAppsBefore: 'Altre schede a sinistra',
   light: 'Chiaro',
   dark: 'Scuro',
   system: 'Sistema',

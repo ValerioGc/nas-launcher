@@ -139,6 +139,60 @@
     justify-content: flex-end;
   }
 
+  .account_access {
+    gap: 0;
+
+    h2 {
+      margin-bottom: $space_3;
+    }
+  }
+
+  .account_row {
+    @extend %stack;
+    gap: $space_4;
+    padding: $space_4 0;
+
+    & + .account_row {
+      border-top: $border_thin solid var(--surface-border);
+    }
+
+    &:last-child {
+      padding-bottom: 0;
+    }
+  }
+
+  .account_row_head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space_3;
+  }
+
+  .account_row_text {
+    display: grid;
+    gap: $space_2 * 0.5;
+    min-width: 0;
+
+    strong {
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .account_row_label {
+    color: var(--surface-muted);
+    font-size: $text_label;
+  }
+
+  .account_row_form {
+    @extend %stack;
+    gap: $space_4;
+
+    p {
+      margin: 0;
+    }
+  }
+
   .settings_first_column {
     grid-column: 1;
   }

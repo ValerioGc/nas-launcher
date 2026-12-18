@@ -1,13 +1,15 @@
 <script setup lang="ts">
 
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { t } from '@/i18n';
 import { changeUsername } from '@/api/account';
 import { confirmPassword } from '@/api/gateway';
 import type { AccountInfo } from '@/types/types';
 
 import AlertBanner from '@/components/alerts/AlertBanner.vue';
+import CommonModal from '@/components/commons/CommonModal.vue';
 import CommonPasswordInput from '@/components/commons/CommonPasswordInput.vue';
+import CommonSpinner from '@/components/commons/CommonSpinner.vue';
 import { passwordFailure } from '../passwordFailure';
 
 const props = defineProps<{ account: AccountInfo }>();
@@ -15,27 +17,51 @@ const emit = defineEmits<{ changed: [account: AccountInfo] }>();
 
 const USERNAME = /^[A-Za-z_][A-Za-z0-9._-]{2,24}$/;
 
+const editing = ref(false);
+const confirming = ref(false);
 const username = ref('');
 const password = ref('');
 const busy = ref(false);
 const failure = ref('');
 const done = ref(false);
+const field = ref<HTMLInputElement | null>(null);
 
+const chosen = computed(() => username.value.trim());
 const valid = computed(
-  () => USERNAME.test(username.value.trim()) && username.value.trim() !== props.account.username,
+  () => USERNAME.test(chosen.value) && chosen.value !== props.account.username,
 );
+const invalid = computed(() => chosen.value !== '' && !USERNAME.test(chosen.value));
 
-const invalid = computed(
-  () => username.value.trim() !== '' && !USERNAME.test(username.value.trim()),
-);
+async function edit() {
+  username.value = props.account.username;
+  done.value = false;
+  editing.value = true;
+  await nextTick();
+  field.value?.select();
+}
 
-async function submit() {
+function cancel() {
+  editing.value = false;
+  username.value = '';
+}
+
+function ask() {
+  if (!valid.value) {
+    return;
+  }
+  password.value = '';
+  failure.value = '';
+  confirming.value = true;
+}
+
+async function confirm() {
   busy.value = true;
   failure.value = '';
-  done.value = false;
   try {
     const code = await confirmPassword(password.value);
-    emit('changed', await changeUsername(username.value.trim(), code));
+    emit('changed', await changeUsername(chosen.value, code));
+    confirming.value = false;
+    editing.value = false;
     username.value = '';
     done.value = true;
   } catch (error) {
@@ -49,31 +75,34 @@ async function submit() {
 </script>
 
 <template>
-  <form
-    class="app_panel settings_group"
-    :aria-label="t('accountUsername')"
-    data-testid="account_username"
-    @submit.prevent="submit"
-  >
-    <h2>{{ t('accountUsername') }}</h2>
-    <p class="muted">{{ t('accountUsernameNote') }}</p>
-    <div class="settings_fields">
+  <div class="account_row" data-testid="account_username">
+    <div class="account_row_head">
+      <div class="account_row_text">
+        <span class="account_row_label">{{ t('accountUsername') }}</span>
+        <strong data-testid="account_username_value">{{ account.username }}</strong>
+      </div>
+      <button v-if="!editing" type="button" data-testid="account_username_edit" @click="edit">
+        {{ t('accountUsernameEdit') }}
+      </button>
+    </div>
+
+    <form v-if="editing" class="account_row_form" @submit.prevent="ask">
+      <p class="muted">{{ t('accountUsernameNote') }}</p>
       <label class="settings_field">
         {{ t('accountNewUsername') }}
         <input
+          ref="field"
           v-model="username"
           name="account_username"
           type="text"
           autocomplete="username"
           autocapitalize="none"
-          :placeholder="account.username"
           maxlength="25"
           required
           :aria-invalid="invalid"
           aria-describedby="account_username_rules"
           data-testid="account_new_username"
         />
-
         <span v-if="invalid" id="account_username_rules" class="app_error" role="alert">
           {{ t('accountUsernameInvalid') }}
         </span>
@@ -81,32 +110,76 @@ async function submit() {
           {{ t('accountUsernameRules') }}
         </span>
       </label>
-      <label class="settings_field" for="account_username_password">
-        {{ t('accountCurrentPassword') }}
-        <CommonPasswordInput
-          id="account_username_password"
-          v-model="password"
-          required
-          maxlength="128"
-          data-testid="account_username_password"
-        />
-      </label>
-    </div>
+      <div class="app_toolbar settings_actions">
+        <button type="button" data-testid="account_username_cancel" @click="cancel">
+          {{ t('cancel') }}
+        </button>
+        <button
+          type="submit"
+          class="primary"
+          :disabled="!valid"
+          data-testid="account_username_save"
+        >
+          {{ t('save') }}
+        </button>
+      </div>
+    </form>
 
-    <AlertBanner v-if="failure" tone="error" compact>{{ failure }}</AlertBanner>
-    <AlertBanner v-else-if="done" tone="success" compact>
+    <AlertBanner v-if="done" tone="success" compact>
       {{ t('accountUsernameChanged') }}
     </AlertBanner>
 
-    <div class="app_toolbar settings_actions">
-      <button
-        type="submit"
-        class="primary"
-        :disabled="busy || !valid || !password"
-        data-testid="account_username_save"
+    <CommonModal
+      v-model="confirming"
+      :title="t('accountUsernameConfirmTitle')"
+      :hide-close-button="busy"
+    >
+      <form
+        id="account_username_confirm"
+        class="app_stack"
+        data-testid="account_username_confirm"
+        @submit.prevent="confirm"
       >
-        {{ t('save') }}
-      </button>
-    </div>
-  </form>
+        <p class="muted">{{ t('accountUsernameConfirmNote', { name: chosen }) }}</p>
+        <label class="account_confirm_field" for="account_username_password">
+          {{ t('accountCurrentPassword') }}
+          <CommonPasswordInput
+            id="account_username_password"
+            v-model="password"
+            :username="account.username"
+            required
+            maxlength="128"
+            :disabled="busy"
+            data-testid="account_username_password"
+          />
+        </label>
+        <AlertBanner v-if="failure" tone="error" compact>{{ failure }}</AlertBanner>
+      </form>
+
+      <template #footer>
+        <button type="button" :disabled="busy" @click="confirming = false">
+          {{ t('cancel') }}
+        </button>
+        <button
+          type="submit"
+          form="account_username_confirm"
+          class="primary"
+          :disabled="busy || !password"
+          data-testid="account_username_confirm_save"
+        >
+          <CommonSpinner v-if="busy" size="small" compact />
+          {{ t('confirm') }}
+        </button>
+      </template>
+    </CommonModal>
+  </div>
 </template>
+
+<style scoped lang="scss">
+
+.account_confirm_field {
+  display: grid;
+  gap: $space_2;
+}
+
+</style>

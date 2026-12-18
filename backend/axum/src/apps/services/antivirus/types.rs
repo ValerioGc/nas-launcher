@@ -62,7 +62,7 @@ impl Default for LifecycleScan {
     }
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct Settings {
     pub enabled: bool,
@@ -78,6 +78,24 @@ pub struct Settings {
     pub custom: ScanOptions,
     pub schedules: Vec<Schedule>,
 }
+/// Scans quarantine infected files by default.
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            scheduler_enabled: false,
+            boot_scan: LifecycleScan::default(),
+            shutdown_scan: LifecycleScan::default(),
+            auto_quarantine: true,
+            full: ScanOptions::default(),
+            quick: ScanOptions::default(),
+            file: ScanOptions::default(),
+            custom: ScanOptions::default(),
+            schedules: Vec::new(),
+        }
+    }
+}
+
 impl Settings {
     pub fn options(&self, kind: ScanKind) -> &ScanOptions {
         match kind {

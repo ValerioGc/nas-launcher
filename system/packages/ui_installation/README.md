@@ -180,7 +180,9 @@ creating the user because installation-time reconciliation could not publish its
 
 Files outside that area are neither exposed nor modified. Unsupported/unformatted partitions
 are excluded. The registry contains ready volumes only; inspect mount failures with
-`journalctl -u nas-os-storage.service`. Unmounted placeholder directories under `/srv/nas-volumes`
+`journalctl -u nas-os-storage.service`. Each run also writes the reason of every volume left
+unmounted to `/var/lib/nas-os/storage-unmounted.tsv`, which `POST /api/storage/disks/mount` reads
+after starting the same unit again, so the disk manager has no other way to mount a volume. Unmounted placeholder directories under `/srv/nas-volumes`
 and `/srv/storage` use mode `000`, preventing disconnected disks from becoming writable system-disk
 directories. Registry changes reapply Samba shares; `apply-smb-shares.sh` excludes unmounted disks.
 

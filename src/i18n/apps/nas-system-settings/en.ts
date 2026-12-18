@@ -4,6 +4,7 @@ export default {
   nasName: 'NAS name',
   nasNameHint:
     'Name of the NAS in the launcher, in the applications and on the network. Letters, numbers and hyphens are allowed.',
+  nasNameAddress: 'On the local network the NAS also opens at {host}.',
   power: 'Power',
   networkSettings: 'Network',
   powerReal: 'The rules act on the machine. Shutdown, restart and power on really happen.',
@@ -54,8 +55,9 @@ export default {
   configWrongFilePassword:
     'Wrong file password. The password chosen during the export is required.',
   filePassword: 'Password of the file',
+  filePasswordOptional: 'File password (optional)',
   filePasswordExportNote:
-    'Optional. With a password the file is encrypted and the same password is required to import it.',
+    'With a password the file is encrypted, and importing it needs the same password. Without one the file stays in clear text and anyone who opens it can read the settings.',
   filePasswordImportNote: 'Encrypted file. The password chosen during the export is required.',
   configPasswordNote: 'Required to authorise the operation.',
   accountPassword: 'Account password',
@@ -141,6 +143,8 @@ export default {
   updateLauncher: 'Update all',
   checkUpdates: 'Check for updates',
   applyUpdates: 'Update selected',
+  selectAllUpdates: 'Select all',
+  updatesChosen: '{count} of {total} selected',
   package: 'Package',
   systemUpToDate: 'No updates available. The system is up to date.',
   aptRefreshing: 'Refreshing the package list',
@@ -215,6 +219,12 @@ export default {
   accountUsernameInvalid:
     'Invalid username. Letters, numbers, dot, hyphen and underscore are allowed, starting with a letter or an underscore.',
   accountCurrentPassword: 'Current password',
+  accountAccess: 'Sign-in credentials',
+  accountUsernameEdit: 'Edit',
+  accountUsernameConfirmTitle: 'Confirm the new username',
+  accountUsernameConfirmNote:
+    'The sign-in name becomes {name}. The current password is required to confirm.',
+  accountPasswordEdit: 'Change password',
   accountUsernameChanged: 'Username changed.',
   accountPasswordTitle: 'Password',
   accountPasswordChanged: 'Password changed. The other sessions have been closed.',

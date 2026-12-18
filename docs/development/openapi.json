@@ -1156,6 +1156,47 @@
         }
       }
     },
+    "/api/storage/disks/mount": {
+      "post": {
+        "summary": "Mounts a data volume that the discovery left unmounted, or says why it cannot.",
+        "operationId": "postStorageDisksMount",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "The request was refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The launcher or the machine could not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/storage/disks/eject": {
       "post": {
         "summary": "Ejects an external disk, unless it is marked as not removable.",
@@ -5795,6 +5836,16 @@
           "updateOnOpen": {
             "type": "boolean",
             "description": "Applies updates found by the associated check."
+          }
+        },
+        "additionalProperties": false
+      },
+      "MountRequest": {
+        "type": "object",
+        "required": ["device"],
+        "properties": {
+          "device": {
+            "type": "string"
           }
         },
         "additionalProperties": false

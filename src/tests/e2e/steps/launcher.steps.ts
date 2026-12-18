@@ -113,11 +113,14 @@ Then('the launcher fits on a mobile screen', async ({ page }) => {
   const tabs = page.getByTestId('app_tabs').locator('.app_tabs_scroll');
   await tabs.evaluate((element) => element.scrollTo(0, 0));
   await expect(page.getByTestId('app_tabs_overflow')).toBeVisible();
+  await expect(page.getByTestId('app_tabs_overflow_start')).toHaveCount(0);
   expect(await tabs.evaluate((element) => getComputedStyle(element).scrollbarWidth)).toBe('none');
   await tabs.evaluate((element) => element.scrollTo(element.scrollWidth, 0));
   await expect(page.getByTestId('app_tabs_overflow')).toHaveCount(0);
+  await expect(page.getByTestId('app_tabs_overflow_start')).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 844 });
   await expect(page.getByTestId('app_tabs_overflow')).toHaveCount(0);
+  await expect(page.getByTestId('app_tabs_overflow_start')).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByTestId('header_desktop').click();
   await page.getByTestId('header_task_toggle').click();
