@@ -59,12 +59,12 @@ describe('system updates', () => {
     });
   });
 
-  it('selects and clears every package with one checkbox, showing a partial choice', async () => {
+  it('selects and clears every package with one switch, counting a partial choice', async () => {
     const zlib = { ...bash, id: 'zlib1g', current: '1.3', version: '1.3.1' };
     answer({ ...idle, packages: [bash, zlib] });
     const wrapper = mountTab();
     await flushPromises();
-    const all = wrapper.get('[data-testid="system_updates_all"]');
+    const all = wrapper.get('[data-testid="system_updates_all_input"]');
     const box = all.element as HTMLInputElement;
     const count = () => wrapper.get('[data-testid="system_updates_count"]').text();
 
@@ -72,12 +72,11 @@ describe('system updates', () => {
     expect(count()).toBe('0 di 2 selezionati');
 
     await wrapper.get('[data-testid="system_packages_row_bash"] input').setValue(true);
-    expect(box.indeterminate).toBe(true);
+    expect(box.checked).toBe(false);
     expect(count()).toBe('1 di 2 selezionati');
 
     await all.setValue(true);
     expect(box.checked).toBe(true);
-    expect(box.indeterminate).toBe(false);
     expect(count()).toBe('2 di 2 selezionati');
     await wrapper.get('[data-testid="system_updates_apply"]').trigger('click');
     expect(request).toHaveBeenCalledWith('/system/updates', {
@@ -112,7 +111,9 @@ describe('system updates', () => {
       wrapper.get('[data-testid="system_packages_row_bash"] input').attributes('disabled'),
     ).toBeDefined();
     expect(wrapper.find('[data-testid="system_updates_refresh"]').exists()).toBe(false);
-    expect(wrapper.get('[data-testid="system_updates_all"]').attributes('disabled')).toBeDefined();
+    expect(
+      wrapper.get('[data-testid="system_updates_all_input"]').attributes('disabled'),
+    ).toBeDefined();
     expect(
       wrapper.get('[data-testid="system_updates_recheck"]').attributes('disabled'),
     ).toBeDefined();

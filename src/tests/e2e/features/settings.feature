@@ -24,3 +24,9 @@ Feature: Settings application
     And I export the configuration encrypted with a password for the file
     And I import the exported file
     Then the launcher receives the configuration it exported
+
+  Scenario: The header of the system updates covers the packages that scroll under it
+    Given the mock backend is available
+    And the system has many packages to update
+    When I open the system updates and select every package
+    Then no package shows above the header while the list scrolls

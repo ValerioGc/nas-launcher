@@ -123,21 +123,18 @@ usePolling(
       />
       <SettingsStatus :loading="loading && !data" :error="error" />
 
-      <label v-if="data?.packages.length" class="system_updates_all">
-        <input
-          type="checkbox"
-          name="system_updates_all"
-          :checked="allChosen"
-          :indeterminate="chosenCount > 0 && !allChosen"
+      <div v-if="data?.packages.length" class="system_updates_all">
+        <CommonSwitch
+          :model-value="allChosen"
+          :label="t('selectAllUpdates')"
           :disabled="!idle"
-          data-testid="system_updates_all"
-          @change="chooseAll(($event.target as HTMLInputElement).checked)"
+          testid="system_updates_all"
+          @update:model-value="chooseAll"
         />
-        <span>{{ t('selectAllUpdates') }}</span>
         <span class="muted" data-testid="system_updates_count">
           {{ t('updatesChosen', { count: chosenCount, total: packageIds.length }) }}
         </span>
-      </label>
+      </div>
 
       <CommonTable
         v-if="data?.packages.length"
@@ -173,6 +170,11 @@ usePolling(
   overflow: visible;
   max-height: none;
   transition: opacity $duration_fast;
+
+  // Covers the padding of the scrolling section, where the rows would show above the header.
+  :deep(th) {
+    top: -$focus_offset;
+  }
 }
 
 .system_updates_busy {
@@ -181,14 +183,11 @@ usePolling(
 
 .system_updates_all {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: $space_2;
-  width: fit-content;
-  cursor: pointer;
-
-  .muted {
-    margin-left: $space_2;
-  }
+  gap: $space_2 $space_4;
+  // Lines the switch up with those of the rows.
+  padding-left: $space_3;
 }
 
 </style>

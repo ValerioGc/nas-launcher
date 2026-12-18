@@ -222,3 +222,39 @@ Then('the launcher receives the configuration it exported', async ({ page }) => 
   await expect.poll(() => importedConfig.get(page)).toEqual(exportedConfig.get(page));
   expect(JSON.stringify(exportedConfig.get(page))).not.toContain('nasName');
 });
+
+Given('the system has many packages to update', async ({ page }) => {
+  const packages = Array.from({ length: 40 }, (_, index) => ({
+    id: `package-${index}`,
+    current: '1.0-1',
+    version: '1.0-2',
+    level: 'stable',
+  }));
+  await page.route('**/api/system/updates', (route) =>
+    route.fulfill({ json: { packages, running: null, manageable: true } }),
+  );
+});
+
+When('I open the system updates and select every package', async ({ page }) => {
+  await handleNotificationToasts(page);
+  await openConsole(page);
+  await page.getByTestId('header_menu_toggle').click();
+  await page.getByTestId('app_menu_settings').click();
+  await page.getByRole('button', { name: 'Aggiornamenti', exact: true }).click();
+  await page.getByTestId('system_updates_all').click();
+  await expect(page.getByTestId('system_updates_count')).toHaveText('40 di 40 selezionati');
+  await expect(page.getByTestId('system_updates_apply')).toBeEnabled();
+});
+
+Then('no package shows above the header while the list scrolls', async ({ page }) => {
+  await page.getByTestId('system_packages_row_package-25').evaluate((row) => row.scrollIntoView());
+  const gap = await page
+    .getByTestId('system_packages')
+    .locator('th')
+    .first()
+    .evaluate((header) => {
+      const section = header.closest('.app_sections_content')!;
+      return header.getBoundingClientRect().top - section.getBoundingClientRect().top;
+    });
+  expect(Math.abs(gap)).toBeLessThan(1);
+});
