@@ -14,8 +14,8 @@ ProtectSystem=strict
 ProtectHome=yes
 ReadOnlyPaths=/var/lib/nas-os
 NoNewPrivileges=yes
-# Uses netlink to update the fixed discovery port in the base firewall.
-CapabilityBoundingSet=CAP_NET_ADMIN
+# Reads the request in the folder of nas-os and updates the base firewall over netlink.
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_NET_ADMIN
 RestrictAddressFamilies=AF_UNIX AF_NETLINK
 PrivateDevices=yes
 ProtectProc=invisible

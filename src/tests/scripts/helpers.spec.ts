@@ -1729,6 +1729,27 @@ describe('apply-sync-ports.sh', () => {
     expect(missing.code).not.toBe(0);
     expect(missing.output).toContain('nas_sync is missing');
   });
+
+  it.skipIf(process.getuid?.() === 0)(
+    'leaves the ports alone when it cannot read the requests',
+    () => {
+      const requests = join(temp.path, 'state', 'sync-ports');
+      const calls = join(temp.path, 'calls');
+      mkdirSync(requests, { recursive: true });
+      writeFileSync(join(requests, 'nas-sync-manager'), 'on');
+      fakeCommand(temp.path, 'nft', `echo called >> ${JSON.stringify(calls)}`);
+      for (const locked of [requests, dirname(requests)]) {
+        chmodSync(locked, 0o000);
+        const result = run(HELPERS.syncPorts, {
+          env: { PATH: `${temp.path}:${process.env.PATH}`, NAS_SYNC_PORTS_DIR: requests },
+        });
+        chmodSync(locked, 0o700);
+        expect(result.code).not.toBe(0);
+        expect(result.output).toContain(`${locked} cannot be`);
+      }
+      expect(existsSync(calls)).toBe(false);
+    },
+  );
 });
 
 describe('apply-discovery.sh', () => {
@@ -1767,6 +1788,28 @@ describe('apply-discovery.sh', () => {
     expect(missing.code).not.toBe(0);
     expect(missing.output).toContain('nas_discovery is missing');
   });
+
+  it.skipIf(process.getuid?.() === 0)(
+    'leaves the port alone when it cannot read the request',
+    () => {
+      const state = join(temp.path, 'state');
+      const calls = join(temp.path, 'calls');
+      mkdirSync(state);
+      writeFileSync(join(state, 'discovery'), 'on');
+      fakeCommand(temp.path, 'nft', `echo called >> ${JSON.stringify(calls)}`);
+      chmodSync(state, 0o000);
+      const result = run(HELPERS.discovery, {
+        env: {
+          PATH: `${temp.path}:${process.env.PATH}`,
+          NAS_DISCOVERY_REQUEST: join(state, 'discovery'),
+        },
+      });
+      chmodSync(state, 0o700);
+      expect(result.code).not.toBe(0);
+      expect(result.output).toContain(`${state} cannot be opened`);
+      expect(existsSync(calls)).toBe(false);
+    },
+  );
 });
 
 describe('apply-smb-shares.sh', () => {

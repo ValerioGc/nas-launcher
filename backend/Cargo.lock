@@ -1028,7 +1028,7 @@ dependencies = [
 
 [[package]]
 name = "nas-os-axum"
-version = "0.9.7"
+version = "0.9.8"
 dependencies = [
  "axum",
  "futures-util",

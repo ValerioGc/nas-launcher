@@ -15,6 +15,8 @@ fail() {
 }
 
 command -v nft >/dev/null || fail 'nft is not installed'
+# An unreadable folder would look like one without the request and close the port.
+[[ -x ${REQUEST%/*} ]] || fail "${REQUEST%/*} cannot be opened"
 
 on=false
 if [[ -e $REQUEST ]]; then

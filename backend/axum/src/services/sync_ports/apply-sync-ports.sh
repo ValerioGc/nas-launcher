@@ -16,6 +16,12 @@ fail() {
 
 command -v nft >/dev/null || fail 'nft is not installed'
 
+# An unreadable folder would look like one without requests and close the ports.
+[[ -x ${REQUESTS%/*} ]] || fail "${REQUESTS%/*} cannot be opened"
+if [[ -e $REQUESTS ]]; then
+  [[ -r $REQUESTS && -x $REQUESTS ]] || fail "$REQUESTS cannot be read"
+fi
+
 on=()
 shopt -s nullglob
 for file in "$REQUESTS"/*; do

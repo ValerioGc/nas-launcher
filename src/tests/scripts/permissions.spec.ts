@@ -91,7 +91,7 @@ describe('what the installation grants', () => {
     expect(syncPorts).toContain("action.lookup('unit') === 'nas-os-sync-ports.service'");
     const unit = code('files/nas-os-sync-ports.service');
     expect(unit).toContain('ExecStart=/usr/local/lib/nas-os/apply-sync-ports.sh');
-    expect(unit).toContain('CapabilityBoundingSet=CAP_NET_ADMIN');
+    expect(unit).toContain('CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_NET_ADMIN');
     expect(unit).not.toContain('[Install]');
   });
 
@@ -100,7 +100,7 @@ describe('what the installation grants', () => {
     expect(discovery).toContain("action.lookup('verb') === 'start'");
     const unit = code('files/nas-os-discovery.service');
     expect(unit).toContain('ExecStart=/usr/local/lib/nas-os/apply-discovery.sh');
-    expect(unit).toContain('CapabilityBoundingSet=CAP_NET_ADMIN');
+    expect(unit).toContain('CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_NET_ADMIN');
     expect(unit).toContain('ReadOnlyPaths=/var/lib/nas-os');
     expect(unit).not.toContain('[Install]');
   });

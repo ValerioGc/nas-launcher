@@ -14,7 +14,8 @@ ProtectSystem=strict
 ProtectHome=yes
 ReadOnlyPaths=/var/lib/nas-os
 NoNewPrivileges=yes
-CapabilityBoundingSet=CAP_NET_ADMIN
+# The requests are in a folder only nas-os can open.
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_NET_ADMIN
 RestrictAddressFamilies=AF_UNIX AF_NETLINK
 PrivateDevices=yes
 ProtectProc=invisible
