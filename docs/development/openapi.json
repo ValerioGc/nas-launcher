@@ -5853,7 +5853,7 @@
       "NasUpdates": {
         "type": "object",
         "description": "The components installed on the NAS and their updates.",
-        "required": ["components", "tokenConfigured"],
+        "required": ["components", "tokenConfigured", "updating"],
         "properties": {
           "components": {
             "type": "array",
@@ -5863,6 +5863,10 @@
           },
           "tokenConfigured": {
             "type": "boolean"
+          },
+          "updating": {
+            "type": "boolean",
+            "description": "An update is being installed or checked after its restart."
           }
         }
       },

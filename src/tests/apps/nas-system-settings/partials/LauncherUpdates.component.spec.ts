@@ -28,6 +28,7 @@ function updates(
       },
     ],
     tokenConfigured: options.tokenConfigured ?? true,
+    updating: false,
   };
 }
 

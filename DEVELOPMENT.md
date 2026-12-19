@@ -391,8 +391,10 @@ that was not enough, rejection, and interrupted work. The newly installed launch
 still enabled, avoiding false interruption reports. Checks finding no updates create no notification.
 
 `LauncherUpdateModal` confirms the reboot, stays open while work runs, follows download,
-verification, and installation, and waits for the launcher to disappear and return. A new version
-reloads the page; the previous version reports rollback.
+verification, and installation, and waits until `GET /launcher/updates` no longer says `updating`.
+The new launcher answers for a few seconds before the NAS restarts, so its version alone does not
+mean that the update is over. At the end the window closes the applications and the session and
+opens the login page with the new interface, while the previous version reports rollback.
 
 The encrypted credential is `/etc/credstore.encrypted/nas-os.launcher-token`. systemd decrypts it
 with the machine key and TPM when present, imports it using `ImportCredential=nas-os.*`, and
@@ -495,6 +497,8 @@ cgroup to base-firewall sets `nas_apps_smtp` for ports 25, 465, and 587, or `nas
 LAN Syncthing traffic. A sync-capable application reports active work through
 `PUT /api/apps/self/sync`. `services/sync_ports.rs` writes `sync-ports/<id>` and starts
 `nas-os-sync-ports.service` through polkit rule 62. `apply-sync-ports.sh` fills or empties `nas_sync`.
+The folder belongs to `nas-os` with mode 0700, so the unit needs `CAP_DAC_READ_SEARCH` besides
+`CAP_NET_ADMIN`. A folder that cannot be read is a failure and leaves the ports as they are.
 Startup and sync-app installation reconcile it; uninstall closes the grant. Reports are serialized
 and reapplied even unchanged to retry failed helpers. Sync renews them every 30 seconds. LAN
 traffic is limited to TCP 22000 and UDP 22000/21027.
@@ -547,7 +551,10 @@ these are measurements rather than a security guarantee.
 
 Lifecycle management requires `NAS_APPS_MODE=real`. Otherwise operations return 503 naming the
 switch and the UI hides management controls using `appsManaged` from `/apps/credentials`.
-Installation restarts the application at the end; uninstall stops it before removing files.
+An update stops a running application once the new package is verified and starts it again as soon
+as the files are replaced, or put back when the replacement fails. Uninstall stops it before
+removing files. Meanwhile `shellStore.updating`, fed by the App Manager store, unmounts the page of
+an open application, and the page loads again on the installed version when the update ends.
 
 ### Frame messaging
 

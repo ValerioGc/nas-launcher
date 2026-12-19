@@ -46,6 +46,7 @@ export const useShellStore = defineStore('shell', () => {
   const locations = ref<Record<string, string>>({});
   const starting = ref<string[]>([]);
   const closing = ref<string[]>([]);
+  const updating = ref<string[]>([]);
   const startErrors = ref<Record<string, string>>({});
   const closeError = ref('');
   const failedCloseId = ref<string | null>(null);
@@ -93,6 +94,9 @@ export const useShellStore = defineStore('shell', () => {
    * whose process already answers, so the page of a stopped one is never asked to find out.
    */
   function start(id: string) {
+    if (updating.value.includes(id)) {
+      return Promise.resolve();
+    }
     const pending = starts.get(id);
     if (pending) {
       return pending;
@@ -115,6 +119,20 @@ export const useShellStore = defineStore('shell', () => {
       });
     starts.set(id, task);
     return task;
+  }
+
+  /**
+   * Takes the applications being updated. Their pages are closed until the update ends, and the
+   * ones still open are then started again on the installed version.
+   */
+  function setUpdating(ids: string[]) {
+    const ended = updating.value.filter((id) => !ids.includes(id));
+    updating.value = ids;
+    for (const id of ended) {
+      if (openedIds.value.includes(id)) {
+        void start(id);
+      }
+    }
   }
 
   /**
@@ -243,6 +261,7 @@ export const useShellStore = defineStore('shell', () => {
     locations,
     starting,
     closing,
+    updating,
     startErrors,
     closeError,
     failedCloseId,
@@ -250,6 +269,7 @@ export const useShellStore = defineStore('shell', () => {
     openApps,
     open,
     start,
+    setUpdating,
     close,
     remove,
     showDesktop,

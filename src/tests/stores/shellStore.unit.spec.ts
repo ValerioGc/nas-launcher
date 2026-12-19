@@ -234,6 +234,22 @@ describe('open applications', () => {
     expect(shell.openApps.map((app) => app.id)).toEqual(['nas-disk-manager']);
   });
 
+  it('starts an open application again when its update ends, and never during it', async () => {
+    const { shell } = await ready();
+    const starts = () =>
+      vi.mocked(request).mock.calls.filter(([path]) => path === '/apps/nas-disk-manager/start');
+    shell.setUpdating(['nas-disk-manager', 'photos']);
+    shell.open('nas-disk-manager');
+    await shell.start('nas-disk-manager');
+    expect(shell.activeId).toBe('nas-disk-manager');
+    expect(starts()).toHaveLength(0);
+
+    shell.setUpdating([]);
+    await vi.waitFor(() => expect(shell.starting).toEqual([]));
+    expect(starts()).toHaveLength(1);
+    expect(request).not.toHaveBeenCalledWith('/apps/photos/start', expect.anything());
+  });
+
   it('closes the windows of an application that is no longer installed', async () => {
     const { apps, shell } = await ready();
     shell.open('nas-app-manager');

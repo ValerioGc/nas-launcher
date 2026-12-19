@@ -1,6 +1,6 @@
 use crate::support::{package, Checksum, Machine};
 use nas_os_axum::{
-    services::{database, packages, registry},
+    services::{database, manifest, packages, registry},
     widgets::services::tasks,
 };
 use sqlx::SqlitePool;
@@ -49,6 +49,48 @@ async fn installs_an_application_from_github_and_from_gitlab() {
         .expect("probe updated");
     assert_eq!(installed(&db, "probe").await.as_deref(), Some("1.3.0"));
     assert!(!machine.root.join("apps/probe/bin/app").exists());
+}
+
+#[tokio::test]
+async fn an_update_stops_the_running_application_and_starts_it_again() {
+    let db = database().await;
+    let machine = Machine::get();
+    let unit = "nas-app@updated.service";
+    let commands = || {
+        machine
+            .calls("systemctl ")
+            .into_iter()
+            .filter(|call| call.ends_with(unit) && !call.contains("is-active"))
+            .collect::<Vec<_>>()
+    };
+    machine.publish("tests/updated", package("updated", "1.0.0", &[]));
+    packages::install_for_setup(&db, "updated")
+        .await
+        .expect("installed");
+    assert!(commands().is_empty());
+
+    let socket = manifest::socket_of("updated");
+    let _ = std::fs::remove_file(&socket);
+    let _listener = tokio::net::UnixListener::bind(&socket).expect("socket");
+    machine.activate(unit, true);
+    machine.publish("tests/updated", package("updated", "1.1.0", &[]));
+    packages::install_for_setup(&db, "updated")
+        .await
+        .expect("updated");
+    assert_eq!(
+        commands(),
+        [
+            format!("systemctl stop {unit}"),
+            format!("systemctl restart {unit}")
+        ]
+    );
+    assert_eq!(installed(&db, "updated").await.as_deref(), Some("1.1.0"));
+
+    machine.publish("tests/updated", package("updated", "1.2.0", &[]));
+    packages::install_for_setup(&db, "updated")
+        .await
+        .expect("updated while stopped");
+    assert_eq!(commands().len(), 2);
 }
 
 #[tokio::test]

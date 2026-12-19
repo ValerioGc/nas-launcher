@@ -198,12 +198,13 @@ pub async fn restart_after_install(db: &sqlx::SqlitePool, id: &str, notify: bool
     }
 }
 
-pub async fn stop_before_removal(id: &str) {
+/// Stops an application whose package is about to be replaced or removed.
+pub async fn stop_before_package_change(id: &str) {
     if !utils::is_real(Mode::Apps) {
         return;
     }
     if let Err(failure) = run(id, Action::Stop).await {
-        eprintln!("{id} was removed while running: {}", failure.1);
+        eprintln!("the package of {id} changes while it runs: {}", failure.1);
     }
 }
 

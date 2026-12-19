@@ -45,7 +45,9 @@ async fn checks_downloads_and_hands_the_update_of_the_nas_over() {
     assert_eq!(available(Component::Gateway).as_deref(), Some("0.2.0"));
     assert_eq!(available(Component::Wizard), None);
     assert_eq!(found.components.len(), 3);
-    assert_eq!(updates::state(&session).await.components.len(), 3);
+    let before = updates::state(&session).await;
+    assert_eq!(before.components.len(), 3);
+    assert!(!before.updating);
 
     let task = updates::install_updates(&db, &mut session)
         .await
@@ -72,6 +74,13 @@ async fn checks_downloads_and_hands_the_update_of_the_nas_over() {
     assert!(!machine
         .calls("systemctl start --no-block nas-os-update.service")
         .is_empty());
+
+    let check = machine.root.join("enabled/nas-os-update-verify.service");
+    std::fs::create_dir_all(check.parent().expect("folder")).expect("enabled units");
+    std::fs::write(&check, "").expect("check enabled");
+    assert!(updates::state(&session).await.updating);
+    std::fs::remove_file(&check).expect("check disabled");
+    assert!(!updates::state(&session).await.updating);
 
     machine.publish(
         "tests/nas-gateway",

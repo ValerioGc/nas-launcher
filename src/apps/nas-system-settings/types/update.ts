@@ -32,4 +32,6 @@ export interface ComponentUpdate {
 export interface NasUpdates {
   components: ComponentUpdate[];
   tokenConfigured: boolean;
+  /** An update is being installed, or checked after its restart. */
+  updating: boolean;
 }

@@ -118,6 +118,14 @@ fn an_interrupted_update_says_where_it_stopped() {
     assert_eq!(tone, Tone::Warning);
 }
 
+#[test]
+fn an_update_is_in_progress_while_one_of_its_units_works() {
+    assert!(in_progress("activating\n\ninactive\n"));
+    assert!(in_progress("inactive\n\nactive\n"));
+    assert!(!in_progress("inactive\n\nfailed\n"));
+    assert!(!in_progress(""));
+}
+
 async fn recorded(db: &SqlitePool) -> Vec<String> {
     sqlx::query_scalar("SELECT key FROM notifications ORDER BY id")
         .fetch_all(db)

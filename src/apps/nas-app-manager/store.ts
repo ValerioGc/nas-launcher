@@ -1,8 +1,9 @@
 import { defineStore } from 'pinia';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { request } from '@/api/client';
 import { appIcon, appInfo, appLabel, resolveApp } from '@/apps/registry';
 import { useAppsStore } from '@/stores/appsStore';
+import { useShellStore } from '@/stores/shellStore';
 import { useNotificationsStore } from '@/apps/nas-notification-manager/store';
 import { t } from '@/i18n';
 import type { UserTask } from '@/types/widgets/tasks';
@@ -58,6 +59,9 @@ export const useAppManagerStore = defineStore('nas-app-manager', () => {
   const checkError = ref('');
   const installing = ref<string[]>([]);
   let loadVersion = 0;
+
+  watch(installing, (ids) => useShellStore().setUpdating(ids), { flush: 'sync' });
+
   let followTimer: ReturnType<typeof setTimeout> | undefined;
 
   const rows = computed<ManagerRow[]>(() =>

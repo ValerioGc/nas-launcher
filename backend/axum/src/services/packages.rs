@@ -9,7 +9,7 @@ pub mod logos;
 use crate::{
     http::error::ApiFailure,
     services::{
-        database, desktop, grants, manifest,
+        database, desktop, grants, lifecycle, manifest,
         notifications::{self, Notice, Tone},
         packages::catalogue::CatalogueApp,
         registry, shares, sync_ports, system_packages,
@@ -439,16 +439,21 @@ async fn run_install(
         let _ = tokio::fs::remove_dir_all(&staging).await;
         return Err(reason);
     }
-    swap_into_place(&root, &app.id, &staging).await?;
+    let running = lifecycle::is_running(&app.id).await;
+    if running {
+        lifecycle::stop_before_package_change(&app.id).await;
+    }
+    let swapped = swap_into_place(&root, &app.id, &staging).await;
+    if running {
+        lifecycle::restart_after_install(db, &app.id, context.notify()).await;
+    }
+    swapped?;
 
     record_installed(db, app, &release.version).await?;
     if new_install || matches!(context, InstallContext::Setup) {
         context.add_shortcut(db, &app.id).await?;
     }
     trace(log, &format!("Installed version {}", release.version)).await;
-    if crate::services::lifecycle::is_running(&app.id).await {
-        crate::services::lifecycle::restart_after_install(db, &app.id, context.notify()).await;
-    }
     Ok(release.version)
 }
 

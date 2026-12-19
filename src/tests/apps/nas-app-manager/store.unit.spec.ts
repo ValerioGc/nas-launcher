@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { request } from '@/api/client';
 import { useAppManagerStore } from '@/apps/nas-app-manager/store';
 import { useNotificationsStore, TOAST_MS } from '@/apps/nas-notification-manager/store';
+import { useShellStore } from '@/stores/shellStore';
 import { setLocale } from '@/i18n';
 import { answerManager, credentials, deferred, installed, offer, system } from './fixtures';
 import type { ManagedApp } from '@/apps/nas-app-manager/types';
@@ -186,6 +187,9 @@ describe('app manager store', () => {
     await store.check();
     events.length = 0;
 
+    const updating: string[][] = [];
+    const shell = useShellStore();
+    vi.spyOn(shell, 'setUpdating').mockImplementation((ids) => void updating.push(ids));
     expect(await store.updateApps()).toBe(true);
     expect(events).toEqual([
       '/apps/example/update',
@@ -193,6 +197,7 @@ describe('app manager store', () => {
       '/apps/second/update',
       'done:second',
     ]);
+    expect(updating).toEqual([['example'], [], ['second'], [], []]);
     expect(store.busy).toBe(false);
     expect(store.installing).toEqual([]);
   });

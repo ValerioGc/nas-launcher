@@ -54,6 +54,19 @@ watch(
   { immediate: true },
 );
 
+// A new launch token keeps the browser from showing the cached page of the previous version.
+watch(
+  () => shell.updating,
+  (ids) => {
+    for (const id of ids) {
+      if (launchTokens.has(id)) {
+        launchTokens.set(id, randomUuid());
+      }
+      unreachable.delete(id);
+    }
+  },
+);
+
 function forget(id: string) {
   window.clearTimeout(fallbacks.get(id));
   fallbacks.delete(id);
@@ -77,11 +90,24 @@ function shown(id: string) {
  * text stay behind it
  */
 function covered(id: string) {
+  if (shell.updating.includes(id)) {
+    return true;
+  }
+
   if (shell.startErrors[id] || unreachable.has(id)) {
     return false;
   }
 
   return !shown(id);
+}
+
+/** The page is mounted once the process answers, and taken away while the package is updated. */
+function mounted(id: string) {
+  return (
+    !shell.updating.includes(id) &&
+    !shell.startErrors[id] &&
+    (shown(id) || !shell.starting.includes(id))
+  );
 }
 
 async function announce(id: string, url: string) {
@@ -146,12 +172,14 @@ function retry(id: string) {
             size="huge"
             centered
             compact
-            :label="t('appOpening', { name: app.name })"
+            :label="
+              t(shell.updating.includes(app.id) ? 'appUpdating' : 'appOpening', { name: app.name })
+            "
           />
         </div>
 
         <CommonEmpty
-          v-if="shell.startErrors[app.id]"
+          v-if="shell.startErrors[app.id] && !shell.updating.includes(app.id)"
           class="app_host_unreachable"
           :title="t('appUnreachable')"
           :hint="shell.startErrors[app.id]"
@@ -171,7 +199,7 @@ function retry(id: string) {
         </CommonEmpty>
 
         <iframe
-          v-if="!shell.startErrors[app.id] && (shown(app.id) || !shell.starting.includes(app.id))"
+          v-if="mounted(app.id)"
           :key="reloads.get(app.id) ?? 0"
           :ref="(element) => attach(app.id, element as HTMLIFrameElement | null)"
           :src="address(app.id, app.entry.source.url)"

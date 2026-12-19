@@ -1804,6 +1804,8 @@ export interface components {
     NasUpdates: {
       components: components['schemas']['ComponentUpdate'][];
       tokenConfigured: boolean;
+      /** @description An update is being installed or checked after its restart. */
+      updating: boolean;
     };
     /** @description A share as the disk manager shows it. */
     NetworkDisk: components['schemas']['Definition'] & {

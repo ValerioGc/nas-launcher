@@ -3,7 +3,9 @@
 import { computed, ref } from 'vue';
 import { t } from '@/i18n';
 import { request } from '@/api/client';
+import { logout } from '@/api/gateway';
 import { usePolling } from '@/composables/usePolling';
+import { useShellStore } from '@/stores/shellStore';
 import type { ComponentUpdate, NasUpdates } from '../types/update';
 import type { UserTask } from '@/types/widgets/tasks';
 
@@ -21,6 +23,8 @@ const props = defineProps<Props>();
 const open = defineModel<boolean>({ required: true });
 
 const POLL_MS = 2000;
+/** Answers of a NAS at rest on the old versions after which the update counts as refused. */
+const IDLE_LIMIT = 15;
 
 type Phase = 'confirm' | 'progress' | 'restarting' | 'failed';
 
@@ -28,6 +32,9 @@ const phase = ref<Phase>('confirm');
 const task = ref<UserTask | null>(null);
 const failure = ref('');
 let wentDown = false;
+let handedOver = false;
+let asking = false;
+let idle = 0;
 
 const working = computed(() => phase.value === 'progress' || phase.value === 'restarting');
 const progress = computed(() =>
@@ -36,7 +43,7 @@ const progress = computed(() =>
 
 const step = computed(() => {
   if (phase.value === 'restarting') {
-    return t('restartInProgress');
+    return t('updateStep_restarting');
   }
   const detail = task.value?.detail || 'downloading';
   const downloading = detail.match(/^downloading-(\w+)$/);
@@ -82,11 +89,11 @@ async function followTask() {
     const found = (await request<UserTask[]>('/tasks')).find((item) => item.id === task.value?.id);
     if (found?.state === 'failed') {
       fail(found.detail || t('requestFailed'));
-    } else if (found) {
+    } else if (found && found.state !== 'done') {
       task.value = found;
-      if (found.state === 'done') {
-        phase.value = 'restarting';
-      }
+    } else {
+      handedOver = true;
+      phase.value = 'restarting';
     }
   } catch {
     wentDown = true;
@@ -94,14 +101,22 @@ async function followTask() {
   }
 }
 
+/** Closes the applications and the session, then opens the login page of the new version. */
+async function leave() {
+  await useShellStore().endSession();
+  await logout().catch(() => globalThis.location.assign('/login'));
+}
+
 /**
- * Follows the restart process after the update has been applied.
- * Checks if the system has come back online and verifies if the update was successful.
+ * Waits for the end of the update. The new launcher already answers before the NAS restarts, so the
+ * versions count only once the NAS says that nothing is being installed or checked any more.
  */
 async function followRestart() {
   try {
     const running = await request<NasUpdates>('/launcher/updates');
-    if (!wentDown) {
+    if (running.updating) {
+      handedOver = true;
+      wentDown = true;
       return;
     }
     const updated = props.components.every(
@@ -110,8 +125,10 @@ async function followRestart() {
         planned.availableVersion,
     );
     if (updated) {
-      globalThis.location.reload();
-    } else {
+      await leave();
+    } else if (!handedOver) {
+      phase.value = 'progress';
+    } else if (wentDown || ++idle >= IDLE_LIMIT) {
       fail(t('launcherRolledBack'));
     }
   } catch {
@@ -119,14 +136,18 @@ async function followRestart() {
   }
 }
 
+/** One question at a time, since a NAS that is restarting leaves them without an answer. */
+async function follow() {
+  if (asking || !working.value) {
+    return;
+  }
+  asking = true;
+  await (phase.value === 'progress' ? followTask() : followRestart());
+  asking = false;
+}
+
 usePolling(
-  () => {
-    if (phase.value === 'progress') {
-      followTask();
-    } else if (phase.value === 'restarting') {
-      followRestart();
-    }
-  },
+  follow,
   computed(() => POLL_MS),
 );
 

@@ -2,15 +2,28 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import LauncherUpdateModal from '@/apps/nas-system-settings/components/LauncherUpdateModal.vue';
 import { request } from '@/api/client';
+import { logout } from '@/api/gateway';
 import { setLocale } from '@/i18n';
 
+const endSession = vi.fn(async () => {});
+
 vi.mock('@/api/client', () => ({ request: vi.fn() }));
+vi.mock('@/api/gateway', () => ({ logout: vi.fn() }));
+vi.mock('@/stores/shellStore', () => ({ useShellStore: () => ({ endSession }) }));
 
 const task = (detail: string, state = 'running', progress: number | null = null) => ({
   id: 'nas-update',
   detail,
   state,
   progress,
+});
+
+const installed = (launcher: string, wizard: string, updating = false) => ({
+  components: [
+    { component: 'launcher', currentVersion: launcher },
+    { component: 'wizard', currentVersion: wizard },
+  ],
+  updating,
 });
 
 let respond: (path: string) => unknown;
@@ -44,6 +57,8 @@ const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-test
 beforeEach(() => {
   setLocale('it');
   vi.useFakeTimers();
+  endSession.mockClear();
+  vi.mocked(logout).mockReset().mockResolvedValue();
   vi.mocked(request)
     .mockReset()
     .mockImplementation(async (path: string) => {
@@ -63,6 +78,15 @@ afterEach(() => {
 async function tick() {
   await vi.advanceTimersByTimeAsync(2000);
   await flushPromises();
+}
+
+/** A window whose update was confirmed and accepted by the NAS. */
+async function started() {
+  respond = (path) => (path === '/launcher/updates' ? { accepted: true, task: 'nas-update' } : []);
+  const wrapper = mountModal();
+  byTestId('launcher_update_start')?.click();
+  await flushPromises();
+  return wrapper;
 }
 
 describe('LauncherUpdateModal', () => {
@@ -92,51 +116,109 @@ describe('LauncherUpdateModal', () => {
     wrapper.unmount();
   });
 
-  it('waits for the restart and reloads the page on the new version', async () => {
-    const reload = vi.fn();
-    vi.stubGlobal('location', { reload });
-    respond = (path) =>
-      path === '/launcher/updates' ? { accepted: true, task: 'nas-update' } : [];
-    const wrapper = mountModal();
-    byTestId('launcher_update_start')?.click();
-    await flushPromises();
+  it('waits for the end of the check after the restart, then closes the session', async () => {
+    const wrapper = await started();
 
     respond = () => [task('installing', 'done', 100)];
     await tick();
+    expect(byTestId('launcher_update_step')?.textContent).toContain('Installazione e riavvio');
+
+    // The new launcher answers before the NAS restarts, and again while it is being checked.
+    respond = () => installed('0.2.0', '0.1.4', true);
+    await tick();
     respond = () => new Error('down');
     await tick();
-    expect(byTestId('launcher_update_step')?.textContent).toContain('Riavvio del NAS in corso');
-
-    respond = () => ({
-      components: [
-        { component: 'launcher', currentVersion: '0.2.0' },
-        { component: 'wizard', currentVersion: '0.1.4' },
-      ],
-    });
+    respond = () => installed('0.2.0', '0.1.4', true);
     await tick();
-    expect(reload).toHaveBeenCalled();
+    expect(endSession).not.toHaveBeenCalled();
+    expect(logout).not.toHaveBeenCalled();
+
+    respond = () => installed('0.2.0', '0.1.4');
+    await tick();
+    expect(endSession).toHaveBeenCalledOnce();
+    expect(logout).toHaveBeenCalledOnce();
+    expect(endSession.mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(logout).mock.invocationCallOrder[0]!,
+    );
+    wrapper.unmount();
+  });
+
+  it('opens the login page also when the session is already gone', async () => {
+    const assign = vi.fn();
+    vi.stubGlobal('location', { assign });
+    vi.mocked(logout).mockRejectedValue(new Error('no session'));
+    const wrapper = await started();
+
+    respond = () => new Error('down');
+    await tick();
+    respond = () => installed('0.2.0', '0.1.4');
+    await tick();
+
+    expect(assign).toHaveBeenCalledWith('/login');
     vi.unstubAllGlobals();
     wrapper.unmount();
   });
 
-  it('says the update was rolled back when a component came back on its old version', async () => {
-    respond = (path) =>
-      path === '/launcher/updates' ? { accepted: true, task: 'nas-update' } : [];
-    const wrapper = mountModal();
-    byTestId('launcher_update_start')?.click();
-    await flushPromises();
-
-    respond = () => new Error('down');
+  it('asks again only after the previous answer', async () => {
+    const wrapper = await started();
+    vi.mocked(request)
+      .mockClear()
+      .mockImplementation(() => new Promise(() => {}));
     await tick();
-    respond = () => ({
-      components: [
-        { component: 'launcher', currentVersion: '0.2.0' },
-        { component: 'wizard', currentVersion: '0.1.3' },
-      ],
-    });
+    await tick();
+    expect(request).toHaveBeenCalledOnce();
+    wrapper.unmount();
+  });
+
+  it('goes on with the download after an answer that did not arrive', async () => {
+    const wrapper = await started();
+
+    respond = () => new Error('timeout');
+    await tick();
+    respond = () => installed('0.1.6', '0.1.3');
+    await tick();
+    respond = () => [task('downloading-wizard', 'running', 45)];
+    await tick();
+
+    expect(byTestId('launcher_update_failed')).toBeNull();
+    expect(byTestId('launcher_update_step')?.textContent).toContain(
+      'Scaricamento e verifica di Wizard',
+    );
+    wrapper.unmount();
+  });
+
+  it('says the update was rolled back when a component came back on its old version', async () => {
+    const wrapper = await started();
+
+    respond = () => [task('installing', 'done', 100)];
+    await tick();
+    respond = () => installed('0.1.6', '0.1.3');
+    await tick();
+    expect(byTestId('launcher_update_failed')).toBeNull();
+
+    respond = () => installed('0.1.6', '0.1.3', true);
+    await tick();
+    respond = () => installed('0.2.0', '0.1.3');
     await tick();
 
     expect(byTestId('launcher_update_failed')?.textContent).toContain('annullato');
+    expect(endSession).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
+  it('does not wait for ever for an update the NAS never began', async () => {
+    const wrapper = await started();
+    respond = () => [task('installing', 'done', 100)];
+    await tick();
+    respond = () => installed('0.1.6', '0.1.3');
+    for (let answer = 0; answer < 14; answer++) {
+      await tick();
+    }
+    expect(byTestId('launcher_update_failed')).toBeNull();
+
+    await tick();
+    expect(byTestId('launcher_update_failed')).not.toBeNull();
+    expect(byTestId('common_modal_close')).not.toBeNull();
     wrapper.unmount();
   });
 

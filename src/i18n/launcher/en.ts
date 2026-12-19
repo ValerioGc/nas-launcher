@@ -12,6 +12,7 @@ export default {
   requestFailed: 'Operation failed. The NAS did not answer.',
   loading: 'Loading',
   appOpening: 'Opening {name}',
+  appUpdating: 'Updating {name}',
   retry: 'Retry',
   appsUnavailable: 'Applications unavailable',
   explorerUnavailable: 'Files app not installed.',

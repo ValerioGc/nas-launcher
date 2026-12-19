@@ -464,7 +464,7 @@ pub async fn uninstall(
         .map_or_else(|| id.clone(), |app| app.name);
     registry::forget(db, &id).await.map_err(|_| unavailable())?;
     desktop::forget_app(db, &id).await;
-    lifecycle::stop_before_removal(&id).await;
+    lifecycle::stop_before_package_change(&id).await;
     if remove_data {
         lifecycle::remove_data(&id).await;
     }

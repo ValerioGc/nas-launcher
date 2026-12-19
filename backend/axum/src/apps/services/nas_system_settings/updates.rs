@@ -148,6 +148,8 @@ pub struct ComponentUpdate {
 pub struct NasUpdates {
     pub components: Vec<ComponentUpdate>,
     pub token_configured: bool,
+    /// An update is being installed or checked after its restart.
+    pub updating: bool,
 }
 
 pub fn provider() -> Provider {
@@ -182,6 +184,7 @@ pub async fn state(session: &SessionData) -> NasUpdates {
             })
             .collect(),
         token_configured: credentials::launcher().await.is_some(),
+        updating: update_running().await,
     }
 }
 
@@ -460,20 +463,36 @@ fn journal_of(status: &str) -> &'static str {
     }
 }
 
+/// Whether an update is under way. The unit that installs is a oneshot, `activating` for as long as
+/// it works, and the check stays enabled from before the installation to the end of its own work.
 async fn update_running() -> bool {
-    for check in [
-        ["is-active", "--quiet", UPDATE_UNIT],
-        ["is-active", "--quiet", VERIFY_UNIT],
-        ["is-enabled", "--quiet", VERIFY_UNIT],
-    ] {
-        if utils::systemctl(&check, Duration::from_secs(5))
+    if !utils::is_real(Mode::Packages) {
+        return false;
+    }
+    let timeout = Duration::from_secs(5);
+    let states = utils::systemctl_output(
+        &[
+            "show",
+            "--property=ActiveState",
+            "--value",
+            UPDATE_UNIT,
+            VERIFY_UNIT,
+        ],
+        timeout,
+    )
+    .await
+    .unwrap_or_default();
+    in_progress(&states)
+        || utils::systemctl(&["is-enabled", "--quiet", VERIFY_UNIT], timeout)
             .await
             .is_ok()
-        {
-            return true;
-        }
-    }
-    false
+}
+
+/// Whether one of the states printed by `systemctl show` belongs to a unit at work.
+fn in_progress(states: &str) -> bool {
+    states
+        .lines()
+        .any(|state| matches!(state.trim(), "activating" | "active" | "deactivating"))
 }
 
 /// Reports the last completed update after its unit exits, preserving active update state.

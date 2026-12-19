@@ -62,7 +62,7 @@ async fn starts_stops_and_cleans_an_application_through_its_unit() {
     assert!(!states["../bad"]);
     lifecycle::restart_after_install(&db, "started", true).await;
     machine.activate("nas-app@started.service", false);
-    lifecycle::stop_before_removal("started").await;
+    lifecycle::stop_before_package_change("started").await;
     lifecycle::remove_data("started").await;
     drop(listener);
 

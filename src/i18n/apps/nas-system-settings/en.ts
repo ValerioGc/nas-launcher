@@ -199,13 +199,14 @@ export default {
   wifiWhileWired: 'With the network cable connected the NAS cannot join a Wi-Fi network too.',
   launcherUpdateTitle: 'NAS update',
   launcherUpdateConfirm:
-    'The new versions are downloaded and installed together after a backup of database and configuration. On error the previous version is restored. During the update the NAS is unreachable for a few minutes and can restart.',
+    'The new versions are downloaded and installed together after a backup of database and configuration. On error the previous version is restored. During the update the NAS is unreachable for a few minutes and can restart. At the end the applications and the session are closed and a new sign-in is required.',
   updatePlanItem: '{component} from {from} to {to}',
   startUpdate: 'Start the update',
   updateStep_downloading: 'Downloading',
   updateStep_downloadingComponent: 'Downloading and verifying {component}',
   updateStep_verifying: 'Verifying the integrity of the package',
   updateStep_installing: 'Backup and installation in progress',
+  updateStep_restarting: 'Installing and restarting the NAS. The login page opens at the end.',
   launcherRolledBack:
     'Update failed and cancelled. The previous version is active, the reason is in the notifications.',
   account: 'Account',

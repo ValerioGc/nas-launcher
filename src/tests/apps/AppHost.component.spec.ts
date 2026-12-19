@@ -224,6 +224,29 @@ describe('multiple app views', () => {
     host.unmount();
   });
 
+  it('closes the page of an application during its update and loads the new version after it', async () => {
+    const apps = useAppsStore();
+    const store = useShellStore();
+    apps.installed = [{ id: 'ext', name: 'Esplora file', info: '', system: false }];
+    store.open('ext');
+    const host = mount(AppHost);
+    await flushPromises();
+    const first = host.get('[data-testid="app_frame_ext"]').attributes('src');
+
+    store.setUpdating(['ext']);
+    await flushPromises();
+    expect(host.find('[data-testid="app_frame_ext"]').exists()).toBe(false);
+    expect(host.get('[data-testid="app_loading_ext"]').text()).toBe(
+      'Aggiornamento di Esplora file in corso',
+    );
+
+    store.setUpdating([]);
+    await flushPromises();
+    expect(host.get('[data-testid="app_frame_ext"]').attributes('src')).not.toBe(first);
+    expect(store.activeId).toBe('ext');
+    host.unmount();
+  });
+
   it('shows an application that never says it is ready a few seconds after its page loaded', async () => {
     vi.useFakeTimers();
     const apps = useAppsStore();

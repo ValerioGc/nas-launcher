@@ -55,6 +55,7 @@ pub const CATALOGUE: &[(&str, &str)] = &[
     ("started", "github"),
     ("iconic", "github"),
     ("worker", "github"),
+    ("updated", "github"),
 ];
 
 const FAKE: &str = r#"#!/usr/bin/env bash
@@ -69,6 +70,11 @@ if [[ $name == systemctl && $1 == is-active ]]; then
   done
   exit $status
 fi
+if [[ $name == systemctl && $1 == is-enabled ]]; then
+  [[ -f $NAS_MACHINE/enabled/${*: -1} ]] && exit 0
+  exit 1
+fi
+[[ $name == systemctl && $1 == stop ]] && rm -f "$NAS_MACHINE/active/$2"
 [[ -f $NAS_MACHINE/fail/$name ]] && { cat "$NAS_MACHINE/fail/$name" >&2; exit 1; }
 [[ -f "$NAS_MACHINE/fail/$name@${*: -1}" ]] && { cat "$NAS_MACHINE/fail/$name@${*: -1}" >&2; exit 1; }
 [[ -f "$NAS_MACHINE/answers/$name@$1" ]] && { cat "$NAS_MACHINE/answers/$name@$1"; exit 0; }
