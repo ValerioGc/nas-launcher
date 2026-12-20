@@ -14,6 +14,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { basename, join } from 'node:path';
+import { compressInterface } from './compress_interface.mjs';
 import { pruneAssets } from './prune_assets.mjs';
 
 const root = join(import.meta.dirname, '..', '..');
@@ -43,6 +44,7 @@ rmSync(staging, { recursive: true, force: true });
 cpSync(join(root, 'system', 'packages'), join(staging, 'packages'), { recursive: true });
 cpSync(binary, join(installer, 'bin', 'nas-os-axum'));
 cpSync(ui, join(installer, 'ui'), { recursive: true });
+compressInterface(join(installer, 'ui'));
 cpSync(join(root, 'config', 'production.env'), join(installer, 'files', 'nas-os.env'));
 const bundledApps = join(root, 'system', 'apps');
 if (existsSync(bundledApps)) {

@@ -228,7 +228,7 @@ onMounted(scan);
       <dl class="network_details" data-testid="network_details">
         <div v-for="row in details" :key="row.label" class="network_detail">
           <dt>{{ row.label }}</dt>
-          <dd>
+          <dd class="nas_selectable">
             <template v-if="connection">{{ row.value }}</template>
             <CommonSkeleton v-else />
           </dd>

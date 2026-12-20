@@ -8,3 +8,8 @@ Feature: Application shell
     Given I open the application
     Then the page has a title
     And search engines are asked to stay away
+
+  Scenario: Dragging the mouse over the page selects no text
+    Given I open the application
+    When I drag the mouse over the whole page
+    Then no text is selected

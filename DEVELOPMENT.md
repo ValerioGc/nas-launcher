@@ -795,7 +795,8 @@ explicit public setup/failure-report routes. A 401 returns the UI to sign-in.
 
 Other paths serve `GATEWAY_UI_DIR`, either a real file or `index.html` for extensionless routes.
 Hashed `assets/` files cache for a year, while the index is revalidated so updates appear on the
-next load. `frame-ancestors 'none'` prevents framing the shell. Graceful shutdown stops new
+next load. Packaging writes a gzip copy beside each text file (`scripts/release/compress_interface.mjs`),
+which the gateway sends to browsers that accept it. `frame-ancestors 'none'` prevents framing the shell. Graceful shutdown stops new
 connections and finishes in-flight responses, including power-action acknowledgments. The proxy
 uses hyper. In development, the gateway runs on `127.0.0.1:3003` without a UI directory and Vite
 proxies `/auth` to it.

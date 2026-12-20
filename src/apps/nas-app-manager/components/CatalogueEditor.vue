@@ -43,7 +43,7 @@ const emit = defineEmits<{ add: []; edit: [index: number]; remove: [index: numbe
         <img :src="appIcon(entry.id, entry.logo)" alt="" />
         <span class="catalogue_name">
           <strong>{{ entry.name }}</strong>
-          <span class="muted">{{ entry.repository }}</span>
+          <span class="muted nas_selectable">{{ entry.repository }}</span>
         </span>
         <button
           type="button"

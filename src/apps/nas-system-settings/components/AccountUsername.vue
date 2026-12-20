@@ -79,7 +79,9 @@ async function confirm() {
     <div class="account_row_head">
       <div class="account_row_text">
         <span class="account_row_label">{{ t('accountUsername') }}</span>
-        <strong data-testid="account_username_value">{{ account.username }}</strong>
+        <strong class="nas_selectable" data-testid="account_username_value">{{
+          account.username
+        }}</strong>
       </div>
       <button v-if="!editing" type="button" data-testid="account_username_edit" @click="edit">
         {{ t('accountUsernameEdit') }}

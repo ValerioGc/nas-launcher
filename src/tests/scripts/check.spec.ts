@@ -33,6 +33,7 @@ describe('check.sh', () => {
       'ValerioGc/nas-sync-manager',
       'ValerioGc/nas-system-monitor',
       'ValerioGc/nas-system-terminal',
+      'ValerioGc/nas-text-editor',
     ]);
   });
 

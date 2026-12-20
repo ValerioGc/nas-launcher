@@ -16,3 +16,20 @@ a {
   text-decoration: none;
   color: inherit;
 }
+
+// Dragging the mouse over the interface selects nothing but fields, code and the text worth copying
+// that a component marks with `nas_selectable`.
+body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+textarea,
+[contenteditable='true'],
+code,
+pre,
+.nas_selectable {
+  -webkit-user-select: text;
+  user-select: text;
+}
