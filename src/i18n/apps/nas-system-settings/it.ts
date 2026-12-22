@@ -140,6 +140,7 @@ export default {
   nasComponent_launcher: 'Launcher e interfaccia',
   nasComponent_gateway: 'Gateway',
   nasComponent_wizard: 'Wizard',
+  nasComponent_cipher: 'Motore di cifratura',
   installedVersion: 'Versione installata',
   availableVersion: 'Versione disponibile',
   updateLauncher: 'Aggiorna tutti',
@@ -209,8 +210,12 @@ export default {
   updateStep_downloadingComponent: 'Scaricamento e verifica di {component} in corso',
   updateStep_verifying: 'Verifica dell’integrità del pacchetto in corso',
   updateStep_installing: 'Copia di sicurezza e installazione in corso',
+  updateStep_installingCipher: 'Installazione del motore di cifratura in corso',
   updateStep_restarting:
     'Installazione e riavvio del NAS in corso. Al termine si apre la pagina di accesso.',
+  cipherUpdateConfirm:
+    'La nuova versione del motore di cifratura viene scaricata, verificata e installata. Se non si avvia torna attiva la versione precedente. Il NAS resta raggiungibile e la sessione non viene chiusa.',
+  cipherUpdated: 'Motore di cifratura aggiornato.',
   launcherRolledBack:
     'Aggiornamento non riuscito e annullato. È attiva la versione precedente, il motivo è indicato nelle notifiche.',
   account: 'Account',

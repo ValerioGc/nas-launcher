@@ -21,6 +21,7 @@ fn offering(id: &str, endpoint: &str, version: u32) -> Manifest {
         background: false,
         shares: false,
         cleanup: false,
+        cipher: false,
         socket: std::path::PathBuf::new(),
         exec: String::new(),
     }

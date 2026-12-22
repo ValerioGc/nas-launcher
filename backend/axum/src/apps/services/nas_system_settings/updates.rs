@@ -1,8 +1,10 @@
-//! Coordinated updates for the wizard, gateway, and launcher.
+//! Coordinated updates for the wizard, gateway, launcher and encryption engine.
 //!
 //! Downloads available component releases and verifies their published checksums.
 //! The privileged update unit installs them in wizard, gateway, launcher order.
-//! A shared backup supports rollback if installation or health checks fail.
+//! A shared backup supports rollback if installation or health checks fail. The encryption engine,
+//! installed only once activated, goes first through its own unit, which puts its previous
+//! version back when the new one does not start.
 
 use crate::{
     http::error::ApiFailure,
@@ -38,17 +40,19 @@ pub enum Component {
     Wizard,
     Gateway,
     Launcher,
+    Cipher,
 }
 
 impl Component {
     /// The order the settings show them in.
-    pub const SHOWN: [Self; 3] = [Self::Launcher, Self::Gateway, Self::Wizard];
+    pub const SHOWN: [Self; 4] = [Self::Launcher, Self::Gateway, Self::Wizard, Self::Cipher];
 
     pub fn id(self) -> &'static str {
         match self {
             Self::Wizard => "wizard",
             Self::Gateway => "gateway",
             Self::Launcher => "launcher",
+            Self::Cipher => "cipher",
         }
     }
 
@@ -59,6 +63,7 @@ impl Component {
             Self::Launcher => return launcher,
             Self::Gateway => ("NAS_GATEWAY_REPOSITORY", "nas-gateway"),
             Self::Wizard => ("NAS_WIZARD_REPOSITORY", "nas-wizard"),
+            Self::Cipher => ("NAS_CIPHER_REPOSITORY", "nas-cipher"),
         };
         std::env::var(variable)
             .ok()
@@ -74,6 +79,7 @@ impl Component {
                 "nas-gateway-{version}-linux-x64.tar.gz",
             ),
             Self::Wizard => ("NAS_WIZARD_ASSET", "nas-wizard-{version}-linux-x64.tar.gz"),
+            Self::Cipher => ("NAS_CIPHER_ASSET", "nas-cipher-{version}-linux-x64.tar.gz"),
         };
         std::env::var(variable).unwrap_or_else(|_| default.to_owned())
     }
@@ -92,6 +98,7 @@ impl Component {
                 "NAS_WIZARD_BINARY",
                 "/usr/local/lib/nas-wizard/wizard/bin/nas-wizard",
             ),
+            Self::Cipher => ("NAS_CIPHER_BINARY", "/usr/local/bin/nas-cipher"),
         };
         Some(utils::env_path(variable, default))
     }
@@ -114,12 +121,17 @@ impl Component {
         .await;
         Some(match output {
             Ok(Ok(output)) if output.status.success() => {
-                let version = String::from_utf8_lossy(&output.stdout).trim().to_owned();
-                (!version.is_empty() && version.len() <= 64).then_some(version)
+                version_in(&String::from_utf8_lossy(&output.stdout))
             }
             _ => None,
         })
     }
+}
+
+/// The version a program printed, alone or after its name as the engine prints it.
+pub fn version_in(printed: &str) -> Option<String> {
+    let version = printed.split_whitespace().last()?;
+    (version.len() <= 64).then(|| version.to_owned())
 }
 
 /// `owner/nas-gateway` beside `owner/nas-launcher`; nothing without the launcher's.
@@ -178,8 +190,12 @@ pub async fn state(session: &SessionData) -> NasUpdates {
             .into_iter()
             .map(|(component, current_version)| ComponentUpdate {
                 component,
+                // A component updated on its own, the engine, stops offering the release it installed.
+                available_version: available
+                    .get(&component)
+                    .filter(|version| is_update(version, current_version.as_deref()))
+                    .cloned(),
                 current_version,
-                available_version: available.get(&component).cloned(),
                 repository: component.repository(),
             })
             .collect(),
@@ -197,6 +213,17 @@ fn available_notice(component: Component, version: &str, current: Option<&str>) 
             "Launcher update available",
             format!(
                 "A new launcher version is available ({version}). It can be installed from Settings > Updates."
+            ),
+        )
+        .with("version", version)
+        .with("current", current);
+    }
+    if component == Component::Cipher {
+        return Notice::new(
+            "cipherUpdateAvailable",
+            "Encryption engine update available",
+            format!(
+                "A new version of the encryption engine is available ({version}). It can be installed from Settings > Updates."
             ),
         )
         .with("version", version)
@@ -270,11 +297,11 @@ pub async fn install_updates(
     db: &SqlitePool,
     session: &mut SessionData,
 ) -> Result<String, ApiFailure> {
-    let plan: Vec<(Component, String)> = session
-        .apps
-        .available_updates
-        .iter()
-        .map(|(component, version)| (*component, version.clone()))
+    let plan: Vec<(Component, String)> = state(session)
+        .await
+        .components
+        .into_iter()
+        .filter_map(|update| Some((update.component, update.available_version?)))
         .collect();
     if plan.is_empty() {
         return Err(ApiFailure::bad("no update available"));
@@ -373,6 +400,27 @@ async fn fetch_and_hand_over(
         )
         .await;
         download(*component, version).await?;
+    }
+    if plan
+        .iter()
+        .any(|(component, _)| *component == Component::Cipher)
+    {
+        let _ = tasks::update(
+            db,
+            task,
+            TaskUpdate {
+                detail: Some("installingCipher".to_owned()),
+                ..TaskUpdate::default()
+            },
+        )
+        .await;
+        crate::apps::services::cipher::update_installed().await?;
+    }
+    if plan
+        .iter()
+        .all(|(component, _)| *component == Component::Cipher)
+    {
+        return Ok(());
     }
     utils::systemctl(&["start", "--no-block", UPDATE_UNIT], COMMAND_TIMEOUT).await
 }

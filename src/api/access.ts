@@ -1,5 +1,6 @@
 import { request } from '@/api/client';
 import { ANTIVIRUS_CALLS } from '@/api/antivirus';
+import { CIPHER_CALLS } from '@/api/cipher';
 import { saveSignInPolicy, signInPolicy } from '@/api/gateway';
 import { CERTIFICATE_CALLS } from '@/api/securityCertificates';
 import { DEVICE_CALLS } from '@/api/securityDevices';
@@ -111,6 +112,7 @@ const CALLS: Record<AccessRequest, (payload: unknown) => Call | null> = {
   ...DEVICE_CALLS,
   ...CERTIFICATE_CALLS,
   ...ANTIVIRUS_CALLS,
+  ...CIPHER_CALLS,
 };
 
 /**

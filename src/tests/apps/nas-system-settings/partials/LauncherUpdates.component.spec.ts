@@ -136,6 +136,21 @@ describe('launcher updates', () => {
     wrapper.unmount();
   });
 
+  it('reads the versions again once the update window is closed', async () => {
+    vi.mocked(request).mockResolvedValue(updates('1.2.0'));
+    const wrapper = mount(LauncherUpdates, { attachTo: document.body });
+    await flushPromises();
+    await wrapper.get('[data-testid="launcher_update"]').trigger('click');
+    await flushPromises();
+
+    document.querySelector<HTMLElement>('[data-testid="common_modal_close"]')?.click();
+    await flushPromises();
+
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(request).toHaveBeenLastCalledWith('/launcher/updates');
+    wrapper.unmount();
+  });
+
   it('says why a check failed and permits retrying it', async () => {
     vi.mocked(request)
       .mockResolvedValueOnce(configured)

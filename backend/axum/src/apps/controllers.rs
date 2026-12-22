@@ -1,4 +1,5 @@
 pub mod antivirus;
+pub mod cipher;
 pub mod nas_app_manager;
 pub mod nas_notification_manager;
 pub mod nas_system_settings;
@@ -10,6 +11,7 @@ use utoipa_axum::router::OpenApiRouter;
 pub fn routes() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .merge(antivirus::routes())
+        .merge(cipher::routes())
         .merge(nas_app_manager::routes())
         .merge(nas_system_settings::routes())
         .merge(nas_notification_manager::routes())

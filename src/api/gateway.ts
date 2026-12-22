@@ -1,3 +1,4 @@
+import { forgetCipherPasswords } from '@/api/cipher';
 import type { GatewayLogin, SignInPolicy } from '@/types/types';
 
 export const logoutUrl = __GATEWAY_LOGOUT_URL__;
@@ -127,7 +128,9 @@ export async function confirmPassword(password: string): Promise<string> {
   return result.code;
 }
 
+/** Ends the session on the gateway, after the encryption engine forgets the passwords it keeps. */
 export async function logout(): Promise<void> {
+  await forgetCipherPasswords();
   const response = await fetch(logoutUrl, {
     method: 'POST',
     credentials: 'include',

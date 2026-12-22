@@ -28,12 +28,21 @@ const installed = (launcher: string, wizard: string, updating = false) => ({
 
 let respond: (path: string) => unknown;
 
-function mountModal() {
+const ENGINE = [
+  {
+    component: 'cipher' as const,
+    currentVersion: '0.1.0',
+    availableVersion: '0.2.0',
+    repository: 'ValerioGc/nas-cipher',
+  },
+];
+
+function mountModal(components?: typeof ENGINE) {
   return mount(LauncherUpdateModal, {
     attachTo: document.body,
     props: {
       modelValue: true,
-      components: [
+      components: components ?? [
         {
           component: 'launcher' as const,
           currentVersion: '0.1.6',
@@ -234,6 +243,32 @@ describe('LauncherUpdateModal', () => {
 
     expect(byTestId('launcher_update_failed')?.textContent).toContain('no checksum');
     expect(byTestId('common_modal_close')).not.toBeNull();
+    wrapper.unmount();
+  });
+
+  it('updates the encryption engine alone without closing the session', async () => {
+    respond = (path) =>
+      path === '/launcher/updates' ? { accepted: true, task: 'nas-update' } : [];
+    const wrapper = mountModal(ENGINE);
+    expect(text()).toContain('la sessione non viene chiusa');
+    expect(byTestId('launcher_update_plan')?.textContent).toContain(
+      'Motore di cifratura da 0.1.0 a 0.2.0',
+    );
+    byTestId('launcher_update_start')?.click();
+    await flushPromises();
+
+    respond = () => [task('installingCipher', 'running', 50)];
+    await tick();
+    expect(byTestId('launcher_update_step')?.textContent).toContain(
+      'Installazione del motore di cifratura',
+    );
+
+    respond = () => [task('installing', 'done', 100)];
+    await tick();
+    expect(byTestId('launcher_update_done')?.textContent).toContain('aggiornato');
+    expect(byTestId('common_modal_close')).not.toBeNull();
+    expect(endSession).not.toHaveBeenCalled();
+    expect(logout).not.toHaveBeenCalled();
     wrapper.unmount();
   });
 

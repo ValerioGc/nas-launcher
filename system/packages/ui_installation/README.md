@@ -30,6 +30,8 @@ from beside their Rust callers.
 | `files/nas-os-app-grants@.service` | Root application-path grant helper                                              |
 | `files/55-nas-os-app-grants.rules` | Only start valid grant instances                                                |
 | `files/60-nas-os-apt.rules`        | Only start apt refresh/upgrade instances                                        |
+| `files/61-nas-os-cipher.rules`     | Only start the fixed actions of the encryption engine                           |
+| `files/nas-os-cipher@.service`     | Root install, update, start, stop, and removal of the encryption engine         |
 | `files/nas-os-apt@.service`        | Root apt index/update template                                                  |
 | `files/65-nas-os-processes.rules`  | Only start valid process-action instances                                       |
 | `files/nas-os-process@.service`    | Root process termination/service-restart template                               |
@@ -58,6 +60,7 @@ Helper source locations are listed below.
 | `terminal-user.sh`           | `services/terminal/`                                |
 | `apply-hostname.sh`          | `apps/services/nas_system_settings/`                |
 | `factory-reset.sh`           | `apps/services/nas_system_settings/reset/`          |
+| `install-cipher.sh`          | `apps/services/cipher/`                             |
 
 ## Usage
 
@@ -362,6 +365,25 @@ sudo /usr/local/lib/nas-os/uninstall.sh --purge --yes  # The same, without askin
 
 Full NAS removal, including token, gateway, launcher, base firewall, and NAS-added Debian packages,
 uses `sudo ./uninstall.sh`, the single script retained in the wizard package directory.
+
+## Optional encryption engine
+
+Installation copies `nas-os-cipher@.service`, `61-nas-os-cipher.rules` and `install-cipher.sh`
+without installing the engine. The Security Center asks for it, and only then the launcher
+downloads the release of `ValerioGc/nas-cipher`, checks the published checksum, stages it as
+`cipher-update.tar` and starts `nas-os-cipher@install.service`. The other instances are `update`,
+`enable`, `disable` and `remove`, the only names the polkit rule accepts. The helper runs as root
+under a lock, keeps the previous engine when an update fails and writes the reason of a failure to
+`/run/nas-os-cipher/status`.
+
+The engine runs as `nas-cipher.service` with a dynamic user and the groups `nas-cipher` and
+`nas-storage`, and answers only on `/run/nas-cipher/cipher.sock`. It works on `/srv/storage` and
+keeps its keys in `/var/lib/private/nas-cipher`, which neither the removal of the engine nor the
+removal of the launcher touches. It opens no port and takes no console, tty or login.
+
+From a console or over SSH the engine is stopped with `sudo systemctl disable --now
+nas-cipher.service`, and removed with `sudo /usr/local/lib/nas-cipher/uninstall.sh`. The keys stay,
+so a later installation opens the files encrypted before.
 
 ## Optional antivirus
 

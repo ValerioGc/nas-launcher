@@ -1,4 +1,5 @@
 import { mount } from '@vue/test-utils';
+import { reactive } from 'vue';
 import { beforeEach, expect, it } from 'vitest';
 import UpdateSchedule from '@/apps/nas-app-manager/components/UpdateSchedule.vue';
 import { setLocale } from '@/i18n';
@@ -9,7 +10,7 @@ beforeEach(() => setLocale('it'));
 function schedule(settings: ManagerSettings) {
   return mount(UpdateSchedule, {
     props: {
-      modelValue: settings,
+      modelValue: reactive(settings),
       'onUpdate:modelValue': () => undefined,
     },
   });

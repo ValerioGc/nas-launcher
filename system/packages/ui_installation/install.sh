@@ -184,6 +184,8 @@ if [[ -d /etc/polkit-1/rules.d ]]; then
     "$POLKIT_SHARES_TARGET"
   run install -m 0644 -o root -g root "$here/files/59-nas-os-cleanup.rules" \
     /etc/polkit-1/rules.d/59-nas-os-cleanup.rules
+  run install -m 0644 -o root -g root "$here/files/61-nas-os-cipher.rules" \
+    /etc/polkit-1/rules.d/61-nas-os-cipher.rules
   run install -m 0644 -o root -g root "$here/files/60-nas-os-apt.rules" "$POLKIT_APT_TARGET"
   run install -m 0644 -o root -g root "$here/files/62-nas-os-sync-ports.rules" \
     /etc/polkit-1/rules.d/62-nas-os-sync-ports.rules
@@ -310,6 +312,8 @@ run install -m 0644 -o root -g root "$here/files/nas-os-discovery.service" /etc/
 run install -m 0644 -o root -g root "$here/files/nas-os-cleanup.service" /etc/systemd/system/nas-os-cleanup.service
 run install -m 0644 -o root -g root "$here/files/nas-os-antivirus.service" /etc/systemd/system/nas-os-antivirus.service
 run install -m 0644 -o root -g root "$here/files/nas-os-antivirus-lifecycle.service" /etc/systemd/system/nas-os-antivirus-lifecycle.service
+run install -m 0755 -o root -g root "$here/helpers/install-cipher.sh" /usr/local/lib/nas-os/install-cipher.sh
+run install -m 0644 -o root -g root "$here/files/nas-os-cipher@.service" '/etc/systemd/system/nas-os-cipher@.service'
 run install -d -m 0755 -o root -g root /etc/systemd/system/clamav-freshclam.service.d
 run install -m 0644 -o root -g root "$here/files/clamav-freshclam-firewall.conf" \
   /etc/systemd/system/clamav-freshclam.service.d/nas-os-firewall.conf

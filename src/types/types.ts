@@ -279,11 +279,26 @@ export type AntivirusRequest =
   | 'antivirus-delete'
   | 'antivirus-forget';
 
+// What the security center may ask of the encryption engine.
+export type CipherRequest =
+  | 'cipher-status'
+  | 'cipher-install'
+  | 'cipher-enable'
+  | 'cipher-remove'
+  | 'cipher-activate'
+  | 'cipher-check-recovery'
+  | 'cipher-recovery-key-file'
+  | 'cipher-key-file'
+  | 'cipher-change-password'
+  | 'cipher-rule-keys'
+  | 'cipher-remove-rule-key';
+
 // What the security center may ask about who reaches the NAS, and the answers it receives.
 export type AccessRequest =
   | SecurityDeviceRequest
   | SecurityCertificateRequest
   | AntivirusRequest
+  | CipherRequest
   | 'access-settings'
   | 'save-access-settings'
   | 'discovery-settings'

@@ -349,6 +349,41 @@ user a computer signs in with, and whether a share may carry its `trash`
 then moves what is deleted from it, keeping the tree and one version for each path. Send the list again when you start: the launcher applies it only when it
 changed. Removed, an application takes its shares with it.
 
+#### Encrypting files
+
+An application granted the data disks may encrypt and decrypt files with the encryption engine of
+the NAS, when its manifest also declares `"permissions": { "cipher": true }`. The engine is
+installed and activated from the Security Center, so `GET /api/cipher` comes first. It answers
+`{ available, installed, version, enabled, running, active, recovery, operation }`, and the other
+routes work only while `running` and `active` are true. Paths are those the machine knows each file
+by, under `/srv/storage`.
+
+| Route                                    | Use                                                                                                                                                     |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/cipher/inspect`               | `{ paths }`, at most 1000. Each path comes back as `plain`, `encrypted`, `damaged` or `unreadable`, with its lock.                                      |
+| `POST /api/cipher/jobs`                  | `{ action: "seal", paths, lock }`, `{ action: "copy", copies, lock }` or `{ action: "open", paths, password?, remember }`. Answers 202 with the report. |
+| `GET /api/cipher/jobs/{id}`              | The report of a job, with `state`, the counters, `written` and `failures`.                                                                              |
+| `DELETE /api/cipher/jobs/{id}`           | Stops a job. The files already done stay as they are.                                                                                                   |
+| `POST /api/cipher/preview`               | `{ path, password?, remember }`. The clear content of a file of at most 100 MB, never written to disk.                                                  |
+| `PUT /api/cipher/rules/{rule}`           | `{ password }`, at least 14 characters. Creates the key of a rule of the application.                                                                   |
+| `DELETE /api/cipher/rules/{rule}`        | `{ password }`. Removes the key of a rule.                                                                                                              |
+| `POST /api/cipher/rules/{rule}/password` | `{ current, new }`, at least 14 characters. Changes the password of the key of a rule, which stays the same key.                                        |
+| `GET /api/cipher/rules/{rule}/key-file`  | The key file of a rule for GnuPG, still locked by its password, to keep beside what it encrypted.                                                       |
+| `GET /api/cipher/keys/default/key-file`  | The key file of the default password of the NAS for GnuPG, still locked by that password.                                                               |
+
+A lock is `{ kind: "default" }`, `{ kind: "rule", id }` or `{ kind: "password", password }`. A rule
+id has lowercase letters, digits and `-`, 32 characters at most, and the launcher keeps it apart
+from the rules of the other applications. Sealing writes `name.gpg` beside the file and removes the
+original, skips a file already encrypted and refuses a target that exists. Copying needs nas-cipher
+0.2.0 or later and takes `{ from, to }` pairs, each `to` ending in `.gpg` in a folder that exists.
+It writes the encrypted copy of each original at its target and leaves the original as it is, with
+the same skips and refusals as sealing. `written` lists the targets and `failures` the originals.
+The Security Center lists the keys of the rules of every application, with the application they
+belong to, and removes one with its password. A body holds 32 KiB at most. Each job shows among the
+operations of the launcher, where it can be stopped. The errors carry the code of the engine, such
+as `wrong_password`, `password_required`, `weak_password`, `target_exists`, `not_active` or
+`too_many_files`.
+
 #### Cleaning the system
 
 An application whose manifest declares `"permissions": { "cleanup": true }` (nas-cleanup-manager)
@@ -734,6 +769,8 @@ These are read-only and need nothing from you.
 | `GET /api/notifications`          | The log, with filters.                                                                                                         |
 | `GET /api/notifications/{id}/log` | The log behind a notification: the file it names, under `/var/log`, or the journal of the unit that wrote it around that time. |
 | `GET /api/tasks`                  | The register, including your own operations.                                                                                   |
+
+The encryption routes are described in [Encrypting files](#encrypting-files).
 
 `PUT /api/apps/self/background` and `PUT /api/apps/self/shares` are the writes about yourself: see
 [Working without your window](#working-without-your-window) and

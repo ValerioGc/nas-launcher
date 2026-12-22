@@ -110,6 +110,8 @@ async fn every_setting_is_read_and_saved_back_as_it_was() {
 #[tokio::test]
 async fn reads_the_state_of_the_machine_and_of_its_applications() {
     let api = Api::new().await;
+    // It also asks for the update of the NAS, which replaces the staged archives.
+    let _components = crate::support::COMPONENTS.lock().await;
     for path in [
         "/api/status",
         "/api/mail/status",

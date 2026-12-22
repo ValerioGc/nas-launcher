@@ -26,7 +26,7 @@ const POLL_MS = 2000;
 /** Answers of a NAS at rest on the old versions after which the update counts as refused. */
 const IDLE_LIMIT = 15;
 
-type Phase = 'confirm' | 'progress' | 'restarting' | 'failed';
+type Phase = 'confirm' | 'progress' | 'restarting' | 'failed' | 'done';
 
 const phase = ref<Phase>('confirm');
 const task = ref<UserTask | null>(null);
@@ -36,6 +36,8 @@ let handedOver = false;
 let asking = false;
 let idle = 0;
 
+/** The encryption engine updates on its own, without restarting the NAS or closing the session. */
+const engineOnly = computed(() => props.components.every((item) => item.component === 'cipher'));
 const working = computed(() => phase.value === 'progress' || phase.value === 'restarting');
 const progress = computed(() =>
   phase.value === 'restarting' ? null : (task.value?.progress ?? null),
@@ -91,6 +93,8 @@ async function followTask() {
       fail(found.detail || t('requestFailed'));
     } else if (found && found.state !== 'done') {
       task.value = found;
+    } else if (engineOnly.value) {
+      phase.value = 'done';
     } else {
       handedOver = true;
       phase.value = 'restarting';
@@ -172,13 +176,17 @@ usePolling(
           }}
         </li>
       </ul>
-      <p>{{ t('launcherUpdateConfirm') }}</p>
+      <p>{{ engineOnly ? t('cipherUpdateConfirm') : t('launcherUpdateConfirm') }}</p>
     </template>
 
     <div v-else-if="working" class="app_stack" aria-live="polite">
       <ProgressBar :value="progress" :label="t('launcherUpdateTitle')" />
       <p data-testid="launcher_update_step">{{ step }}</p>
     </div>
+
+    <AlertBanner v-else-if="phase === 'done'" tone="success" data-testid="launcher_update_done">
+      {{ t('cipherUpdated') }}
+    </AlertBanner>
 
     <AlertBanner v-else tone="error" data-testid="launcher_update_failed">
       {{ failure }}
@@ -191,7 +199,11 @@ usePolling(
           {{ t('startUpdate') }}
         </button>
       </template>
-      <button v-else-if="phase === 'failed'" type="button" @click="open = false">
+      <button
+        v-else-if="phase === 'failed' || phase === 'done'"
+        type="button"
+        @click="open = false"
+      >
         {{ t('close') }}
       </button>
     </template>

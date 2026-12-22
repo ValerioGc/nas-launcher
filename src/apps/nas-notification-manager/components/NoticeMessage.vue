@@ -33,8 +33,7 @@ function open() {
       :href="`#${parts.target.app}`"
       :data-testid="`notice_link_${props.item.id}`"
       @click.prevent="open"
-      >{{ parts.link }}</a
-    >{{ parts.after }}
+      >{{ parts.link }}</a>{{ parts.after }}
   </p>
 
   <p v-else>{{ noticeMessage(props.item) }}</p>

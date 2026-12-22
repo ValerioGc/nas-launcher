@@ -56,6 +56,18 @@ fn a_newer_gateway_or_wizard_has_a_notice_of_its_own() {
     assert_eq!(notice.key, "launcherUpdateAvailable");
 }
 
+#[test]
+fn the_encryption_engine_has_a_notice_and_a_version_of_its_own() {
+    let notice = available_notice(Component::Cipher, "0.2.0", None);
+    assert_eq!(notice.key, "cipherUpdateAvailable");
+    assert_eq!(notice.params["current"], "-");
+    assert_eq!(Component::Cipher.archive(), "cipher-update.tar");
+    assert_eq!(version_in("nas-cipher 0.1.0\n").as_deref(), Some("0.1.0"));
+    assert_eq!(version_in("0.1.0").as_deref(), Some("0.1.0"));
+    assert_eq!(version_in("  "), None);
+    assert_eq!(version_in(&"9".repeat(65)), None);
+}
+
 #[tokio::test]
 async fn the_version_installed_is_read_from_the_binary_of_each_component() {
     assert_eq!(

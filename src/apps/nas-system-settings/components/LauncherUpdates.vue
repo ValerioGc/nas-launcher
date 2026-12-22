@@ -1,6 +1,6 @@
 <script setup lang="ts">
 
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useResource } from '@/composables/useResource';
 import { request } from '@/api/client';
 import { t } from '@/i18n';
@@ -28,6 +28,13 @@ const repository = computed(
 const pending = computed(
   () => data.value?.components.filter((item) => item.availableVersion) ?? [],
 );
+
+// An update of the engine alone ends without a new sign-in, and the list shows its new version.
+watch(updating, (open) => {
+  if (!open) {
+    void load();
+  }
+});
 
 /**
  * Asks the repository of every component for its latest release.

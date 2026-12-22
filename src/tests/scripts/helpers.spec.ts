@@ -1101,9 +1101,11 @@ describe('factory-reset.sh', () => {
       'etc/systemd/system/nas-os-terminal@.service.d',
       'etc/systemd/system/nas-app@nas-file-manager.service.d',
       'srv/storage/v-data/.nas-users/valerio',
+      'var/lib/private/nas-cipher/keys',
     ]) {
       mkdirSync(path(directory), { recursive: true });
     }
+    writeFileSync(path('var/lib/private/nas-cipher/keys/default.key'), 'locked key');
     writeFileSync(path('var/lib/nas-os/launcher.db'), 'db');
     writeFileSync(path('var/lib/private/nas-os-gateway/gateway.db'), 'accounts');
     writeFileSync(path('etc/credstore.encrypted/nas-os.launcher-token'), 'secret');
@@ -1312,6 +1314,15 @@ describe('factory-reset.sh', () => {
 
     expect(result.code).toBe(0);
     expect(read('srv/storage/v-data/.nas-users/valerio/photo.jpg')).toBe('memories');
+  });
+
+  it('keeps the encryption engine and its keys, and waits for its operations', () => {
+    const { result, read, calls } = machine();
+
+    expect(result.code).toBe(0);
+    expect(read('var/lib/private/nas-cipher/keys/default.key')).toBe('locked key');
+    expect(calls).toContain('nas-os-cipher@*.service');
+    expect(calls).not.toContain('nas-cipher.service');
   });
 
   it('removes only the user it created for the terminal', () => {
@@ -2002,5 +2013,179 @@ describe('apply-smb-shares.sh', () => {
     expect(result.code).not.toBe(0);
     expect(result.output).toContain('samba refused the configuration');
     expect(result.calls).not.toContain('nas_shares { 445 }');
+  });
+});
+
+describe('install-cipher.sh', () => {
+  const script = HELPERS.cipher;
+
+  function engine(options: { installed?: boolean; active?: boolean; archive?: boolean } = {}) {
+    const root = join(temp.path, 'root');
+    const state = join(root, 'var/lib/nas-os');
+    const status = join(temp.path, 'run/status');
+    const calls = join(temp.path, 'calls');
+    const flag = (name: string) => join(temp.path, name);
+    const binary = join(root, 'usr/local/bin/nas-cipher');
+    mkdirSync(state, { recursive: true });
+    mkdirSync(dirname(binary), { recursive: true });
+    if (options.installed ?? true) {
+      writeFileSync(binary, 'old\n', { mode: 0o755 });
+      mkdirSync(join(root, 'etc/systemd/system'), { recursive: true });
+      writeFileSync(join(root, 'etc/systemd/system/nas-cipher.service'), 'old unit\n');
+    }
+    if (options.active) {
+      writeFileSync(flag('active'), '');
+    }
+    fakeCommand(
+      temp.path,
+      'systemctl',
+      `printf 'systemctl %s\\n' "$*" >> ${JSON.stringify(calls)}
+       case "$*" in
+         'is-active --quiet nas-cipher.service') [[ -e ${JSON.stringify(flag('active'))} ]] ;;
+         'enable --now nas-cipher.service' | 'restart nas-cipher.service') touch ${JSON.stringify(flag('active'))} ;;
+         'disable --now nas-cipher.service') rm -f ${JSON.stringify(flag('active'))} ;;
+       esac`,
+    );
+    if (options.archive ?? true) {
+      const release = join(temp.path, 'release/packages/cipher_installation');
+      mkdirSync(release, { recursive: true });
+      writeFileSync(
+        join(release, 'install.sh'),
+        `printf 'install %s\\n' "$*" >> ${JSON.stringify(calls)}
+         [[ -e ${JSON.stringify(flag('refuse'))} ]] && exit 1
+         printf 'new\\n' > ${JSON.stringify(binary)}
+         if [[ -e ${JSON.stringify(flag('broken'))} ]]; then rm -f ${JSON.stringify(flag('active'))}
+         elif [[ $* == *--enable* ]]; then touch ${JSON.stringify(flag('active'))}; fi`,
+      );
+      execFileSync('tar', [
+        '-czf',
+        join(state, 'cipher-update.tar'),
+        '-C',
+        join(temp.path, 'release'),
+        '.',
+      ]);
+    }
+    const act = (action: string) =>
+      run(script, {
+        args: [action],
+        env: {
+          NAS_CIPHER_ROOT: root,
+          NAS_CIPHER_STATUS: status,
+          NAS_CIPHER_TRIES: '2',
+          NAS_CIPHER_PAUSE: '0',
+          PATH: `${temp.path}:${process.env.PATH}`,
+        },
+      });
+    const read = (path: string) => (existsSync(path) ? readFileSync(path, 'utf8') : '');
+    return {
+      act,
+      flag,
+      binary: () => read(binary),
+      calls: () => read(calls),
+      status: () => read(status),
+      staged: () => existsSync(join(state, 'cipher-update.tar')),
+    };
+  }
+
+  it('installs the staged release, turns the engine on and removes the archive', () => {
+    const nas = engine({ installed: false });
+    const result = nas.act('install');
+
+    expect(result.code).toBe(0);
+    expect(nas.calls()).toContain('install --enable');
+    expect(nas.binary()).toBe('new\n');
+    expect(nas.staged()).toBe(false);
+    expect(nas.status()).toBe('');
+  });
+
+  it('says why when nothing is staged or the release has no installer', () => {
+    const missing = engine({ installed: false, archive: false });
+    expect(missing.act('install').code).not.toBe(0);
+    expect(missing.status()).toContain('no release of the encryption engine is staged');
+
+    temp.remove();
+    temp = workspace();
+    const empty = engine({ installed: false, archive: false });
+    mkdirSync(join(temp.path, 'empty'));
+    execFileSync('tar', [
+      '-czf',
+      join(temp.path, 'root/var/lib/nas-os/cipher-update.tar'),
+      '-C',
+      join(temp.path, 'empty'),
+      '.',
+    ]);
+    expect(empty.act('install').code).not.toBe(0);
+    expect(empty.status()).toContain('has no installer');
+  });
+
+  it('replaces a running engine with the new version', () => {
+    const nas = engine({ active: true });
+    const result = nas.act('update');
+
+    expect(result.code).toBe(0);
+    expect(nas.binary()).toBe('new\n');
+    expect(nas.calls()).not.toContain('install --enable');
+    expect(nas.calls()).not.toContain('restart');
+  });
+
+  it('puts the previous engine back when the new one does not start', () => {
+    const nas = engine({ active: true });
+    writeFileSync(nas.flag('broken'), '');
+    const result = nas.act('update');
+
+    expect(result.code).not.toBe(0);
+    expect(nas.binary()).toBe('old\n');
+    expect(nas.calls()).toContain('systemctl daemon-reload');
+    expect(nas.calls()).toContain('systemctl restart nas-cipher.service');
+    expect(nas.status()).toContain('the previous one is back');
+    expect(nas.staged()).toBe(false);
+  });
+
+  it('puts the previous engine back when the installer stops, and leaves a stopped one stopped', () => {
+    const nas = engine();
+    writeFileSync(nas.flag('refuse'), '');
+
+    expect(nas.act('update').code).not.toBe(0);
+    expect(nas.status()).toContain('the installer of the encryption engine stopped');
+    expect(nas.binary()).toBe('old\n');
+    expect(nas.calls()).not.toContain('restart');
+  });
+
+  it('turns the engine on and off, and refuses to update or turn on what is not installed', () => {
+    const nas = engine();
+    expect(nas.act('enable').code).toBe(0);
+    expect(existsSync(nas.flag('active'))).toBe(true);
+    expect(nas.act('disable').code).toBe(0);
+    expect(existsSync(nas.flag('active'))).toBe(false);
+
+    temp.remove();
+    temp = workspace();
+    const absent = engine({ installed: false });
+    expect(absent.act('enable').code).not.toBe(0);
+    expect(absent.act('update').code).not.toBe(0);
+    expect(absent.status()).toContain('not installed');
+  });
+
+  it('removes the engine through its own removal script, which keeps the keys', () => {
+    const nas = engine();
+    expect(nas.act('remove').code).not.toBe(0);
+    expect(nas.status()).toContain('not installed');
+
+    const removal = join(temp.path, 'root/usr/local/lib/nas-cipher/uninstall.sh');
+    mkdirSync(dirname(removal), { recursive: true });
+    writeFileSync(
+      removal,
+      `#!/usr/bin/env bash\nprintf 'uninstall %s\\n' "$*" >> ${JSON.stringify(join(temp.path, 'calls'))}\n`,
+      { mode: 0o755 },
+    );
+    expect(nas.act('remove').code).toBe(0);
+    expect(nas.calls()).toContain('uninstall \n');
+    expect(nas.calls()).not.toContain('--purge');
+  });
+
+  it('refuses an action it does not know', () => {
+    const result = engine().act('purge');
+    expect(result.code).toBe(2);
+    expect(result.output).toContain('usage');
   });
 });

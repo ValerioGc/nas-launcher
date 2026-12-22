@@ -523,6 +523,17 @@ app mode it returns 503. Every target supports a non-destructive preview; execut
 before/after size. It avoids symlinks and filesystem traversal, preserves the latest update
 backup, current/previous/newer kernels, and `/tmp` files used by running programs.
 
+`apps/services/cipher.rs` installs and drives the encryption engine nas-cipher on request of the
+Security Center. Every change to the machine starts `nas-os-cipher@<action>.service` through polkit
+rule 61, whose helper `install-cipher.sh` installs, updates, starts, stops or removes the release
+the launcher staged after checking its checksum. The engine is also a component of the NAS update.
+The Security Center uses the public routes of `apps/controllers/cipher.rs`. An application with
+`permissions.cipher` reaches the engine through the app channel (`/api/cipher*`), where rule keys
+are scoped as `<app>-<rule>` and every job becomes a task of the widget that can stop it. The public
+route `GET /api/cipher/rules` lists those keys for the Security Center with the installed
+application each belongs to, and `DELETE /api/cipher/rules/{key}` removes one with its password. The
+sign-out asks the engine to forget the remembered passwords.
+
 `services/caches.rs` aggregates `cache` providers through internal Unix-socket endpoints, starting
 stopped providers when required. It adds antivirus scan-history size from the root job's report,
 because that directory is private. `forget_scanned` clears it. `controllers/caches.rs` exposes

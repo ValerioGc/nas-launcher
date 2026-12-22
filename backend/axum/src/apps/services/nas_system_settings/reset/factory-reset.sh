@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Factory reset, run as root by nas-os-reset.service once the gateway has confirmed the password.
 # The machine goes back to how the entry script of the wizard left it, then the wizard starts. The
-# data disks, their keys, the service user and the console tools stay. A newer wizard the launcher
-# downloaded is installed first. DEVELOPMENT.md of the launcher lists every step.
+# data disks, their keys, the encryption engine with its keys, the service user and the console
+# tools stay. A newer wizard the launcher downloaded is installed first. DEVELOPMENT.md of the
+# launcher lists every step.
 
 set -euo pipefail
 
@@ -54,8 +55,8 @@ fi
 busy=$(systemctl list-units --plain --no-legend --state=active,activating,deactivating,reloading \
   'nas-os-update.service' 'nas-os-update-verify.service' 'nas-os-apt@*.service' 'nas-os-app-packages@*.service' \
   'nas-os-storage-initialize.service' 'nas-os-storage-rename.service' 'nas-os-storage-eject.service' \
-  'nas-os-storage-crypt@*.service')
-[[ -z $busy ]] || fail 'wait for NAS updates, package installation or disk operations before resetting'
+  'nas-os-storage-crypt@*.service' 'nas-os-cipher@*.service')
+[[ -z $busy ]] || fail 'wait for NAS updates, package installation, disk or encryption engine operations before resetting'
 # A check after an update would put the previous version back in the middle of the reset.
 [[ ! -e $PENDING_UPDATE ]] || fail 'an update waits for its check after the restart, restart the NAS first, nothing was removed'
 

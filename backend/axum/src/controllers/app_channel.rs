@@ -3,7 +3,12 @@
 //! are restricted to the authenticated application's identity and owned records.
 
 use crate::{
-    apps::controllers::{nas_app_manager, nas_notification_manager, nas_system_settings::network},
+    apps::{
+        controllers::{nas_app_manager, nas_notification_manager, nas_system_settings::network},
+        services::cipher::{
+            self, Answer, InspectRequest, PasswordChange, PasswordRequest, PreviewRequest,
+        },
+    },
     controllers::{health, process_control},
     http::{app_channel::Caller, error::ApiFailure, extract::ValidJson, state::AppState},
     services::{
@@ -182,6 +187,112 @@ async fn clear_cache(
     Ok(StatusCode::NO_CONTENT)
 }
 
+/// Only an application whose manifest asks for `permissions.cipher` uses the encryption engine.
+async fn may_encrypt(caller: &Caller) -> Result<(), ApiFailure> {
+    match manifest::read(&caller.0).await {
+        Some(app) if app.cipher => Ok(()),
+        _ => Err(ApiFailure::forbidden(format!(
+            "{} does not ask for permissions.cipher",
+            caller.0
+        ))),
+    }
+}
+
+async fn cipher_status(
+    Extension(caller): Extension<Caller>,
+) -> Result<Json<cipher::Status>, ApiFailure> {
+    may_encrypt(&caller).await?;
+    Ok(Json(cipher::status().await))
+}
+
+async fn cipher_inspect(
+    Extension(caller): Extension<Caller>,
+    ValidJson(input): ValidJson<InspectRequest>,
+) -> Result<Answer, ApiFailure> {
+    may_encrypt(&caller).await?;
+    cipher::inspect(input).await
+}
+
+async fn cipher_preview(
+    Extension(caller): Extension<Caller>,
+    ValidJson(input): ValidJson<PreviewRequest>,
+) -> Result<Answer, ApiFailure> {
+    may_encrypt(&caller).await?;
+    cipher::preview(input).await
+}
+
+/// Encrypts or decrypts files, followed as a task of the application.
+async fn cipher_start(
+    State(db): State<SqlitePool>,
+    Extension(caller): Extension<Caller>,
+    ValidJson(input): ValidJson<serde_json::Value>,
+) -> Result<Answer, ApiFailure> {
+    may_encrypt(&caller).await?;
+    cipher::start_job(&db, &caller.0, input).await
+}
+
+async fn cipher_job(
+    Extension(caller): Extension<Caller>,
+    Path(id): Path<u64>,
+) -> Result<Answer, ApiFailure> {
+    may_encrypt(&caller).await?;
+    cipher::job(&caller.0, id).await
+}
+
+async fn cipher_cancel(
+    Extension(caller): Extension<Caller>,
+    Path(id): Path<u64>,
+) -> Result<Answer, ApiFailure> {
+    may_encrypt(&caller).await?;
+    cipher::cancel_job(&caller.0, id).await
+}
+
+/// The key of a rule of the application, created with its own password.
+async fn cipher_create_rule(
+    Extension(caller): Extension<Caller>,
+    Path(rule): Path<String>,
+    ValidJson(input): ValidJson<PasswordRequest>,
+) -> Result<Answer, ApiFailure> {
+    may_encrypt(&caller).await?;
+    cipher::create_rule(&caller.0, &rule, input).await
+}
+
+async fn cipher_remove_rule(
+    Extension(caller): Extension<Caller>,
+    Path(rule): Path<String>,
+    ValidJson(input): ValidJson<PasswordRequest>,
+) -> Result<Answer, ApiFailure> {
+    may_encrypt(&caller).await?;
+    cipher::remove_rule(&caller.0, &rule, input).await
+}
+
+async fn cipher_rule_password(
+    Extension(caller): Extension<Caller>,
+    Path(rule): Path<String>,
+    ValidJson(input): ValidJson<PasswordChange>,
+) -> Result<Answer, ApiFailure> {
+    may_encrypt(&caller).await?;
+    cipher::change_rule_password(&caller.0, &rule, input).await
+}
+
+async fn cipher_rule_key_file(
+    Extension(caller): Extension<Caller>,
+    Path(rule): Path<String>,
+) -> Result<Answer, ApiFailure> {
+    may_encrypt(&caller).await?;
+    cipher::rule_key_file(&caller.0, &rule).await
+}
+
+async fn cipher_key_file(Extension(caller): Extension<Caller>) -> Result<Answer, ApiFailure> {
+    may_encrypt(&caller).await?;
+    cipher::forward(
+        axum::http::Method::GET,
+        "/keys/default/key-file",
+        axum::body::Bytes::new(),
+    )
+    .await
+}
+
 /// Whether the application can share folders, and who signs in to a protected one.
 async fn sharing() -> Json<Sharing> {
     Json(shares::sharing().await)
@@ -237,6 +348,27 @@ pub fn routes() -> Router<AppState> {
         .route("/api/apps/self/sync", put(declare_sync))
         .route("/api/caches", get(list_caches))
         .route("/api/caches/{app}/{id}", delete(clear_cache))
+        .route("/api/cipher", get(cipher_status))
+        .route("/api/cipher/inspect", post(cipher_inspect))
+        .route("/api/cipher/preview", post(cipher_preview))
+        .route("/api/cipher/jobs", post(cipher_start))
+        .route(
+            "/api/cipher/jobs/{id}",
+            get(cipher_job).delete(cipher_cancel),
+        )
+        .route(
+            "/api/cipher/rules/{rule}",
+            put(cipher_create_rule).delete(cipher_remove_rule),
+        )
+        .route(
+            "/api/cipher/rules/{rule}/key-file",
+            get(cipher_rule_key_file),
+        )
+        .route(
+            "/api/cipher/rules/{rule}/password",
+            post(cipher_rule_password),
+        )
+        .route("/api/cipher/keys/default/key-file", get(cipher_key_file))
         .fallback(health::not_found)
 }
 

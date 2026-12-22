@@ -46,6 +46,7 @@ id -u "$SERVICE_USER" >/dev/null 2>&1 && ok "user $SERVICE_USER" || no "user $SE
 [[ -f /etc/polkit-1/rules.d/56-nas-os-app-packages.rules ]] && ok "application packages polkit rule installed" || no "application packages polkit rule missing, an application that needs a system package is not installed"
 [[ -f /etc/polkit-1/rules.d/58-nas-os-smb-shares.rules ]] && ok "shared folders polkit rule installed" || no "shared folders polkit rule missing, no folder can be shared on the local network"
 [[ -f /etc/polkit-1/rules.d/59-nas-os-cleanup.rules ]] && ok "cleanup polkit rule installed" || no "cleanup polkit rule missing, the Cleanup app cannot clean the system"
+[[ -f /etc/polkit-1/rules.d/61-nas-os-cipher.rules ]] && ok "encryption engine polkit rule installed" || no "encryption engine polkit rule missing, the Security Center cannot install the encryption engine"
 [[ -f /etc/polkit-1/rules.d/60-nas-os-apt.rules ]] && ok "system package polkit rule installed" || no "system package polkit rule missing"
 [[ -f /etc/polkit-1/rules.d/65-nas-os-processes.rules ]] && ok "process polkit rule installed" || no "process polkit rule missing, the widget cannot terminate or restart"
 [[ -f /etc/polkit-1/rules.d/70-nas-os-token.rules ]] && ok "release token polkit rule installed" || no "release token polkit rule missing"

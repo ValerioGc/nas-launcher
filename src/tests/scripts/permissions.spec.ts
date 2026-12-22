@@ -26,6 +26,7 @@ describe('what the installation grants', () => {
   const appPackages = code('files/56-nas-os-app-packages.rules');
   const antivirus = code('files/57-nas-os-antivirus.rules');
   const cleanup = code('files/59-nas-os-cleanup.rules');
+  const cipher = code('files/61-nas-os-cipher.rules');
   const syncPorts = code('files/62-nas-os-sync-ports.rules');
   const discovery = code('files/63-nas-os-discovery.rules');
   const processes = code('files/65-nas-os-processes.rules');
@@ -41,6 +42,7 @@ describe('what the installation grants', () => {
     appPackages,
     antivirus,
     cleanup,
+    cipher,
     syncPorts,
     discovery,
     processes,
@@ -58,6 +60,7 @@ describe('what the installation grants', () => {
     ['application packages', appPackages],
     ['antivirus', antivirus],
     ['cleanup', cleanup],
+    ['encryption engine', cipher],
     ['sync ports', syncPorts],
     ['processes', processes],
   ])('the %s rule answers only for the service user', (_name, rule) => {
@@ -76,6 +79,15 @@ describe('what the installation grants', () => {
     expect(lifecycle).toContain('ExecStop=/usr/bin/flock /run/nas-os-antivirus.lock');
     expect(operation).toContain('ExecStart=/usr/bin/flock /run/nas-os-antivirus.lock');
     expect(antivirus).not.toContain('nas-os-antivirus-lifecycle.service');
+  });
+
+  it('lets the launcher only start the fixed actions on the encryption engine', () => {
+    expect(cipher).toContain('(install|update|enable|disable|remove)');
+    expect(cipher).toContain("action.lookup('verb') === 'start'");
+    const unit = code('files/nas-os-cipher@.service');
+    expect(unit).toContain('/usr/local/lib/nas-os/install-cipher.sh %i');
+    expect(unit).toContain('PrivateTmp=yes');
+    expect(unit).not.toContain('[Install]');
   });
 
   it('lets the launcher only start the cleanup job, which needs no network', () => {

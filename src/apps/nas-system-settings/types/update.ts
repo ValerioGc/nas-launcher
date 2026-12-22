@@ -19,7 +19,7 @@ export interface SystemUpdates {
 }
 
 /** A part of the NAS released on its own. */
-export type NasComponent = 'launcher' | 'gateway' | 'wizard';
+export type NasComponent = 'launcher' | 'gateway' | 'wizard' | 'cipher';
 
 export interface ComponentUpdate {
   component: NasComponent;

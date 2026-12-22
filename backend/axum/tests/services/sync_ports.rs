@@ -17,6 +17,7 @@ fn manifest(network: &[&str]) -> Manifest {
         background: false,
         shares: false,
         cleanup: false,
+        cipher: false,
         socket: PathBuf::new(),
         exec: String::new(),
     }

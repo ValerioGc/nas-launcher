@@ -106,6 +106,9 @@ export default {
   notice_systemUpdatesAvailable_title: 'Aggiornamenti di sistema disponibili',
   notice_systemUpdatesAvailable_message:
     '{count} aggiornamenti di sistema disponibili, di cui {security} di sicurezza. L’installazione si esegue dalla sezione Aggiornamenti delle Impostazioni.',
+  notice_cipherUpdateAvailable_title: 'Aggiornamento del motore di cifratura disponibile',
+  notice_cipherUpdateAvailable_message:
+    'Nuova versione del motore di cifratura disponibile ({version}). L’aggiornamento si esegue dalla sezione Aggiornamenti delle Impostazioni.',
   notice_componentUpdateAvailable_title: 'Aggiornamento del NAS disponibile',
   notice_componentUpdateAvailable_message:
     'Nuova versione del {component} disponibile ({version}). L’aggiornamento si esegue dalla sezione Aggiornamenti delle Impostazioni.',

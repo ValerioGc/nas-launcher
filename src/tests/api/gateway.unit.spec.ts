@@ -77,6 +77,10 @@ it('closes the session on the gateway route and then leaves the launcher', async
     expect.objectContaining({ method: 'POST', credentials: 'include' }),
   );
   expect(assign).toHaveBeenCalledWith('/login');
+  expect(fetch).toHaveBeenCalledWith(
+    '/api/cipher/remembered',
+    expect.objectContaining({ method: 'DELETE' }),
+  );
 });
 
 it('keeps the user where they are when the gateway refuses logout', async () => {

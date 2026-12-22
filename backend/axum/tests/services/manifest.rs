@@ -46,6 +46,7 @@ fn offering(id: &str, provides: &[(&str, &str)]) -> Manifest {
         background: false,
         shares: false,
         cleanup: false,
+        cipher: false,
         socket: PathBuf::new(),
         exec: String::new(),
     }
@@ -82,13 +83,14 @@ async fn an_unpacked_package_says_which_paths_it_asks_for() {
     tokio::fs::write(
         directory.join("nas-app.json"),
         r#"{"manifest_version":1,"app":{"id":"probe","name":"Probe","category":"storage","system":true},
-            "permissions":{"paths":["/srv/storage","/proc"]}}"#,
+            "permissions":{"paths":["/srv/storage","/proc"],"cipher":true}}"#,
     )
     .await
     .unwrap();
 
     let found = read_unpacked(&directory, "probe").await.expect("manifest");
     assert_eq!(found.paths, ["/srv/storage", "/proc"]);
+    assert!(found.cipher);
     assert_eq!(found.category, Some(Category::Storage));
     assert!(found.system);
     assert!(read_unpacked(&directory, "other").await.is_none());
@@ -105,11 +107,9 @@ async fn an_unpacked_package_says_which_paths_it_asks_for() {
             .expect("legacy manifest")
             .system
     );
-    assert!(read_unpacked(&directory, "probe")
-        .await
-        .expect("manifest")
-        .paths
-        .is_empty());
+    let legacy = read_unpacked(&directory, "probe").await.expect("manifest");
+    assert!(legacy.paths.is_empty());
+    assert!(!legacy.cipher);
     let _ = tokio::fs::remove_dir_all(&directory).await;
 }
 

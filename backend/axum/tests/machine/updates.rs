@@ -18,6 +18,7 @@ fn release(name: &str, version: &'static str, checksum: Checksum) -> Release {
 #[tokio::test]
 async fn checks_downloads_and_hands_the_update_of_the_nas_over() {
     let machine = Machine::get();
+    let _components = crate::support::COMPONENTS.lock().await;
     let db = database::open_in_memory().await.expect("database");
     machine.publish(
         "tests/nas-launcher",
@@ -63,7 +64,8 @@ async fn checks_downloads_and_hands_the_update_of_the_nas_over() {
     }
     assert!(
         matches!(state, Some(tasks::TaskState::Done)),
-        "the update did not hand over"
+        "the update did not hand over: {:?}",
+        tasks::get(&db, &task).await.map(|task| task.detail)
     );
     assert!(database::beside("launcher-update.tar")
         .expect("archive")

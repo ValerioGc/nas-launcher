@@ -204,6 +204,58 @@ async fn only_an_application_that_asks_for_it_cleans_the_system_or_the_caches() 
 }
 
 #[tokio::test]
+async fn only_an_application_that_asks_for_it_uses_the_encryption_engine() {
+    let (router, _) = as_backup().await;
+    for (method, path, body) in [
+        ("GET", "/api/cipher", ""),
+        (
+            "POST",
+            "/api/cipher/inspect",
+            r#"{"paths":["/srv/storage/a"]}"#,
+        ),
+        (
+            "POST",
+            "/api/cipher/preview",
+            r#"{"path":"/srv/storage/a"}"#,
+        ),
+        (
+            "POST",
+            "/api/cipher/jobs",
+            r#"{"action":"open","paths":[]}"#,
+        ),
+        ("GET", "/api/cipher/jobs/1", ""),
+        ("DELETE", "/api/cipher/jobs/1", ""),
+        (
+            "PUT",
+            "/api/cipher/rules/daily",
+            r#"{"password":"a long enough password"}"#,
+        ),
+        (
+            "DELETE",
+            "/api/cipher/rules/daily",
+            r#"{"password":"a long enough password"}"#,
+        ),
+        ("GET", "/api/cipher/rules/daily/key-file", ""),
+        (
+            "POST",
+            "/api/cipher/rules/daily/password",
+            r#"{"current":"a long enough password","new":"another long password"}"#,
+        ),
+        ("GET", "/api/cipher/keys/default/key-file", ""),
+    ] {
+        assert_eq!(
+            send(&router, method, path, body).await,
+            StatusCode::FORBIDDEN,
+            "{method} {path}"
+        );
+    }
+    assert_eq!(
+        send(&router, "POST", "/api/cipher/inspect", r#"{"files":[]}"#).await,
+        StatusCode::BAD_REQUEST
+    );
+}
+
+#[tokio::test]
 async fn nothing_else_of_the_launcher_is_on_this_socket() {
     let (router, _) = as_backup().await;
     for (method, path) in [
@@ -213,6 +265,9 @@ async fn nothing_else_of_the_launcher_is_on_this_socket() {
         ("DELETE", "/api/notifications/1"),
         ("POST", "/api/tasks/finished"),
         ("GET", "/api/desktop/shortcuts"),
+        ("POST", "/api/cipher/activate"),
+        ("POST", "/api/cipher/install"),
+        ("DELETE", "/api/cipher/remembered"),
     ] {
         let status = send(&router, method, path, "{}").await;
         assert!(

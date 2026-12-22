@@ -127,6 +127,12 @@ stop_unit nas-os-cleanup.service stop
 rm -f /etc/systemd/system/nas-os-cleanup.service /etc/polkit-1/rules.d/59-nas-os-cleanup.rules
 echo "   removed"
 
+say "Encryption engine"
+rm -f '/etc/systemd/system/nas-os-cipher@.service' /etc/polkit-1/rules.d/61-nas-os-cipher.rules
+rm -rf /run/nas-os-cipher
+rm -f /run/nas-os-cipher.lock
+echo "   actions of the launcher removed, the engine has its own removal in /usr/local/lib/nas-cipher"
+
 say "System packages"
 rm -f '/etc/systemd/system/nas-os-apt@.service' /usr/local/lib/nas-os/apt-updates.sh
 echo "   removed"

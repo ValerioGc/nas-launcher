@@ -1,0 +1,21 @@
+# Installs, updates, turns on, turns off or removes the encryption engine nas-cipher, on a request
+# of the Security Center or during the update of the NAS. The instance names the action. The unit
+# is not enabled, the launcher starts each action explicitly.
+
+[Unit]
+Description=nas-os: %i the encryption engine
+Documentation=https://github.com/ValerioGc/nas-cipher
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flock /run/nas-os-cipher.lock /usr/local/lib/nas-os/install-cipher.sh %i
+TimeoutStartSec=10min
+UMask=0022
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectHome=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native

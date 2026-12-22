@@ -27,6 +27,7 @@ fn manifest(paths: &[&str], shares: bool) -> Manifest {
         background: false,
         shares,
         cleanup: false,
+        cipher: false,
         socket: PathBuf::new(),
         exec: String::new(),
     }

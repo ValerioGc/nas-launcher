@@ -7,6 +7,7 @@ import combineSelectors from 'postcss-combine-duplicated-selectors';
 import purgecss from '@fullhuman/postcss-purgecss';
 import autoprefixer from 'autoprefixer';
 import cssnano from 'cssnano';
+import defaultPreset from 'cssnano/presets/default';
 
 const gatewayLogout = process.env.NAS_GATEWAY_LOGOUT ?? '/auth/logout';
 
@@ -60,7 +61,7 @@ export const commonConfig: UserConfig = {
           defaultExtractor: (content) => content.match(/[\w-/:]+(?<!:)/g) ?? [],
         }),
         autoprefixer(),
-        cssnano({ preset: 'default' }),
+        cssnano({ preset: defaultPreset }),
       ],
     },
   },

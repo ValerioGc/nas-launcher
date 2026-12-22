@@ -39,6 +39,9 @@ struct DeclaredPermissions {
     /// The fixed cleanups of the system and the caches of the NAS, see `services::cleanup`.
     #[serde(default)]
     cleanup: bool,
+    /// The encryption engine, see `apps::services::cipher`.
+    #[serde(default)]
+    cipher: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -126,6 +129,9 @@ pub struct Manifest {
     /// Allows system and cache cleanup through `permissions.cleanup` and `services::cleanup`.
     #[serde(skip)]
     pub cleanup: bool,
+    /// Allows the encryption engine through `permissions.cipher` and `apps::services::cipher`.
+    #[serde(skip)]
+    pub cipher: bool,
     #[serde(skip)]
     pub socket: PathBuf,
     #[serde(skip)]
@@ -252,6 +258,7 @@ async fn parse(directory: &Path, id: &str) -> Option<Manifest> {
         background: declared.run.background,
         shares: declared.permissions.shares,
         cleanup: declared.permissions.cleanup,
+        cipher: declared.permissions.cipher,
         socket,
         exec: declared.run.exec,
     })

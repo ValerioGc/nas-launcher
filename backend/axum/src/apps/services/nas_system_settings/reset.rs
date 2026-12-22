@@ -24,7 +24,7 @@ const COMMAND_TIMEOUT: Duration = Duration::from_secs(10);
 const DOWNLOAD_WAIT: Duration = Duration::from_secs(5);
 /// Operations a reset must not interrupt. Keep in step with factory-reset.sh and uninstall.sh of
 /// the wizard, which also waits for this unit.
-const BUSY_UNITS: [&str; 8] = [
+const BUSY_UNITS: [&str; 9] = [
     "nas-os-update.service",
     "nas-os-update-verify.service",
     "nas-os-apt@*.service",
@@ -33,6 +33,7 @@ const BUSY_UNITS: [&str; 8] = [
     "nas-os-storage-rename.service",
     "nas-os-storage-eject.service",
     "nas-os-storage-crypt@*.service",
+    "nas-os-cipher@*.service",
 ];
 
 /// The download of a newer wizard, started once when the reset is first shown.

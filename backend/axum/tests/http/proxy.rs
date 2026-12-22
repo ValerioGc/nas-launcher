@@ -20,6 +20,7 @@ fn manifest(socket: PathBuf) -> Manifest {
         background: false,
         shares: false,
         cleanup: false,
+        cipher: false,
         socket,
         exec: String::new(),
     }

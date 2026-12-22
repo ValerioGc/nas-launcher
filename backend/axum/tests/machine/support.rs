@@ -43,6 +43,9 @@ static MACHINE: OnceLock<Machine> = OnceLock::new();
 
 pub static ROOT_OPERATIONS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
+/// Held by the tests that change which components of the NAS are installed.
+pub static COMPONENTS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 pub const CATALOGUE: &[(&str, &str)] = &[
     ("probe", "github"),
     ("labprobe", "gitlab"),
@@ -298,6 +301,9 @@ impl Machine {
                 std::env::set_var("NAS_LAUNCHER_REPOSITORY", "tests/nas-launcher");
                 std::env::set_var("NAS_GATEWAY_BINARY", root.join("versions/nas-os-gateway"));
                 std::env::set_var("NAS_WIZARD_BINARY", root.join("versions/nas-wizard"));
+                std::env::set_var("NAS_CIPHER_BINARY", root.join("versions/nas-cipher"));
+                std::env::set_var("NAS_CIPHER_STATUS", root.join("cipher-status"));
+                std::env::set_var("NAS_CIPHER_SOCKET", root.join("sockets/cipher.sock"));
             }
 
             std::fs::create_dir_all(root.join("versions")).expect("versions folder");
