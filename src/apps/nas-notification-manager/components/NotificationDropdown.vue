@@ -1,26 +1,50 @@
 <script setup lang="ts">
 
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { t, formatDate } from '@/i18n';
 import { useNotificationsStore } from '../store';
 import { noticeTitle } from '../text';
 import { useShellStore } from '@/stores/shellStore';
+import type { NotificationTone } from '../types';
 
 import deleteIcon from '@/assets/icons/navigation/delete.svg';
 import enterIcon from '@/assets/icons/navigation/enter.svg';
 import bell from '@/assets/icons/system/bell.svg';
+import infoIcon from '@/assets/icons/status/info.svg';
+import warningIcon from '@/assets/icons/status/warning.svg';
+import errorIcon from '@/assets/icons/status/error.svg';
 
 import CommonDropdown from '@/components/commons/CommonDropdown.vue';
 import CommonEmpty from '@/components/commons/CommonEmpty.vue';
 import CommonIcon from '@/components/commons/CommonIcon.vue';
+import CommonSegmented from '@/components/commons/CommonSegmented.vue';
+
+type Level = Extract<NotificationTone, 'info' | 'warning' | 'error'> | '';
 
 const SHOWN = 5;
+const LEVELS: { value: Level; label: string; icon: string }[] = [
+  { value: 'info', label: 'info', icon: infoIcon },
+  { value: 'warning', label: 'warning', icon: warningIcon },
+  { value: 'error', label: 'error', icon: errorIcon },
+];
 
 const notifications = useNotificationsStore();
 const shell = useShellStore();
 const open = ref(false);
+const level = ref<Level>('');
 
-const hidden = computed(() => Math.max(0, notifications.items.length - SHOWN));
+const listed = computed(() =>
+  level.value
+    ? notifications.items.filter((item) => item.tone === level.value)
+    : notifications.items,
+);
+const hidden = computed(() => Math.max(0, listed.value.length - SHOWN));
+
+watch(open, (isOpen) => {
+  if (!isOpen) {
+    level.value = '';
+  }
+});
 
 function showAll() {
   open.value = false;
@@ -46,7 +70,7 @@ function showAll() {
     </li>
 
     <li
-      v-for="item in notifications.items.slice(0, SHOWN)"
+      v-for="item in listed.slice(0, SHOWN)"
       :key="item.id"
       class="notification_row"
       role="presentation"
@@ -78,7 +102,24 @@ function showAll() {
       />
     </li>
 
+    <li v-if="notifications.items.length && !listed.length" role="presentation">
+      <CommonEmpty
+        :title="t('noNotificationsOfLevel')"
+        :icon="bell"
+        testid="notification_level_empty"
+      />
+    </li>
+
     <li class="notification_footer" role="presentation">
+      <CommonSegmented
+        v-if="notifications.items.length"
+        v-model="level"
+        :options="LEVELS"
+        :label="t('level')"
+        icon-only
+        empty=""
+        testid="notification_level"
+      />
       <button
         type="button"
         class="notification_all"
@@ -136,6 +177,8 @@ function showAll() {
 }
 
 .notification_footer {
+  @extend %stack;
+  gap: $space_2;
   margin-top: $space_2;
   padding-top: $space_2;
   border-top: $border_thin solid var(--surface-border);

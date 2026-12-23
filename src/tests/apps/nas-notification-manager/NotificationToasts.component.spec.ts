@@ -86,4 +86,23 @@ describe('NotificationToasts', () => {
     expect(useShellStore().locations['nas-security-center']).toBe('?section=access');
     expect(store.toasts).toEqual([]);
   });
+
+  it('offers to restart a process that stopped answering', () => {
+    const store = useNotificationsStore();
+    const notification = {
+      id: '9',
+      title: 'Process not responding',
+      message: 'Files does not answer.',
+      tone: 'warning' as const,
+      at: 0,
+      read: false,
+      source: 'nas-app-manager',
+      key: 'processNotResponding',
+      params: { process: 'nas-file-manager', name: 'Files' },
+    };
+    store.toast({ id: '9', tone: 'warning', title: 'Process not responding', notification });
+    const wrapper = mount(NotificationToasts);
+
+    expect(wrapper.get('[data-testid="notice_recover_9"]').text()).toBe('Restart');
+  });
 });

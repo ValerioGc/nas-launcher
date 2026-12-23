@@ -47,10 +47,17 @@ id -u "$SERVICE_USER" >/dev/null 2>&1 && ok "user $SERVICE_USER" || no "user $SE
 [[ -f /etc/polkit-1/rules.d/58-nas-os-smb-shares.rules ]] && ok "shared folders polkit rule installed" || no "shared folders polkit rule missing, no folder can be shared on the local network"
 [[ -f /etc/polkit-1/rules.d/59-nas-os-cleanup.rules ]] && ok "cleanup polkit rule installed" || no "cleanup polkit rule missing, the Cleanup app cannot clean the system"
 [[ -f /etc/polkit-1/rules.d/61-nas-os-cipher.rules ]] && ok "encryption engine polkit rule installed" || no "encryption engine polkit rule missing, the Security Center cannot install the encryption engine"
+[[ -f /etc/polkit-1/rules.d/64-nas-os-performance.rules ]] && ok "performance tracing polkit rule installed" || no "performance tracing polkit rule missing, the System Monitor cannot turn the tracing on"
 [[ -f /etc/polkit-1/rules.d/60-nas-os-apt.rules ]] && ok "system package polkit rule installed" || no "system package polkit rule missing"
 [[ -f /etc/polkit-1/rules.d/65-nas-os-processes.rules ]] && ok "process polkit rule installed" || no "process polkit rule missing, the widget cannot terminate or restart"
 [[ -f /etc/polkit-1/rules.d/70-nas-os-token.rules ]] && ok "release token polkit rule installed" || no "release token polkit rule missing"
 [[ -f /etc/polkit-1/rules.d/75-nas-os-reset.rules ]] && ok "reset polkit rule installed" || no "reset polkit rule missing"
+
+printf '\n== Performance tracing\n'
+[[ -f /etc/systemd/system/nas-os-trace.service ]] && ok "tracing unit installed" || no "tracing unit missing"
+[[ -x /usr/local/lib/nas-os/performance-control.sh ]] && ok "tracing control script installed" || no "tracing control script missing"
+if systemctl is-active --quiet nas-os-trace.service; then ok "tracing running"; else skip "tracing off"; fi
+[[ -f /etc/systemd/system/nas-os.service.d/nas-os-watchdog.conf ]] && ok "watchdog of launcher and gateway configured" || skip "watchdog of launcher and gateway off"
 
 printf '\n== Reset\n'
 [[ -f /etc/systemd/system/nas-os-reset.service ]] && ok "reset unit installed" || no "reset unit missing"

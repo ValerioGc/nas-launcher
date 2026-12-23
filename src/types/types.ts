@@ -312,8 +312,17 @@ export type AccessRequest =
   | 'refused-sign-ins';
 export type AccessReply = `${AccessRequest}-result`;
 
-// Privileged process actions, and telemetry forwarding for older System Monitor clients.
-export type SystemMonitorRequest = 'system-telemetry' | 'process-action';
+// Privileged process actions, the performance tracing, and telemetry forwarding for older System
+// Monitor clients.
+export type SystemMonitorRequest =
+  | 'system-telemetry'
+  | 'process-action'
+  | 'performance'
+  | 'performance-unit'
+  | 'performance-settings'
+  | 'performance-service'
+  | 'performance-watchdog'
+  | 'performance-clear';
 export type SystemMonitorReply = `${SystemMonitorRequest}-result`;
 
 // A refused sign-in, as the launcher noted it while the notifications for them are on.

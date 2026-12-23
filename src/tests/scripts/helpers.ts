@@ -27,6 +27,7 @@ export const HELPERS = {
   syncPorts: join(BACKEND, 'services/sync_ports/apply-sync-ports.sh'),
   discovery: join(BACKEND, 'apps/services/nas_system_settings/discovery/apply-discovery.sh'),
   cipher: join(BACKEND, 'apps/services/cipher/install-cipher.sh'),
+  performance: join(BACKEND, 'services/performance/performance-control.sh'),
 };
 
 export interface Run {

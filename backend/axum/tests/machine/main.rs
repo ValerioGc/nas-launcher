@@ -5,6 +5,7 @@ mod cipher;
 mod mail;
 mod manager;
 mod packages;
+mod performance;
 mod routes;
 mod storage;
 mod support;

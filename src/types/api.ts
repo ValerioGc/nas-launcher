@@ -100,6 +100,125 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/performance': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Units, peaks, operations, alerts and settings of the performance tracing */
+    get: operations['getPerformance'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/performance/units/{unit}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The history of one unit, by minute over a day or by hour over a month */
+    get: operations['getPerformanceUnitsUnit'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/performance/settings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Saves what the tracing notifies and its thresholds */
+    put: operations['putPerformanceSettings'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/performance/service': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Turns the tracing service on or off */
+    put: operations['putPerformanceService'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/performance/watchdog': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Turns the watchdog of launcher and gateway on or off, from their next start */
+    put: operations['putPerformanceWatchdog'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/performance/history': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Removes the history of the tracing, the settings stay */
+    delete: operations['deletePerformanceHistory'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/processes/{id}/recover': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Restarts a process that does not answer, unless it answers again */
+    post: operations['postProcessesIdRecover'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/system/telemetry': {
     parameters: {
       query?: never;
@@ -1486,6 +1605,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/terminal/performance-log': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The journal of the performance tracing as server-sent events with one line each */
+    get: operations['getTerminalPerformanceLog'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/settings/terminal': {
     parameters: {
       query?: never;
@@ -1627,6 +1763,20 @@ export interface components {
      * @enum {string}
      */
     AdapterState: 'connected' | 'disconnected' | 'unavailable' | 'unmanaged';
+    AlertRow: {
+      /** Format: int64 */
+      id: number;
+      /** Format: int64 */
+      at: number;
+      unit: string;
+      kind: string;
+      /** Format: int64 */
+      value: number;
+      /** Format: int64 */
+      normal: number;
+      notified: boolean;
+      processes: components['schemas']['ProcessUse'][];
+    };
     /** @description Privileged storage-operation result. */
     Answer: {
       /** @description The new recovery key, shown once. */
@@ -2127,14 +2277,29 @@ export interface components {
       updateAvailable: boolean;
     };
     Operation: {
-      phase: string;
-      /** Format: double */
-      progress?: number | null;
-      error?: string | null;
+      task: string;
+      source: string;
+      name: string;
+      /** Format: int64 */
+      startedAt: number;
+      /** Format: int64 */
+      durationMs: number;
+      outcome: string;
     };
     /** @description The applications on the desktop in the order they are shown, first to last. */
     Order: {
       order: components['schemas']['ShortcutOrder'][];
+    };
+    Overview: {
+      /** @description Whether the machine can run the tracing, false in a development copy. */
+      available: boolean;
+      service: components['schemas']['ServiceState'];
+      watchdog: components['schemas']['WatchdogState'];
+      settings: components['schemas']['Settings'];
+      defaults: components['schemas']['Settings'];
+      units: components['schemas']['UnitView'][];
+      operations: components['schemas']['Operation'][];
+      alerts: components['schemas']['AlertRow'][];
     };
     Package: {
       id: string;
@@ -2148,6 +2313,24 @@ export interface components {
     };
     PasswordRequest: {
       password: string;
+    };
+    Peak: {
+      /** Format: int64 */
+      value: number;
+      /** Format: int64 */
+      at: number;
+    };
+    Point: {
+      /** Format: int64 */
+      at: number;
+      /** Format: int64 */
+      memory: number;
+      /** Format: int64 */
+      memoryMax: number;
+      /** Format: int64 */
+      cpu: number;
+      /** Format: int64 */
+      cpuMax: number;
     };
     Power: {
       enabled: boolean;
@@ -2197,6 +2380,16 @@ export interface components {
     ProcessResult: {
       appId?: string | null;
     };
+    /** @description A process named in an alert. */
+    ProcessUse: {
+      /** Format: int32 */
+      pid: number;
+      name: string;
+      /** Format: int64 */
+      memory: number;
+      /** Format: int64 */
+      cpuTimeMs: number;
+    };
     QuarantineEntry: {
       detection: components['schemas']['Detection'];
       /** Format: int64 */
@@ -2213,6 +2406,10 @@ export interface components {
     };
     Recorded: {
       recorded: boolean;
+    };
+    Recovery: {
+      /** @description False when the process answered again before the restart. */
+      restarted: boolean;
     };
     /** @description Number of rows removed by a clearing operation. */
     Removed: {
@@ -2304,6 +2501,18 @@ export interface components {
           /** @enum {string} */
           op: 'header';
         };
+    RequestSummary: {
+      /** Format: int64 */
+      count: number;
+      /** Format: int64 */
+      slow: number;
+      /** Format: int64 */
+      failed: number;
+      /** Format: int64 */
+      averageMs: number;
+      /** Format: int64 */
+      maxMs: number;
+    };
     /**
      * @description Why the NAS cannot be reset here.
      * @enum {string}
@@ -2367,17 +2576,21 @@ export interface components {
       time: string;
       paths: string[];
     };
-    Settings: {
+    ServiceState: {
+      /** @description Started at boot. */
       enabled: boolean;
-      schedulerEnabled: boolean;
-      bootScan?: components['schemas']['LifecycleScan'];
-      shutdownScan?: components['schemas']['LifecycleScan'];
-      autoQuarantine: boolean;
-      full: components['schemas']['ScanOptions'];
-      quick: components['schemas']['ScanOptions'];
-      file: components['schemas']['ScanOptions'];
-      custom: components['schemas']['ScanOptions'];
-      schedules: components['schemas']['Schedule'][];
+      running: boolean;
+    };
+    Settings: {
+      /** @description Whether an alert becomes a notification at all. */
+      notify: boolean;
+      memory: boolean;
+      cpu: boolean;
+      requests: boolean;
+      operations: boolean;
+      thresholds: components['schemas']['Thresholds'];
+      /** @description Applications whose values never make an alert. */
+      excluded: string[];
     };
     SetupState: {
       completed: boolean;
@@ -2418,6 +2631,9 @@ export interface components {
       name: string;
       state: string;
       detail: string;
+    };
+    Switch: {
+      enabled: boolean;
     };
     /**
      * @description Whether the system is on LUKS and there is a TPM 2.0, as the wizard found them; `None` when it
@@ -2476,17 +2692,105 @@ export interface components {
       light?: string;
       dark?: string;
     };
+    Thresholds: {
+      /**
+       * Format: int32
+       * @description A request slower than this counts as slow.
+       */
+      slowRequestMs: number;
+      /**
+       * Format: int32
+       * @description The share of slow requests of an application, in percent, that makes an alert.
+       */
+      slowShare: number;
+      /**
+       * Format: int32
+       * @description For how long the slow requests have to last.
+       */
+      requestMinutes: number;
+      /**
+       * Format: int32
+       * @description For how long the memory of a unit has to grow without going down.
+       */
+      growthHours: number;
+      /** Format: int32 */
+      growthPercent: number;
+      /** Format: int32 */
+      growthMb: number;
+      /**
+       * Format: int32
+       * @description The memory still available on the machine, in percent, below which it is short.
+       */
+      availablePercent: number;
+      /** Format: int32 */
+      availableMinutes: number;
+      /** Format: int32 */
+      swapPercent: number;
+      /**
+       * Format: int32
+       * @description The share of the processor of the whole machine one unit may use for long.
+       */
+      unitCpuPercent: number;
+      /** Format: int32 */
+      unitCpuMinutes: number;
+      /** Format: int32 */
+      machineCpuPercent: number;
+      /** Format: int32 */
+      machineCpuMinutes: number;
+      /**
+       * Format: int32
+       * @description How many times the median of its kind an operation may last.
+       */
+      operationFactor: number;
+      /**
+       * Format: int32
+       * @description For how long an operation may go on without progress.
+       */
+      stalledMinutes: number;
+    };
     Toggle: {
       enabled: boolean;
     };
     /** @enum {string} */
     Tone: 'info' | 'success' | 'warning' | 'error';
+    UnitView: {
+      id: string;
+      kind: components['schemas']['Kind'];
+      /** @description The name of an application, out of its manifest. */
+      name?: string | null;
+      /** Format: int64 */
+      memory: number;
+      /** Format: int64 */
+      cpu: number;
+      /** Format: int64 */
+      capacity?: number | null;
+      peakDay?: components['schemas']['Peak'] | null;
+      peakMonth?: components['schemas']['Peak'] | null;
+      peakAll: components['schemas']['Peak'];
+      /** Format: int64 */
+      startedAt?: number | null;
+      /** Format: int64 */
+      restarts: number;
+      /** Format: int64 */
+      cpuTimeMs: number;
+      /** Format: int64 */
+      responseMs?: number | null;
+      requests?: components['schemas']['RequestSummary'] | null;
+      /** Format: int64 */
+      seenAt: number;
+    };
     UpdateSelection: {
       ids: string[];
     };
     UpdateStarted: {
       accepted: boolean;
       task: string;
+    };
+    WatchdogState: {
+      /** @description The drop-ins are in place. */
+      enabled: boolean;
+      /** @description The launcher that runs now is watched, which happens from its next start. */
+      applied: boolean;
     };
     WidgetSettings: {
       /** Format: int32 */
@@ -2731,6 +3035,291 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['MailStatus'];
+        };
+      };
+      /** @description The request was refused */
+      '4XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description The launcher or the machine could not answer */
+      '5XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getPerformance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Overview'];
+        };
+      };
+      /** @description The request was refused */
+      '4XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description The launcher or the machine could not answer */
+      '5XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getPerformanceUnitsUnit: {
+    parameters: {
+      query?: {
+        /** @description day (default) or month */
+        range?: string;
+      };
+      header?: never;
+      path: {
+        /** @description the identifier of the unit */
+        unit: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Point'][];
+        };
+      };
+      /** @description The request was refused */
+      '4XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description The launcher or the machine could not answer */
+      '5XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  putPerformanceSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Settings'];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Settings'];
+        };
+      };
+      /** @description The request was refused */
+      '4XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description The launcher or the machine could not answer */
+      '5XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  putPerformanceService: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Switch'];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ServiceState'];
+        };
+      };
+      /** @description The request was refused */
+      '4XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description The launcher or the machine could not answer */
+      '5XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  putPerformanceWatchdog: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Switch'];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WatchdogState'];
+        };
+      };
+      /** @description The request was refused */
+      '4XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description The launcher or the machine could not answer */
+      '5XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  deletePerformanceHistory: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The request was refused */
+      '4XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description The launcher or the machine could not answer */
+      '5XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  postProcessesIdRecover: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description an application, or nas-cipher for the engine */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Recovery'];
         };
       };
       /** @description The request was refused */
@@ -6839,6 +7428,44 @@ export interface operations {
     };
   };
   getTerminalLog: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'text/event-stream': string;
+        };
+      };
+      /** @description The request was refused */
+      '4XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description The launcher or the machine could not answer */
+      '5XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getTerminalPerformanceLog: {
     parameters: {
       query?: never;
       header?: never;

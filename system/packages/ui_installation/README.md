@@ -12,39 +12,42 @@ real machine operations.
 includes this directory's files, launcher binary, compiled UI, and privileged helpers copied
 from beside their Rust callers.
 
-| File                               | Purpose                                                                         |
-| ---------------------------------- | ------------------------------------------------------------------------------- |
-| `install.sh`                       | Install/update user, binary, UI, permissions, and units                         |
-| `scripts/check.sh`                 | Verify installation without rebooting or shutting down                          |
-| `scripts/uninstall.sh`             | Remove installed software; retain data unless `--purge` is used                 |
-| `files/nas-os.service`             | Hardened launcher unit with real-mode settings                                  |
-| `files/10-nas-os-power.rules`      | Launcher-only restart, shutdown, and wake-alarm authorization                   |
-| `files/20-nas-os-network.rules`    | NetworkManager scan, connection, and profile permissions                        |
-| `files/30-nas-os-firewall.rules`   | Only start the address-filter unit                                              |
-| `files/40-nas-os-update.rules`     | Only start the NAS-update unit                                                  |
-| `files/50-nas-os-apps.rules`       | Start, stop, and restart valid `nas-app@<id>` instances                         |
-| `files/nas-os-wake.service`        | Root hardware wake-alarm helper                                                 |
-| `files/nas-os-firewall.service`    | Root allowed-address filter helper                                              |
-| `files/nas-os-update.service`      | Replace downloaded NAS components                                               |
-| `files/nas-app@.service`           | Installed-application process template                                          |
-| `files/nas-os-app-grants@.service` | Root application-path grant helper                                              |
-| `files/55-nas-os-app-grants.rules` | Only start valid grant instances                                                |
-| `files/60-nas-os-apt.rules`        | Only start apt refresh/upgrade instances                                        |
-| `files/61-nas-os-cipher.rules`     | Only start the fixed actions of the encryption engine                           |
-| `files/nas-os-cipher@.service`     | Root install, update, start, stop, and removal of the encryption engine         |
-| `files/nas-os-apt@.service`        | Root apt index/update template                                                  |
-| `files/65-nas-os-processes.rules`  | Only start valid process-action instances                                       |
-| `files/nas-os-process@.service`    | Root process termination/service-restart template                               |
-| `files/70-nas-os-token.rules`      | Only start the release-token helper                                             |
-| `files/nas-os-token.service`       | Encrypt tokens supplied by setup or App Manager                                 |
-| `files/75-nas-os-reset.rules`      | Only start factory reset                                                        |
-| `files/nas-os-reset.service`       | Clear NAS state and restart the wizard as root                                  |
-| `files/catalogue.json`             | Initial installable-application catalog                                         |
-| `files/logos/*`                    | Default known-application logos installed under `/usr/local/share/nas-os/logos` |
-| `apps/*.tar.gz`                    | Optional packages copied from `system/apps` during build                        |
-| `bin/nas-os-axum`                  | Launcher binary added during packaging                                          |
-| `ui/`                              | Compiled interface added during packaging                                       |
-| `helpers/*.sh`                     | Unit helpers copied from `backend/axum/src/`                                    |
+| File                                | Purpose                                                                         |
+| ----------------------------------- | ------------------------------------------------------------------------------- |
+| `install.sh`                        | Install/update user, binary, UI, permissions, and units                         |
+| `scripts/check.sh`                  | Verify installation without rebooting or shutting down                          |
+| `scripts/uninstall.sh`              | Remove installed software; retain data unless `--purge` is used                 |
+| `files/nas-os.service`              | Hardened launcher unit with real-mode settings                                  |
+| `files/10-nas-os-power.rules`       | Launcher-only restart, shutdown, and wake-alarm authorization                   |
+| `files/20-nas-os-network.rules`     | NetworkManager scan, connection, and profile permissions                        |
+| `files/30-nas-os-firewall.rules`    | Only start the address-filter unit                                              |
+| `files/40-nas-os-update.rules`      | Only start the NAS-update unit                                                  |
+| `files/50-nas-os-apps.rules`        | Start, stop, and restart valid `nas-app@<id>` instances                         |
+| `files/nas-os-wake.service`         | Root hardware wake-alarm helper                                                 |
+| `files/nas-os-firewall.service`     | Root allowed-address filter helper                                              |
+| `files/nas-os-update.service`       | Replace downloaded NAS components                                               |
+| `files/nas-app@.service`            | Installed-application process template                                          |
+| `files/nas-os-app-grants@.service`  | Root application-path grant helper                                              |
+| `files/55-nas-os-app-grants.rules`  | Only start valid grant instances                                                |
+| `files/60-nas-os-apt.rules`         | Only start apt refresh/upgrade instances                                        |
+| `files/61-nas-os-cipher.rules`      | Only start the fixed actions of the encryption engine                           |
+| `files/nas-os-cipher@.service`      | Root install, update, start, stop, and removal of the encryption engine         |
+| `files/nas-os-apt@.service`         | Root apt index/update template                                                  |
+| `files/64-nas-os-performance.rules` | Only start the four actions of the performance tracing and watchdog             |
+| `files/nas-os-performance@.service` | Root switch of the tracing unit and of the watchdog drop-ins                    |
+| `files/nas-os-trace.service`        | Light performance tracing, installed but never enabled by the installer         |
+| `files/65-nas-os-processes.rules`   | Only start valid process-action instances                                       |
+| `files/nas-os-process@.service`     | Root process termination/service-restart template                               |
+| `files/70-nas-os-token.rules`       | Only start the release-token helper                                             |
+| `files/nas-os-token.service`        | Encrypt tokens supplied by setup or App Manager                                 |
+| `files/75-nas-os-reset.rules`       | Only start factory reset                                                        |
+| `files/nas-os-reset.service`        | Clear NAS state and restart the wizard as root                                  |
+| `files/catalogue.json`              | Initial installable-application catalog                                         |
+| `files/logos/*`                     | Default known-application logos installed under `/usr/local/share/nas-os/logos` |
+| `apps/*.tar.gz`                     | Optional packages copied from `system/apps` during build                        |
+| `bin/nas-os-axum`                   | Launcher binary added during packaging                                          |
+| `ui/`                               | Compiled interface added during packaging                                       |
+| `helpers/*.sh`                      | Unit helpers copied from `backend/axum/src/`                                    |
 
 Helper source locations are listed below.
 
@@ -58,6 +61,7 @@ Helper source locations are listed below.
 | `apt-updates.sh`             | `apps/services/nas_system_settings/system_updates/` |
 | `launcher-token.sh`          | `services/packages/`                                |
 | `terminal-user.sh`           | `services/terminal/`                                |
+| `performance-control.sh`     | `services/performance/`                             |
 | `apply-hostname.sh`          | `apps/services/nas_system_settings/`                |
 | `factory-reset.sh`           | `apps/services/nas_system_settings/reset/`          |
 | `install-cipher.sh`          | `apps/services/cipher/`                             |

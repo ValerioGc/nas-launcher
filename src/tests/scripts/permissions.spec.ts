@@ -29,6 +29,7 @@ describe('what the installation grants', () => {
   const cipher = code('files/61-nas-os-cipher.rules');
   const syncPorts = code('files/62-nas-os-sync-ports.rules');
   const discovery = code('files/63-nas-os-discovery.rules');
+  const performance = code('files/64-nas-os-performance.rules');
   const processes = code('files/65-nas-os-processes.rules');
   const rules = [
     power,
@@ -45,6 +46,7 @@ describe('what the installation grants', () => {
     cipher,
     syncPorts,
     discovery,
+    performance,
     processes,
   ];
 
@@ -62,6 +64,7 @@ describe('what the installation grants', () => {
     ['cleanup', cleanup],
     ['encryption engine', cipher],
     ['sync ports', syncPorts],
+    ['performance tracing', performance],
     ['processes', processes],
   ])('the %s rule answers only for the service user', (_name, rule) => {
     expect(rule).toContain("subject.user === 'nas-os'");
@@ -88,6 +91,50 @@ describe('what the installation grants', () => {
     expect(unit).toContain('/usr/local/lib/nas-os/install-cipher.sh %i');
     expect(unit).toContain('PrivateTmp=yes');
     expect(unit).not.toContain('[Install]');
+  });
+
+  it('lets the launcher only start the fixed actions of the performance tracing', () => {
+    type Rule = (
+      action: { id: string; lookup: (key: string) => string | undefined },
+      subject: { user: string },
+    ) => string | undefined;
+    const registered: Rule[] = [];
+    runInNewContext(performance, {
+      polkit: { addRule: (rule: Rule) => registered.push(rule), Result: { YES: 'yes' } },
+    });
+    const authorize = (unit: string, verb = 'start', user = 'nas-os') =>
+      registered[0]!(
+        {
+          id: 'org.freedesktop.systemd1.manage-units',
+          lookup: (key) => ({ unit, verb })[key as 'unit' | 'verb'],
+        },
+        { user },
+      );
+    for (const action of ['trace-on', 'trace-off', 'watchdog-on', 'watchdog-off']) {
+      expect(authorize(`nas-os-performance@${action}.service`)).toBe('yes');
+    }
+    expect(authorize('nas-os-trace.service')).toBeUndefined();
+    expect(authorize('nas-os-performance@reboot.service')).toBeUndefined();
+    expect(authorize('nas-os-performance@trace-on.service', 'stop')).toBeUndefined();
+    expect(authorize('nas-os-performance@trace-on.service', 'start', 'nas')).toBeUndefined();
+    const unit = code('files/nas-os-performance@.service');
+    expect(unit).toContain('/usr/local/lib/nas-os/performance-control.sh %i');
+    expect(unit).not.toContain('[Install]');
+  });
+
+  it('keeps the tracing light, unprivileged and off until it is turned on', () => {
+    const unit = code('files/nas-os-trace.service');
+    expect(unit).toContain('ExecStart=/usr/local/bin/nas-os-axum --trace');
+    expect(unit).toMatch(/^User=nas-os$/m);
+    expect(unit).toMatch(/^CapabilityBoundingSet=$/m);
+    expect(unit).toMatch(/^MemoryMax=48M$/m);
+    expect(unit).toMatch(/^Nice=10$/m);
+    expect(unit).toMatch(/^RuntimeDirectory=nas-os-trace$/m);
+    expect(unit).toMatch(/^ReadWritePaths=\/var\/lib\/nas-os \/var\/log\/nas-os$/m);
+    const install = read('install.sh');
+    expect(install).not.toMatch(/enable[^\n]*nas-os-trace\.service/);
+    expect(install).toContain('systemctl try-restart nas-os-trace.service');
+    expect(read('scripts/uninstall.sh')).toContain('stop_unit nas-os-trace.service disable --now');
   });
 
   it('lets the launcher only start the cleanup job, which needs no network', () => {
@@ -377,6 +424,7 @@ describe('the systemd units', () => {
     'NAS_TERMINAL_MODE=real',
     'NAS_TOKEN_MODE=real',
     'NAS_PROCESSES_MODE=real',
+    'NAS_PERFORMANCE_MODE=real',
   ])('turns on %s on the NAS, and leaves it off in development', (mode) => {
     const [name] = mode.split('=');
     expect(production).toMatch(new RegExp(`^${mode}$`, 'm'));

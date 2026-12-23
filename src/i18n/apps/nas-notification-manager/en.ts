@@ -23,10 +23,18 @@ export default {
   noUnreadNotifications: 'Nothing to read',
   noUnreadNotificationsHint:
     'New notifications are listed here, the others stay in the Notifications app.',
+  noNotificationsOfLevel: 'No notifications of this level',
   openLog: 'Open the log',
   openLogUnavailable: 'Opening the log requires the Log application',
   source_system: 'System',
   source_access: 'Access',
+  restartProcess: 'Restart',
+  processRestarted: 'Process restarted.',
+  processAnswering: 'The process answers again, no restart needed.',
+  processRestartFailed: 'Restart failed ({reason}).',
+  noticeValue_launcher: 'Launcher',
+  noticeValue_gateway: 'Gateway',
+  'noticeValue_nas-cipher': 'Encryption engine',
   noticeValue_restart: 'restart',
   noticeValue_shutdown: 'shutdown',
   noticeValue_username: 'user name',
@@ -165,4 +173,34 @@ export default {
   notice_antivirusFailed_message: '{reason}',
   notice_antivirusJobSkipped_title: 'Scheduled scan not run',
   notice_antivirusJobSkipped_message: 'Scan {job} not run ({reason}).',
+  notice_processNotResponding_title: 'Process not responding',
+  notice_processNotResponding_message: '{name} does not answer while its service still runs.',
+  notice_performanceRequests_title: 'Slow requests',
+  notice_performanceRequests_message:
+    'Slow answers from {unit} for {value} of the requests, above the {normal} threshold.',
+  notice_performanceMemoryGrowth_title: 'Memory rising',
+  notice_performanceMemoryGrowth_message:
+    'Memory used by {unit} rising steadily, from {normal} to {value}.',
+  notice_performanceOutOfMemory_title: 'Out of memory',
+  notice_performanceOutOfMemory_message:
+    '{unit} ran out of the memory allowed to it and the system closed {value} processes.',
+  notice_performanceMachineMemory_title: 'NAS memory running low',
+  notice_performanceMachineMemory_message:
+    'Memory available on the NAS held at {value}, below the {normal} threshold.',
+  notice_performanceSwap_title: 'Heavy swap use',
+  notice_performanceSwap_message: 'Swap area in use at {value}, above the {normal} threshold.',
+  notice_performanceCpu_title: 'Processor busy',
+  notice_performanceCpu_message:
+    'Processor held by {unit} at {value} without pause, above the {normal} threshold.',
+  notice_performanceMachineCpu_title: 'NAS processor overloaded',
+  notice_performanceMachineCpu_message:
+    'NAS processor busy at {value} without pause, above the {normal} threshold.',
+  notice_performanceOperationSlow_title: 'Operation slower than usual',
+  notice_performanceOperationSlow_message:
+    'Operation of {unit} completed in {value}, usually {normal}.',
+  notice_performanceOperationStalled_title: 'Operation stalled',
+  notice_performanceOperationStalled_message: 'Operation of {unit} without progress for {value}.',
+  notice_performanceUnresponsive_title: 'Service unreachable',
+  notice_performanceUnresponsive_message:
+    '{unit} without answers for {value}, now reachable again.',
 } as const;

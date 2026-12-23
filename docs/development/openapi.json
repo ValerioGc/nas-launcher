@@ -259,6 +259,329 @@
         }
       }
     },
+    "/api/performance": {
+      "get": {
+        "summary": "Units, peaks, operations, alerts and settings of the performance tracing",
+        "operationId": "getPerformance",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overview"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request was refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The launcher or the machine could not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/performance/units/{unit}": {
+      "get": {
+        "summary": "The history of one unit, by minute over a day or by hour over a month",
+        "operationId": "getPerformanceUnitsUnit",
+        "parameters": [
+          {
+            "name": "unit",
+            "in": "path",
+            "description": "the identifier of the unit",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "range",
+            "in": "query",
+            "description": "day (default) or month",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Point"
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request was refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The launcher or the machine could not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/performance/settings": {
+      "put": {
+        "summary": "Saves what the tracing notifies and its thresholds",
+        "operationId": "putPerformanceSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Settings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request was refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The launcher or the machine could not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/performance/service": {
+      "put": {
+        "summary": "Turns the tracing service on or off",
+        "operationId": "putPerformanceService",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Switch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceState"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request was refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The launcher or the machine could not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/performance/watchdog": {
+      "put": {
+        "summary": "Turns the watchdog of launcher and gateway on or off, from their next start",
+        "operationId": "putPerformanceWatchdog",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Switch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchdogState"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request was refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The launcher or the machine could not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/performance/history": {
+      "delete": {
+        "summary": "Removes the history of the tracing, the settings stay",
+        "operationId": "deletePerformanceHistory",
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "The request was refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The launcher or the machine could not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/processes/{id}/recover": {
+      "post": {
+        "summary": "Restarts a process that does not answer, unless it answers again",
+        "operationId": "postProcessesIdRecover",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "an application, or nas-cipher for the engine",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recovery"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request was refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The launcher or the machine could not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/system/telemetry": {
       "get": {
         "summary": "Compatibility forwarding for older System Monitor clients. The application owns the readings.",
@@ -4717,6 +5040,44 @@
         }
       }
     },
+    "/api/terminal/performance-log": {
+      "get": {
+        "summary": "The journal of the performance tracing as server-sent events with one line each",
+        "operationId": "getTerminalPerformanceLog",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request was refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The launcher or the machine could not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/settings/terminal": {
       "get": {
         "summary": "Terminal appearance settings.",
@@ -5249,6 +5610,45 @@
         "type": "string",
         "description": "Adapter activity reported by NetworkManager.",
         "enum": ["connected", "disconnected", "unavailable", "unmanaged"]
+      },
+      "AlertRow": {
+        "type": "object",
+        "required": ["id", "at", "unit", "kind", "value", "normal", "notified", "processes"],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "at": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "value": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "normal": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "notified": {
+            "type": "boolean"
+          },
+          "processes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProcessUse"
+            }
+          }
+        }
       },
       "Answer": {
         "type": "object",
@@ -6722,17 +7122,28 @@
       },
       "Operation": {
         "type": "object",
-        "required": ["phase"],
+        "required": ["task", "source", "name", "startedAt", "durationMs", "outcome"],
         "properties": {
-          "phase": {
+          "task": {
             "type": "string"
           },
-          "progress": {
-            "type": ["number", "null"],
-            "format": "double"
+          "source": {
+            "type": "string"
           },
-          "error": {
-            "type": ["string", "null"]
+          "name": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "durationMs": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "outcome": {
+            "type": "string"
           }
         }
       },
@@ -6749,6 +7160,55 @@
           }
         },
         "additionalProperties": false
+      },
+      "Overview": {
+        "type": "object",
+        "required": [
+          "available",
+          "service",
+          "watchdog",
+          "settings",
+          "defaults",
+          "units",
+          "operations",
+          "alerts"
+        ],
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "Whether the machine can run the tracing, false in a development copy."
+          },
+          "service": {
+            "$ref": "#/components/schemas/ServiceState"
+          },
+          "watchdog": {
+            "$ref": "#/components/schemas/WatchdogState"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/Settings"
+          },
+          "defaults": {
+            "$ref": "#/components/schemas/Settings"
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnitView"
+            }
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Operation"
+            }
+          },
+          "alerts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlertRow"
+            }
+          }
+        }
       },
       "Package": {
         "type": "object",
@@ -6790,6 +7250,51 @@
           }
         },
         "additionalProperties": false
+      },
+      "Peak": {
+        "type": "object",
+        "required": ["value", "at"],
+        "properties": {
+          "value": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "at": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Point": {
+        "type": "object",
+        "required": ["at", "memory", "memoryMax", "cpu", "cpuMax"],
+        "properties": {
+          "at": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "memory": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "memoryMax": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "cpu": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "cpuMax": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
       },
       "Power": {
         "type": "object",
@@ -6896,6 +7401,31 @@
           }
         }
       },
+      "ProcessUse": {
+        "type": "object",
+        "description": "A process named in an alert.",
+        "required": ["pid", "name", "memory", "cpuTimeMs"],
+        "properties": {
+          "pid": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string"
+          },
+          "memory": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "cpuTimeMs": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
       "QuarantineEntry": {
         "type": "object",
         "required": ["detection", "at", "mode", "uid", "gid"],
@@ -6940,6 +7470,16 @@
         "properties": {
           "recorded": {
             "type": "boolean"
+          }
+        }
+      },
+      "Recovery": {
+        "type": "object",
+        "required": ["restarted"],
+        "properties": {
+          "restarted": {
+            "type": "boolean",
+            "description": "False when the process answered again before the restart."
           }
         }
       },
@@ -7182,6 +7722,37 @@
         ],
         "description": "Storage request submitted by the launcher to the privileged helper."
       },
+      "RequestSummary": {
+        "type": "object",
+        "required": ["count", "slow", "failed", "averageMs", "maxMs"],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "slow": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "failed": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "averageMs": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "maxMs": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
       "ResetBlock": {
         "type": "string",
         "description": "Why the NAS cannot be reset here.",
@@ -7342,51 +7913,48 @@
         },
         "additionalProperties": false
       },
-      "Settings": {
+      "ServiceState": {
         "type": "object",
-        "required": [
-          "enabled",
-          "schedulerEnabled",
-          "autoQuarantine",
-          "full",
-          "quick",
-          "file",
-          "custom",
-          "schedules"
-        ],
+        "required": ["enabled", "running"],
         "properties": {
           "enabled": {
+            "type": "boolean",
+            "description": "Started at boot."
+          },
+          "running": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Settings": {
+        "type": "object",
+        "required": ["notify", "memory", "cpu", "requests", "operations", "thresholds", "excluded"],
+        "properties": {
+          "notify": {
+            "type": "boolean",
+            "description": "Whether an alert becomes a notification at all."
+          },
+          "memory": {
             "type": "boolean"
           },
-          "schedulerEnabled": {
+          "cpu": {
             "type": "boolean"
           },
-          "bootScan": {
-            "$ref": "#/components/schemas/LifecycleScan"
-          },
-          "shutdownScan": {
-            "$ref": "#/components/schemas/LifecycleScan"
-          },
-          "autoQuarantine": {
+          "requests": {
             "type": "boolean"
           },
-          "full": {
-            "$ref": "#/components/schemas/ScanOptions"
+          "operations": {
+            "type": "boolean"
           },
-          "quick": {
-            "$ref": "#/components/schemas/ScanOptions"
+          "thresholds": {
+            "$ref": "#/components/schemas/Thresholds"
           },
-          "file": {
-            "$ref": "#/components/schemas/ScanOptions"
-          },
-          "custom": {
-            "$ref": "#/components/schemas/ScanOptions"
-          },
-          "schedules": {
+          "excluded": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Schedule"
-            }
+              "type": "string"
+            },
+            "description": "Applications whose values never make an alert."
           }
         },
         "additionalProperties": false
@@ -7514,6 +8082,16 @@
             "type": "string"
           }
         }
+      },
+      "Switch": {
+        "type": "object",
+        "required": ["enabled"],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
       },
       "SystemSecurity": {
         "type": "object",
@@ -7689,6 +8267,112 @@
         },
         "additionalProperties": false
       },
+      "Thresholds": {
+        "type": "object",
+        "required": [
+          "slowRequestMs",
+          "slowShare",
+          "requestMinutes",
+          "growthHours",
+          "growthPercent",
+          "growthMb",
+          "availablePercent",
+          "availableMinutes",
+          "swapPercent",
+          "unitCpuPercent",
+          "unitCpuMinutes",
+          "machineCpuPercent",
+          "machineCpuMinutes",
+          "operationFactor",
+          "stalledMinutes"
+        ],
+        "properties": {
+          "slowRequestMs": {
+            "type": "integer",
+            "format": "int32",
+            "description": "A request slower than this counts as slow.",
+            "minimum": 0
+          },
+          "slowShare": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The share of slow requests of an application, in percent, that makes an alert.",
+            "minimum": 0
+          },
+          "requestMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "description": "For how long the slow requests have to last.",
+            "minimum": 0
+          },
+          "growthHours": {
+            "type": "integer",
+            "format": "int32",
+            "description": "For how long the memory of a unit has to grow without going down.",
+            "minimum": 0
+          },
+          "growthPercent": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "growthMb": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "availablePercent": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The memory still available on the machine, in percent, below which it is short.",
+            "minimum": 0
+          },
+          "availableMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "swapPercent": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "unitCpuPercent": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The share of the processor of the whole machine one unit may use for long.",
+            "minimum": 0
+          },
+          "unitCpuMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "machineCpuPercent": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "machineCpuMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "operationFactor": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How many times the median of its kind an operation may last.",
+            "minimum": 0
+          },
+          "stalledMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "description": "For how long an operation may go on without progress.",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
       "Toggle": {
         "type": "object",
         "required": ["enabled"],
@@ -7702,6 +8386,93 @@
       "Tone": {
         "type": "string",
         "enum": ["info", "success", "warning", "error"]
+      },
+      "UnitView": {
+        "type": "object",
+        "required": ["id", "kind", "memory", "cpu", "peakAll", "restarts", "cpuTimeMs", "seenAt"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/Kind"
+          },
+          "name": {
+            "type": ["string", "null"],
+            "description": "The name of an application, out of its manifest."
+          },
+          "memory": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "cpu": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "capacity": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "minimum": 0
+          },
+          "peakDay": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Peak"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "peakMonth": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Peak"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "peakAll": {
+            "$ref": "#/components/schemas/Peak"
+          },
+          "startedAt": {
+            "type": ["integer", "null"],
+            "format": "int64"
+          },
+          "restarts": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "cpuTimeMs": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "responseMs": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "minimum": 0
+          },
+          "requests": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RequestSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seenAt": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
       },
       "UpdateSelection": {
         "type": "object",
@@ -7725,6 +8496,20 @@
           },
           "task": {
             "type": "string"
+          }
+        }
+      },
+      "WatchdogState": {
+        "type": "object",
+        "required": ["enabled", "applied"],
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "The drop-ins are in place."
+          },
+          "applied": {
+            "type": "boolean",
+            "description": "The launcher that runs now is watched, which happens from its next start."
           }
         }
       },

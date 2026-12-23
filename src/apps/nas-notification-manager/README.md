@@ -13,7 +13,9 @@
   and shown only on warnings and errors, the only ones nas-log-manager holds.
 - `NotificationDropdown.vue`: the latest five **unread** notifications, the unread count, removal
   through an icon laid over the row, and a link into the application saying how many were left
-  out.
+  out. Above the link three icons (`CommonSegmented` with `icon-only`) narrow the list to
+  information, warnings or errors, with the name of the level as tooltip. A second press on the
+  chosen icon shows every level again, and closing the menu does the same.
 - `NotificationToasts.vue`: the one place where notifications pop up on screen, mounted by
   `MainPage`. A toast is a new unread entry of the log, found by a refresh, or a problem of the page
   itself that the log cannot hold (a backend that does not answer) with a retry. A new entry of
@@ -34,7 +36,12 @@
   of the application. A message may name a place with `{link}`: the words are
   `notice_<key>_link`, and where they lead is known by key in `NOTICE_LINKS` (an application and
   the query string it opens on), never by what the notification says. `NoticeMessage.vue` shows
-  them as a button in the list and in the toasts; elsewhere the message is plain text.
+  them as a button in the list and in the toasts; elsewhere the message is plain text. A
+  parameter named `unit` shows the name of the installed application it stands for.
+- `NoticeRecover.vue`: the Restart button of a `processNotResponding` notification, in the list and
+  in the toasts. It calls `POST /api/processes/{process}/recover`, which restarts the application
+  or the encryption engine only if it still does not answer, and it says whether a restart was
+  needed. The process comes from the `process` parameter, checked by `recoverableProcess`.
 - `types.ts`: the contracts of the application, including Unix timestamps in milliseconds.
 
 The log lives in the database: a notification written before a restart is still there after it,

@@ -133,6 +133,17 @@ rm -rf /run/nas-os-cipher
 rm -f /run/nas-os-cipher.lock
 echo "   actions of the launcher removed, the engine has its own removal in /usr/local/lib/nas-cipher"
 
+say "Performance tracing"
+stop_unit nas-os-trace.service disable --now
+rm -f /etc/systemd/system/nas-os-trace.service '/etc/systemd/system/nas-os-performance@.service'
+rm -f /usr/local/lib/nas-os/performance-control.sh /etc/polkit-1/rules.d/64-nas-os-performance.rules
+for unit in nas-os.service nas-os-gateway.service; do
+  rm -f "/etc/systemd/system/$unit.d/nas-os-watchdog.conf"
+  rmdir "/etc/systemd/system/$unit.d" 2>/dev/null || true
+done
+rm -f /run/nas-os-performance.lock
+echo "   tracing off, watchdog of launcher and gateway removed"
+
 say "System packages"
 rm -f '/etc/systemd/system/nas-os-apt@.service' /usr/local/lib/nas-os/apt-updates.sh
 echo "   removed"

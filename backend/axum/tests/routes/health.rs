@@ -268,7 +268,7 @@ async fn a_token_that_is_not_one_is_refused() {
 
 #[tokio::test]
 async fn no_journal_where_the_terminal_is_disabled() {
-    for path in ["/api/terminal/log"] {
+    for path in ["/api/terminal/log", "/api/terminal/performance-log"] {
         let (status, body) = get(path).await;
 
         assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{path}");

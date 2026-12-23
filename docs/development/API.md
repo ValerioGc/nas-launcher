@@ -518,6 +518,56 @@ gateway, D-Bus, polkit, `systemd-*`, NetworkManager, ssh, the first process) or 
 not a service is **403**; a thread of the kernel is neither. Without `NAS_PROCESSES_MODE=real` the
 answer is **503**.
 
+## Processes that stop answering
+
+Every minute the launcher asks each running application, and the encryption engine, for `/health`
+on its socket. Any answer within five seconds counts, a 404 included, since not every application
+serves that route. After three misses in a row it writes a `processNotResponding` warning, at most
+once an hour for the same process, with the `process` and `name` parameters. The notification
+offers a Restart button.
+
+`POST /processes/{id}/recover` restarts the application `id`, or the engine for `nas-cipher`, only
+if it still does not answer, and returns `{ "restarted": true | false }`. An identifier that is not
+one is **400**, an application that is not installed **404**. The restart goes through the same
+paths as the Applications manager and the process actions, with the same permissions.
+
+## Performance tracing
+
+`nas-os-trace.service` runs `nas-os-axum --trace` as the `nas-os` user, off by default and kept
+light (`Nice=10`, `CPUWeight=20`, `MemoryMax=48M`). Every ten seconds it reads the cgroup of each
+NAS unit (launcher, gateway, engine, applications, Samba, antivirus, Syncthing), the memory without
+the file cache and the processor time, plus the totals of the machine. It keeps them in
+`trace.db`, beside the database of the launcher, by minute for a day and by hour for thirty days.
+The peak of a unit is the highest ten-second reading without the cache, kept for the day, the
+month and since the first reading. It also reads uptime and restarts from systemd, asks launcher
+and gateway for `/health`, and reads the operations that finished in the `tasks` table. While the
+service runs, the launcher counts the requests forwarded to each application and their times, in
+memory, and adds them to `trace.db` every minute.
+
+When a value goes past a threshold the service records an alert and, if its group of
+notifications is on and the same cause was not notified in the last day, writes a warning with the
+`performance<Kind>` key and the `unit`, `value` and `normal` parameters. The journal of the unit
+holds the starts, the settings that changed, the new peaks and the alerts, shown by
+`GET /terminal/performance-log`.
+
+| Route                           | What it does                                                      |
+| ------------------------------- | ----------------------------------------------------------------- |
+| `GET /performance`              | Units, peaks, requests, operations, alerts, settings and switches |
+| `GET /performance/units/{unit}` | History of one unit, `?range=day` by minute or `month` by hour    |
+| `PUT /performance/settings`     | Notifications, groups, thresholds and excluded applications       |
+| `PUT /performance/service`      | `{ "enabled": bool }`, starts or stops the tracing                |
+| `PUT /performance/watchdog`     | `{ "enabled": bool }`, adds or removes the watchdog of systemd    |
+| `DELETE /performance/history`   | Clears the readings and the alerts, the settings stay             |
+
+The two switches start `nas-os-performance@<action>.service`, whose root helper enables or
+disables the trace unit, or writes and removes `WatchdogSec=120` in a drop-in of `nas-os.service`
+and `nas-os-gateway.service`. The watchdog applies from the next start of each unit, and
+`watchdog.applied` says whether the running launcher is already watched. Launcher and gateway tell
+systemd they are alive only after their own `GET /health` is answered. Without
+`NAS_PERFORMANCE_MODE=real` both switches answer **503**. From a console or over SSH,
+`sudo systemctl start nas-os-performance@trace-off.service` and
+`sudo systemctl start nas-os-performance@watchdog-off.service` turn them off.
+
 ## Machine actions
 
 `POST /system/actions/restart` and `/system/actions/shutdown` go through `systemctl`, which asks

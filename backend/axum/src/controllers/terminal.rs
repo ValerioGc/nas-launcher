@@ -26,6 +26,21 @@ async fn follow_log() -> Result<Sse<impl Stream<Item = Result<Event, Infallible>
     )
 }
 
+/// The journal of the performance tracing as server-sent events with one line each
+#[utoipa::path(
+    get,
+    path = "/terminal/performance-log",
+    responses((status = OK, content_type = "text/event-stream", body = String))
+)]
+async fn follow_performance_log(
+) -> Result<Sse<impl Stream<Item = Result<Event, Infallible>>>, ApiFailure> {
+    let lines = terminal::performance_journal()?;
+    Ok(
+        Sse::new(lines.map(|line| Ok(Event::default().data(line))))
+            .keep_alive(KeepAlive::default()),
+    )
+}
+
 /// Terminal appearance settings.
 #[utoipa::path(get, path = "/settings/terminal", responses((status = OK, body = TerminalSettings)))]
 async fn settings(State(db): State<SqlitePool>) -> Result<Json<TerminalSettings>, ApiFailure> {
@@ -49,5 +64,6 @@ async fn save_settings(
 pub fn routes() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(follow_log))
+        .routes(routes!(follow_performance_log))
         .routes(routes!(settings, save_settings))
 }

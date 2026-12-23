@@ -137,6 +137,7 @@ async fn reads_the_state_of_the_machine_and_of_its_applications() {
         "/api/notifications",
         "/api/notifications/sources",
         "/api/terminal/log",
+        "/api/terminal/performance-log",
         "/api/tasks",
         "/api/access/rules",
         "/api/capabilities/file-picker",

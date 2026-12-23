@@ -10,6 +10,7 @@ import type { AppNotification } from '../types';
 
 import CommonIcon from '@/components/commons/CommonIcon.vue';
 import NoticeMessage from './NoticeMessage.vue';
+import NoticeRecover from './NoticeRecover.vue';
 
 import deleteIcon from '@/assets/icons/navigation/delete.svg';
 import checkIcon from '@/assets/icons/navigation/check.svg';
@@ -70,6 +71,7 @@ const toneIcons: Record<AppNotification['tone'], string> = {
           <NoticeMessage :item="item" />
 
           <div class="app_toolbar notification_actions">
+            <NoticeRecover :item="item" />
             <button
               v-if="hasLog(item)"
               type="button"

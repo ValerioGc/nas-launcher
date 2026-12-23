@@ -191,6 +191,8 @@ if [[ -d /etc/polkit-1/rules.d ]]; then
     /etc/polkit-1/rules.d/62-nas-os-sync-ports.rules
   run install -m 0644 -o root -g root "$here/files/63-nas-os-discovery.rules" \
     /etc/polkit-1/rules.d/63-nas-os-discovery.rules
+  run install -m 0644 -o root -g root "$here/files/64-nas-os-performance.rules" \
+    /etc/polkit-1/rules.d/64-nas-os-performance.rules
   run install -m 0644 -o root -g root "$here/files/65-nas-os-processes.rules" \
     "$POLKIT_PROCESSES_TARGET"
   run install -m 0644 -o root -g root "$here/files/70-nas-os-token.rules" "$POLKIT_TOKEN_TARGET"
@@ -203,7 +205,8 @@ if [[ -d /etc/polkit-1/rules.d ]]; then
   run rm -f /etc/polkit-1/rules.d/80-nas-os-terminal.rules
   run systemctl restart polkit
   echo "   rules installed, $SERVICE_USER may use power, network, access list, updates, applications,"
-  echo "   system packages, processes, storage, hostname, the reset and the release token"
+  echo "   system packages, processes, performance tracing, storage, hostname, the reset and the"
+  echo "   release token"
 else
   echo "   polkit is not here (the wizard installs it first), so power, network, the access list,"
   echo "   updates, starting an application, system packages, processes, storage, hostname and the"
@@ -356,6 +359,13 @@ run install -m 0755 -o root -g root "$here/scripts/check.sh" "$TOOLS_DIR/check.s
 run install -m 0755 -o root -g root "$here/../ui_configuration/install.sh" "$TOOLS_DIR/configure.sh"
 echo "   $TOOLS_DIR/check.sh, uninstall.sh and configure.sh"
 
+say "Performance tracing"
+run install -m 0755 -o root -g root "$here/helpers/performance-control.sh" /usr/local/lib/nas-os/performance-control.sh
+run install -m 0644 -o root -g root "$here/files/nas-os-trace.service" /etc/systemd/system/nas-os-trace.service
+run install -m 0644 -o root -g root "$here/files/nas-os-performance@.service" \
+  '/etc/systemd/system/nas-os-performance@.service'
+echo "   units installed, the tracing stays off until the System Monitor turns it on"
+
 say "Settings"
 run install -d -m 0755 -o root -g root "$CONFIG_DIR"
 run install -m 0644 -o root -g root "$here/files/nas-os.env" "$SETTINGS_TARGET"
@@ -366,6 +376,8 @@ run install -m 0644 -o root -g root "$here/files/nas-os.service" "$UNIT_TARGET"
 run systemctl daemon-reload
 run systemctl enable "$SERVICE_NAME"
 run systemctl restart "$SERVICE_NAME"
+# A tracing already on restarts with the new program, one still off stays off.
+run systemctl try-restart nas-os-trace.service
 run systemctl enable --now nas-os-storage.timer
 run systemctl enable --now nas-os-storage-crypt.socket
 run systemctl start nas-os-storage.service

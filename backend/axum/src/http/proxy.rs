@@ -2,7 +2,10 @@
 //! Who reaches the NAS reaches its applications.
 use crate::{
     http::error::ApiFailure,
-    services::manifest::{self, Manifest},
+    services::{
+        manifest::{self, Manifest},
+        performance::requests,
+    },
 };
 use axum::{
     body::Body,
@@ -13,7 +16,10 @@ use axum::{
 };
 use hyper::upgrade::OnUpgrade;
 use hyper_util::rt::TokioIo;
-use std::{path::Path, time::Duration};
+use std::{
+    path::Path,
+    time::{Duration, Instant},
+};
 use tokio::net::UnixStream;
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
@@ -64,7 +70,12 @@ pub async fn app_proxy(request: Request, next: Next) -> Response {
         parts.headers.insert("x-forwarded-prefix", value);
     }
 
+    let measured = requests::measured(&parts.headers);
+    let started = Instant::now();
     let mut response = forward(app, Request::from_parts(parts, body)).await;
+    if measured {
+        requests::record(&id, started.elapsed(), response.status().is_server_error());
+    }
     under_prefix(response.headers_mut(), &prefix);
     response
 }

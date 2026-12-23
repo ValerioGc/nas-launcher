@@ -38,6 +38,14 @@ Machine-changing operations each require their own switch in `/etc/nas-os/nas-os
   files are preserved (`NAS_RESET_MODE=real`).
 - **Telemetry.** The external nas-system-monitor backend collects CPU, memory, swap, load,
   temperature, processes, and sensors and provides its own monitoring widget.
+- **Performance tracing.** An optional light service (`nas-os-trace.service`, off by default)
+  records memory without file cache, processor, peaks, restarts, request and operation times of
+  every NAS unit, keeps 24 hours by minute and 30 days by hour, and notifies anomalies. The System
+  Monitor turns it on, shows it and holds its settings, and the Terminal shows its journal. The
+  same section turns on a systemd watchdog for launcher and gateway, also off by default
+  (`NAS_PERFORMANCE_MODE=real`).
+- **Processes that stop answering.** Every minute the launcher asks the running applications and
+  the encryption engine for `/health`. After three misses a notification offers a Restart button.
 
 SQLite preserves section settings, installed application versions, desktop shortcuts,
 notifications, allowed addresses, and the operation register across restarts. The development

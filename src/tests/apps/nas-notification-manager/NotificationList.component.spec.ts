@@ -42,6 +42,25 @@ describe('NotificationList', () => {
     expect(content.element.lastElementChild?.classList).toContain('notification_actions');
   });
 
+  it('offers to restart a process that stopped answering beside the other actions', () => {
+    useNotificationsStore().data = [
+      {
+        ...backup,
+        id: '5',
+        tone: 'warning',
+        key: 'processNotResponding',
+        params: { process: 'nas-file-manager', name: 'Files' },
+      },
+    ];
+    const wrapper = mount(NotificationList);
+
+    const actions = wrapper.get('[data-testid="notification_5"] .notification_actions');
+    expect(actions.get('[data-testid="notice_recover_5"]').text()).toBe('Restart');
+    expect(wrapper.get('[data-testid="notification_5"] .notification_content p').text()).toBe(
+      'Files does not answer while its service still runs.',
+    );
+  });
+
   it('offers to mark as read only what is unread', () => {
     const wrapper = mount(NotificationList);
 

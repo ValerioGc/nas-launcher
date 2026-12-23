@@ -7,8 +7,8 @@ use nas_os_axum::{
     },
     http::app_channel,
     services::{
-        background, database, grants, mail_events, manifest, notifications, provisioning, setup,
-        shares, storage, sync_ports,
+        background, database, grants, health_watch, mail_events, manifest, notifications,
+        performance, provisioning, setup, shares, storage, sync_ports, watchdog,
     },
     widgets::services::tasks,
     AppState,
@@ -88,6 +88,12 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
                 .await
                 .map_err(Into::into)
         }
+        Some("--trace") => {
+            if arguments.next().is_some() {
+                return Err("unexpected tracing arguments".into());
+            }
+            performance::trace::run().await.map_err(Into::into)
+        }
         Some("--reconcile-storage") => storage::reconcile().await.map_err(Into::into),
         Some(command @ "--initialize-storage") => {
             let request = request_file(&mut arguments, command)?;
@@ -152,6 +158,9 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
     let antivirus_scheduler = tokio::spawn(antivirus::scheduler::run(db.clone()));
     let scheduler = tokio::spawn(schedule::run(db.clone()));
     tokio::spawn(mail_events::watch(db.clone(), state.session.clone()));
+    tokio::spawn(health_watch::run(db.clone()));
+    tokio::spawn(performance::requests::keep());
+    tokio::spawn(watchdog::keep(server_port()));
     let applications = tokio::spawn(app_channel::serve(state.clone()));
 
     let address = SocketAddr::from(([127, 0, 0, 1], server_port()));

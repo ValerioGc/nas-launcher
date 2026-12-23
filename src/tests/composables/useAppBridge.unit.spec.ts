@@ -1083,6 +1083,46 @@ describe('the bridge between the shell and an application', () => {
     wrapper.unmount();
   });
 
+  it('passes the performance requests of the monitor on and answers its failure', async () => {
+    const { api, wrapper } = bridge();
+    const monitor = frame();
+    api.attach('nas-system-monitor', monitor.element);
+    vi.mocked(request).mockResolvedValueOnce({ available: true });
+    arrive(
+      { nas: APP_PROTOCOL, type: 'performance', requestId: 'trace-1' },
+      ORIGIN,
+      monitor.element.contentWindow,
+    );
+    await flushPromises();
+    expect(request).toHaveBeenCalledWith('/performance');
+    expect(monitor.sent.postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'performance-result', success: true }),
+      ORIGIN,
+    );
+
+    vi.mocked(request).mockRejectedValueOnce('offline');
+    arrive(
+      {
+        nas: APP_PROTOCOL,
+        type: 'performance-service',
+        requestId: 'trace-2',
+        payload: { enabled: true },
+      },
+      ORIGIN,
+      monitor.element.contentWindow,
+    );
+    await flushPromises();
+    expect(monitor.sent.postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'performance-service-result',
+        success: false,
+        error: 'Performance tracing unavailable',
+      }),
+      ORIGIN,
+    );
+    wrapper.unmount();
+  });
+
   it.each(['nas-system-monitor', MONITOR_WIDGET])(
     'closes an application tab only after its service is stopped through %s',
     async (source) => {

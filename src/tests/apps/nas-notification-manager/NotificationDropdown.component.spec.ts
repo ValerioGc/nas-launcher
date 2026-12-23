@@ -103,3 +103,74 @@ it('opens the notification application and closes itself', async () => {
   expect(wrapper.find('[data-testid="common_dropdown_content"]').exists()).toBe(false);
   wrapper.unmount();
 });
+
+it('filters the list by level from the icons, with their name as tooltip, until it closes', async () => {
+  const notice = (id: string, tone: 'info' | 'success' | 'warning' | 'error') => ({
+    id,
+    title: `Notice ${id}`,
+    message: '',
+    tone,
+    at: 0,
+    read: false,
+    source: 'system',
+  });
+  useNotificationsStore().items = [
+    notice('1', 'info'),
+    notice('2', 'warning'),
+    notice('3', 'success'),
+    ...Array.from({ length: 6 }, (_, index) => notice(`w${index}`, 'warning')),
+  ];
+  const wrapper = mount(NotificationDropdown);
+  const trigger = wrapper.get('[data-testid="common_dropdown_trigger"]');
+  await trigger.trigger('click');
+  const shown = () =>
+    wrapper
+      .findAll('[data-testid^="notification_menu_"]')
+      .map((row) => row.attributes('data-testid'));
+
+  expect(
+    ['info', 'warning', 'error'].map((level) =>
+      wrapper.get(`[data-testid="notification_level_${level}"]`).attributes('title'),
+    ),
+  ).toEqual(['Informazioni', 'Avvisi', 'Errori']);
+  expect(shown()).toHaveLength(5);
+
+  await wrapper.get('[data-testid="notification_level_warning"]').trigger('click');
+  expect(shown()).toEqual([
+    'notification_menu_2',
+    'notification_menu_w0',
+    'notification_menu_w1',
+    'notification_menu_w2',
+    'notification_menu_w3',
+  ]);
+  expect(wrapper.get('[data-testid="notification_open_all"]').text()).toContain('+2');
+
+  await wrapper.get('[data-testid="notification_level_error"]').trigger('click');
+  expect(shown()).toEqual([]);
+  expect(wrapper.get('[data-testid="notification_level_empty"]').text()).toContain(
+    'Nessuna notifica di questo livello',
+  );
+  expect(wrapper.find('[data-testid="notification_empty"]').exists()).toBe(false);
+
+  await wrapper.get('[data-testid="notification_level_error"]').trigger('click');
+  expect(shown()).toHaveLength(5);
+
+  await wrapper.get('[data-testid="notification_level_info"]').trigger('click');
+  expect(shown()).toEqual(['notification_menu_1']);
+  await trigger.trigger('click');
+  await trigger.trigger('click');
+  expect(wrapper.get('[data-testid="notification_level_info"]').attributes('aria-pressed')).toBe(
+    'false',
+  );
+  expect(shown()).toHaveLength(5);
+  wrapper.unmount();
+});
+
+it('leaves the levels out while there is nothing to read', async () => {
+  useNotificationsStore().items = [];
+  const wrapper = mount(NotificationDropdown);
+  await wrapper.get('[data-testid="common_dropdown_trigger"]').trigger('click');
+  expect(wrapper.find('[data-testid="notification_level_info"]').exists()).toBe(false);
+  expect(wrapper.find('[data-testid="notification_empty"]').exists()).toBe(true);
+  wrapper.unmount();
+});

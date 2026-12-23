@@ -2189,3 +2189,58 @@ describe('install-cipher.sh', () => {
     expect(result.output).toContain('usage');
   });
 });
+
+describe('performance-control.sh', () => {
+  const script = HELPERS.performance;
+
+  function machine() {
+    const systemd = join(temp.path, 'systemd');
+    const calls = join(temp.path, 'calls');
+    mkdirSync(systemd, { recursive: true });
+    fakeCommand(
+      temp.path,
+      'systemctl',
+      `printf 'systemctl %s\\n' "$*" >> ${JSON.stringify(calls)}`,
+    );
+    const act = (...args: string[]) =>
+      run(script, {
+        args,
+        env: { NAS_SYSTEMD_DIR: systemd, PATH: `${temp.path}:${process.env.PATH}` },
+      });
+    const dropin = (unit: string) => join(systemd, `${unit}.d/nas-os-watchdog.conf`);
+    const read = (path: string) => (existsSync(path) ? readFileSync(path, 'utf8') : '');
+    return { act, dropin, read, calls: () => read(calls), systemd };
+  }
+
+  it('turns the tracing on and off through its unit', () => {
+    const nas = machine();
+    expect(nas.act('trace-on').code).toBe(0);
+    expect(nas.act('trace-off').code).toBe(0);
+    expect(nas.calls()).toBe(
+      'systemctl enable --now nas-os-trace.service\nsystemctl disable --now nas-os-trace.service\n',
+    );
+  });
+
+  it('puts the watchdog on launcher and gateway, and takes it away again', () => {
+    const nas = machine();
+    expect(nas.act('watchdog-on').code).toBe(0);
+    for (const unit of ['nas-os.service', 'nas-os-gateway.service']) {
+      expect(nas.read(nas.dropin(unit))).toMatch(/^\[Service\]\nWatchdogSec=120$/m);
+    }
+    expect(nas.calls()).toBe('systemctl daemon-reload\n');
+
+    mkdirSync(join(nas.systemd, 'nas-os.service.d'), { recursive: true });
+    writeFileSync(join(nas.systemd, 'nas-os.service.d/other.conf'), '[Service]\n');
+    expect(nas.act('watchdog-off').code).toBe(0);
+    expect(existsSync(nas.dropin('nas-os.service'))).toBe(false);
+    expect(existsSync(join(nas.systemd, 'nas-os.service.d/other.conf'))).toBe(true);
+    expect(existsSync(join(nas.systemd, 'nas-os-gateway.service.d'))).toBe(false);
+  });
+
+  it('refuses an action it does not know, or more than one', () => {
+    const nas = machine();
+    expect(nas.act('reboot').code).toBe(1);
+    expect(nas.act('trace-on', 'trace-off').output).toContain('usage');
+    expect(nas.calls()).toBe('');
+  });
+});

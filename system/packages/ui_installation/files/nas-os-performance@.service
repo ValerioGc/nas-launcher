@@ -1,0 +1,21 @@
+# Turns the performance tracing or the watchdog of launcher and gateway on or off, on a request of
+# the System Monitor. The instance names the action. The unit is not enabled, the launcher starts
+# each action explicitly.
+
+[Unit]
+Description=nas-os: %i of the performance tracing
+Documentation=https://github.com/ValerioGc/nas-launcher
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flock /run/nas-os-performance.lock /usr/local/lib/nas-os/performance-control.sh %i
+TimeoutStartSec=2min
+UMask=0022
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectHome=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native

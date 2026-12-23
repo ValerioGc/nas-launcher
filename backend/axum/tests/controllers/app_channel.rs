@@ -14,7 +14,11 @@ async fn as_backup() -> (Router, SqlitePool) {
 #[tokio::test]
 async fn only_the_terminal_application_reaches_its_journal_and_settings() {
     let (other, db) = as_backup().await;
-    for path in ["/api/settings/terminal", "/api/terminal/log"] {
+    for path in [
+        "/api/settings/terminal",
+        "/api/terminal/log",
+        "/api/terminal/performance-log",
+    ] {
         assert_eq!(send(&other, "GET", path, "").await, StatusCode::FORBIDDEN);
     }
     let terminal = routes()

@@ -1,0 +1,62 @@
+# Traces memory, processor and times of the units of the NAS for the System Monitor, through
+# nas-os-axum --trace. It stays off after the installation, and the System Monitor turns it on and
+# off with performance-control.sh. From a console or over SSH it stops with
+#   sudo systemctl disable --now nas-os-trace.service
+# It writes its history to /var/lib/nas-os/trace.db and its alerts to the notifications of the
+# launcher, and only its events to the journal.
+
+[Unit]
+Description=nas-os performance tracing
+Documentation=https://github.com/ValerioGc/nas-launcher
+After=nas-os.service
+
+[Service]
+Type=exec
+User=nas-os
+Group=nas-os
+ExecStart=/usr/local/bin/nas-os-axum --trace
+EnvironmentFile=/etc/nas-os/nas-os.env
+EnvironmentFile=-/etc/nas-os/nas-os.local.env
+Environment=NAS_DB_PATH=/var/lib/nas-os/launcher.db
+Environment=TOKIO_WORKER_THREADS=1 MALLOC_ARENA_MAX=1
+# Kept while the service runs, the launcher counts the requests only then.
+RuntimeDirectory=nas-os-trace
+RuntimeDirectoryMode=0755
+UMask=0077
+Restart=on-failure
+RestartSec=10
+
+# The tracing gives way to everything else and never grows past a few tens of MB.
+Nice=10
+CPUWeight=20
+IOWeight=20
+MemoryHigh=32M
+MemoryMax=48M
+
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET
+# It only asks launcher and gateway on the loopback whether they answer.
+IPAddressAllow=localhost
+IPAddressDeny=any
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/nas-os /var/log/nas-os
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target

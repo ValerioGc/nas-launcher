@@ -606,6 +606,24 @@ the normal close path without sending a second stop request. Failures retain the
 or terminating a non-application process does not close it. `MonitorDrawer.vue` only hosts the
 widget iframe, without rendering hardware data or owning its preferences.
 
+`services/health_watch.rs` asks every running application and the engine for `/health` on its
+socket each minute and notifies a process that misses three times, at most once an hour.
+`POST /api/processes/{id}/recover` restarts it only if it still does not answer, through
+`lifecycle` for an application and `process_control` for the engine.
+
+`services/performance/` is the performance tracing. `nas-os-axum --trace` runs as
+`nas-os-trace.service` (off by default, `MemoryMax=48M`) and in `trace.rs` reads every ten seconds
+the cgroups of the units named in `cgroups.rs`, keeps them in `trace.db` through `store.rs` (its
+own migrations in `trace_migrations/`), checks the rules of `alerts.rs` against the settings of
+`settings.rs` and writes notifications into the launcher database. `requests.rs` counts in memory
+the requests the proxy forwards to each application, only while `/run/nas-os-trace` exists, and
+adds them to `trace.db` every minute. `performance.rs` answers the routes for the System Monitor
+and starts `nas-os-performance@<action>.service`, whose helper `performance-control.sh` enables the
+trace unit or writes the watchdog drop-ins of launcher and gateway (polkit rule 64).
+`services/watchdog.rs` tells systemd the launcher is alive only after its own `GET /health` is
+answered, and only when `WATCHDOG_USEC` is set. The API contract is in
+[docs/development/API.md](docs/development/API.md).
+
 ## State and requests
 
 Page-level resource failures cannot depend on the unavailable backend's notification register.

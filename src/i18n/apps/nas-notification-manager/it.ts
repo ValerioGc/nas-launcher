@@ -23,10 +23,18 @@ export default {
   noUnreadNotifications: 'Nessuna notifica da leggere',
   noUnreadNotificationsHint:
     'Le nuove notifiche vengono elencate qui, le altre restano nell’app Notifiche.',
+  noNotificationsOfLevel: 'Nessuna notifica di questo livello',
   openLog: 'Apri il log',
   openLogUnavailable: 'Apertura del log disponibile con l’applicazione Log installata',
   source_system: 'Sistema',
   source_access: 'Accesso',
+  restartProcess: 'Riavvia',
+  processRestarted: 'Processo riavviato.',
+  processAnswering: 'Il processo risponde di nuovo, riavvio non necessario.',
+  processRestartFailed: 'Riavvio non riuscito ({reason}).',
+  noticeValue_launcher: 'Launcher',
+  noticeValue_gateway: 'Gateway',
+  'noticeValue_nas-cipher': 'Motore di cifratura',
   noticeValue_restart: 'riavvio',
   noticeValue_shutdown: 'spegnimento',
   noticeValue_username: 'nome utente',
@@ -168,4 +176,35 @@ export default {
   notice_antivirusFailed_message: '{reason}',
   notice_antivirusJobSkipped_title: 'Scansione periodica non eseguita',
   notice_antivirusJobSkipped_message: 'Scansione {job} non eseguita ({reason}).',
+  notice_processNotResponding_title: 'Processo non raggiungibile',
+  notice_processNotResponding_message:
+    '{name} non risponde, anche se il suo servizio risulta ancora attivo.',
+  notice_performanceRequests_title: 'Richieste lente',
+  notice_performanceRequests_message:
+    'Risposte lente di {unit} per il {value} delle richieste, oltre la soglia del {normal}.',
+  notice_performanceMemoryGrowth_title: 'Memoria in crescita',
+  notice_performanceMemoryGrowth_message:
+    'Memoria usata da {unit} in crescita costante, da {normal} a {value}.',
+  notice_performanceOutOfMemory_title: 'Memoria esaurita',
+  notice_performanceOutOfMemory_message:
+    '{unit} ha esaurito la memoria a disposizione e il sistema ha chiuso {value} processi.',
+  notice_performanceMachineMemory_title: 'Memoria del NAS quasi esaurita',
+  notice_performanceMachineMemory_message:
+    'Memoria disponibile del NAS ferma al {value}, sotto la soglia del {normal}.',
+  notice_performanceSwap_title: 'Swap molto usato',
+  notice_performanceSwap_message: 'Area di swap in uso al {value}, oltre la soglia del {normal}.',
+  notice_performanceCpu_title: 'Processore occupato',
+  notice_performanceCpu_message:
+    'Processore occupato da {unit} al {value} senza interruzioni, oltre la soglia del {normal}.',
+  notice_performanceMachineCpu_title: 'Processore del NAS sovraccarico',
+  notice_performanceMachineCpu_message:
+    'Processore del NAS occupato al {value} senza interruzioni, oltre la soglia del {normal}.',
+  notice_performanceOperationSlow_title: 'Operazione più lenta del solito',
+  notice_performanceOperationSlow_message:
+    'Operazione di {unit} completata in {value}, di solito ne servono {normal}.',
+  notice_performanceOperationStalled_title: 'Operazione ferma',
+  notice_performanceOperationStalled_message: 'Operazione di {unit} senza avanzamenti da {value}.',
+  notice_performanceUnresponsive_title: 'Servizio non raggiungibile',
+  notice_performanceUnresponsive_message:
+    '{unit} senza risposta per {value}, ora di nuovo raggiungibile.',
 } as const;

@@ -54,6 +54,13 @@ describe('installation scripts', () => {
     }
   });
 
+  // The launcher itself, and units only a root helper turns on and off.
+  const STARTED_ELSEWHERE = [
+    'nas-os.service',
+    'nas-os-antivirus-lifecycle.service',
+    'nas-os-trace.service',
+  ];
+
   it('grants a rule for every unit the launcher has to start', () => {
     const rules = readdirSync(join(SYSTEM, 'files'))
       .filter((name) => name.endsWith('.rules'))
@@ -64,7 +71,7 @@ describe('installation scripts', () => {
     for (const unit of files.filter((name) => name.endsWith('.service'))) {
       const bySocket = files.includes(unit.replace(/@?\.service$/, '.socket'));
 
-      if (unit === 'nas-os.service' || unit === 'nas-os-antivirus-lifecycle.service' || bySocket) {
+      if (STARTED_ELSEWHERE.includes(unit) || bySocket) {
         continue;
       }
 

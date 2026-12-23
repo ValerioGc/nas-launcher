@@ -41,7 +41,49 @@ function processAction(payload: unknown): Call | null {
     });
 }
 
+const TRACED_UNIT = /^[\w@-]{1,64}$/;
+
+function performanceUnit(payload: unknown): Call | null {
+  if (
+    !record(payload) ||
+    typeof payload.unit !== 'string' ||
+    !TRACED_UNIT.test(payload.unit) ||
+    (payload.range !== 'day' && payload.range !== 'month')
+  ) {
+    return null;
+  }
+  const { unit, range } = payload;
+  return () => request(`/performance/units/${encodeURIComponent(unit)}?range=${range}`);
+}
+
+function put(path: string, body: unknown): Call {
+  return () => request(path, { method: 'PUT', body: JSON.stringify(body) });
+}
+
+function performanceSwitch(path: string, payload: unknown): Call | null {
+  return record(payload) && typeof payload.enabled === 'boolean'
+    ? put(path, { enabled: payload.enabled })
+    : null;
+}
+
 /** The call a request of the monitor becomes, or none when what it sent is not valid. */
 export function monitorCall(type: SystemMonitorRequest, payload: unknown): Call | null {
-  return type === 'system-telemetry' ? () => request('/system/telemetry') : processAction(payload);
+  switch (type) {
+    case 'system-telemetry':
+      return () => request('/system/telemetry');
+    case 'process-action':
+      return processAction(payload);
+    case 'performance':
+      return () => request('/performance');
+    case 'performance-unit':
+      return performanceUnit(payload);
+    case 'performance-settings':
+      return record(payload) ? put('/performance/settings', payload) : null;
+    case 'performance-service':
+      return performanceSwitch('/performance/service', payload);
+    case 'performance-watchdog':
+      return performanceSwitch('/performance/watchdog', payload);
+    case 'performance-clear':
+      return () => request('/performance/history', { method: 'DELETE' });
+  }
 }

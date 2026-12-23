@@ -6,6 +6,7 @@ import type { Toast } from '../types';
 
 import AlertBanner from '@/components/alerts/AlertBanner.vue';
 import NoticeMessage from './NoticeMessage.vue';
+import NoticeRecover from './NoticeRecover.vue';
 
 const notifications = useNotificationsStore();
 
@@ -42,6 +43,7 @@ function act(toast: Toast) {
           @open="notifications.dismiss(toast.id)"
         />
         <p v-else-if="toast.message">{{ toast.message }}</p>
+        <NoticeRecover v-if="toast.notification" :item="toast.notification" />
         <button v-if="toast.action" type="button" @click="act(toast)">
           {{ toast.action.label }}
         </button>

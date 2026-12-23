@@ -4,12 +4,17 @@ import { useAppsStore } from '@/stores/appsStore';
 import type { AppNotification } from './types';
 
 /**
- * A value to fill in, a time when its name ends in `At`, a word the catalogue translates, such as
- * an action or a step, or else the value as it came.
+ * A value to fill in, a time when its name ends in `At`, the name of an installed application for
+ * a traced unit, a word the catalogue translates, such as an action or a step, or else the value
+ * as it came.
  */
 function localized(name: string, value: string) {
   if (name.endsWith('At') && Number.isFinite(Number(value))) {
     return formatDate(Number(value));
+  }
+  const app = name === 'unit' ? useAppsStore().installed.find((item) => item.id === value) : null;
+  if (app) {
+    return appLabel(app.id, app.name);
   }
   const key = `noticeValue_${value}`;
   const translated = t(key);
@@ -82,6 +87,14 @@ export function noticeParts(item: AppNotification): NoticeParts | null {
   }
   const [before = '', after] = translated(item, 'message', '\u0000').split('\u0000');
   return after === undefined ? null : { before, link, after, target };
+}
+
+const PROCESS = /^[\w-]{1,64}$/;
+
+/** The process a notification offers to restart, only for one that stopped answering. */
+export function recoverableProcess(item: AppNotification) {
+  const process = item.key === 'processNotResponding' ? item.params?.process : undefined;
+  return process && PROCESS.test(process) ? process : undefined;
 }
 
 /** Whether nas-log-manager has something to show for a notification: a warning or an error with a log file. */

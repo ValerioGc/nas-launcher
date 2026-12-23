@@ -304,6 +304,9 @@ impl Machine {
                 std::env::set_var("NAS_CIPHER_BINARY", root.join("versions/nas-cipher"));
                 std::env::set_var("NAS_CIPHER_STATUS", root.join("cipher-status"));
                 std::env::set_var("NAS_CIPHER_SOCKET", root.join("sockets/cipher.sock"));
+                std::env::set_var("NAS_PERFORMANCE_MODE", "real");
+                std::env::set_var("NAS_SYSTEMD_DIR", root.join("systemd"));
+                std::env::set_var("NAS_TRACE_RUNTIME", root.join("trace"));
             }
 
             std::fs::create_dir_all(root.join("versions")).expect("versions folder");

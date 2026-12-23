@@ -98,6 +98,18 @@ pub fn journal() -> Result<impl Stream<Item = String>, ApiFailure> {
     lines(program, &args)
 }
 
+/// The journal of the performance tracing alone, the events it writes and never its readings.
+pub fn performance_journal() -> Result<impl Stream<Item = String>, ApiFailure> {
+    if !utils::is_real(Mode::Terminal) {
+        return Err(disabled());
+    }
+
+    let (program, args) = JOURNAL;
+    let mut args = args.to_vec();
+    args.extend(["--unit", crate::services::performance::TRACE_UNIT]);
+    lines(program, &args)
+}
+
 pub fn lines(program: &str, args: &[&str]) -> Result<impl Stream<Item = String>, ApiFailure> {
     let mut child = Command::new(program)
         .args(args)

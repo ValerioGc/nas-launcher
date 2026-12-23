@@ -758,7 +758,9 @@ export function useAppBridge() {
           }
           return data;
         },
-        'Processes unavailable',
+        message.type.startsWith('performance')
+          ? 'Performance tracing unavailable'
+          : 'Processes unavailable',
       );
     }
   }
@@ -830,6 +832,12 @@ export function useAppBridge() {
         break;
       case 'system-telemetry':
       case 'process-action':
+      case 'performance':
+      case 'performance-unit':
+      case 'performance-settings':
+      case 'performance-service':
+      case 'performance-watchdog':
+      case 'performance-clear':
         await monitor(id, message);
         break;
       default:
