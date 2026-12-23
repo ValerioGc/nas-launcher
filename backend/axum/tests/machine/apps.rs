@@ -124,6 +124,24 @@ async fn stores_the_token_and_has_the_firewall_follow_the_allowed_addresses() {
         .calls("systemctl start --no-block nas-os-token.service")
         .is_empty());
 
+    credentials::store_apps(&credentials::TokenChanges {
+        apps: std::collections::BTreeMap::from([(
+            "mailer".to_owned(),
+            Some("ghp_mailer".to_owned()),
+        )]),
+        ..credentials::TokenChanges::default()
+    })
+    .await
+    .expect("stored");
+    assert!(!machine
+        .calls("systemctl start --no-block nas-os-app-tokens.service")
+        .is_empty());
+    let request = database::beside("app-tokens.new").expect("request");
+    assert_eq!(
+        std::fs::read_to_string(request).expect("request"),
+        "mailer ghp_mailer\n"
+    );
+
     let rules = access::add(
         &db,
         NewRule {

@@ -39,6 +39,7 @@ readonly FIREWALL_SCRIPT_TARGET=/usr/local/lib/nas-os/apply-access-rules.sh
 readonly UPDATE_UNIT_TARGET=/etc/systemd/system/nas-os-update.service
 readonly UPDATE_SCRIPT_TARGET=/usr/local/lib/nas-os/install-launcher-update.sh
 readonly TOKEN_UNIT_TARGET=/etc/systemd/system/nas-os-token.service
+readonly APP_TOKENS_UNIT_TARGET=/etc/systemd/system/nas-os-app-tokens.service
 readonly TOKEN_SCRIPT_TARGET=/usr/local/lib/nas-os/launcher-token.sh
 readonly APP_UNIT_TARGET='/etc/systemd/system/nas-app@.service'
 readonly GRANTS_UNIT_TARGET='/etc/systemd/system/nas-os-app-grants@.service'
@@ -288,6 +289,7 @@ run install -m 0755 -o root -g root "$here/helpers/install-launcher-update.sh" "
 run install -m 0644 -o root -g root "$here/files/nas-os-update.service" "$UPDATE_UNIT_TARGET"
 run install -m 0755 -o root -g root "$here/helpers/launcher-token.sh" "$TOKEN_SCRIPT_TARGET"
 run install -m 0644 -o root -g root "$here/files/nas-os-token.service" "$TOKEN_UNIT_TARGET"
+run install -m 0644 -o root -g root "$here/files/nas-os-app-tokens.service" "$APP_TOKENS_UNIT_TARGET"
 if command -v tar >/dev/null; then
   echo "   packages will be unpacked into $APPS_DIR"
 else

@@ -360,6 +360,16 @@ presence and whether package operations are enabled. The wizard stores it, as ro
 `launcher-token.sh`, removes the file and restarts the launcher. A development copy writes it to
 `NAS_LAUNCHER_TOKEN_PATH` instead.
 
+An application can have a token of its own, the encrypted credential `nas-os.app-token.<id>`, used
+for its repository in place of the shared one. `GET /apps/credentials` lists in `customTokens` the
+applications that have one. `PUT /apps/credentials/apps` takes `{ shared?, apps }`, where `apps`
+maps an application to a new token or to `null` to remove it, at most 64 at once. The launcher
+writes one line for each change to `/var/lib/nas-os/app-tokens.new` and starts
+`nas-os-app-tokens.service`, which checks every line before running `launcher-token.sh --apps`, and
+restarts the launcher once. From a console or over SSH
+`sudo /usr/local/lib/nas-os/launcher-token.sh --clear-apps` removes them all. A development copy
+keeps them in the folder `app-tokens` beside its database.
+
 ### What counts as installed
 
 `/apps` and `/apps/installed` answer with the built-in applications followed by everything

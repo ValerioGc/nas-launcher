@@ -1,0 +1,27 @@
+# Encrypts the tokens of single applications, and the shared one when it changes with them, in the
+# root-owned credential store. The launcher writes a private request file and starts this unit
+# through polkit. The request file is removed after execution. The helper restarts the launcher to
+# load the updated credentials. The unit is not enabled at boot. From a console or over SSH every
+# token of an application goes with
+#   sudo /usr/local/lib/nas-os/launcher-token.sh --clear-apps
+
+[Unit]
+Description=nas-os: store the release tokens of the applications
+Documentation=https://github.com/ValerioGc/nas-launcher
+
+[Service]
+Type=oneshot
+StandardInput=file:/var/lib/nas-os/app-tokens.new
+ExecStart=/usr/local/lib/nas-os/launcher-token.sh --apps
+ExecStopPost=/bin/rm -f /var/lib/nas-os/app-tokens.new
+TimeoutStartSec=2min
+
+NoNewPrivileges=yes
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service

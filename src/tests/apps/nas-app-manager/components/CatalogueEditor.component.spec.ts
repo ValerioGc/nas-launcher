@@ -27,6 +27,17 @@ it('lists the catalogue with the logo of each entry', () => {
   expect(row.get('img').attributes('src')).toBe('/api/apps/photos/logo?v=1');
 });
 
+it('marks the entries with a token of their own', () => {
+  const wrapper = mount(CatalogueEditor, {
+    props: { apps: [photos, { ...photos, id: 'disks', name: 'Disks' }], tokens: ['photos'] },
+  });
+
+  expect(wrapper.get('[data-testid="catalogue_token_photos"]').attributes('aria-label')).toBe(
+    'Token personalizzato impostato',
+  );
+  expect(wrapper.find('[data-testid="catalogue_token_disks"]').exists()).toBe(false);
+});
+
 it('says when the catalogue is empty', () => {
   const wrapper = mount(CatalogueEditor, { props: { apps: [] } });
 

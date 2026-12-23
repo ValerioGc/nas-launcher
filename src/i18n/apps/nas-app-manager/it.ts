@@ -48,6 +48,12 @@ export default {
   updateOnOpen: 'Installa subito gli aggiornamenti trovati',
   onManagerOpenNote:
     'Le applicazioni vengono aggiornate una alla volta. Il token serve solo per le release dei repository privati.',
+  customToken: 'Token personalizzato',
+  customTokenNote:
+    'Token usato solo per questa applicazione. Se non è impostato vale quello di sistema, se presente.',
+  customTokenSet: 'Token personalizzato impostato',
+  customTokenRemove: 'Rimuovi il token personalizzato',
+  customTokenRemoved: 'Il token personalizzato viene rimosso al salvataggio.',
   tokenUse: 'Necessario per scaricare le release dei repository privati.',
   catalogue: 'Catalogo delle applicazioni',
   catalogueNote:

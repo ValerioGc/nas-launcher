@@ -285,7 +285,7 @@ async fn check_system(db: &SqlitePool, announced: BTreeSet<String>) -> BTreeSet<
     if !found.is_subset(&announced) {
         let notice = upgrades_notice(&packages);
         forward(&notice.clone().with("packages", upgrades_list(&packages)));
-        notifications::record(db, "nas-system-settings", Tone::Info, notice).await;
+        notifications::announce(db, "nas-system-settings", Tone::Info, notice).await;
     }
     found
 }

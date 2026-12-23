@@ -102,12 +102,12 @@ pub async fn check(db: &SqlitePool) -> Result<Vec<Offer>, ApiFailure> {
     }
 
     let catalogue = catalogue::read_config(db).await;
-    let token = credentials::launcher().await;
     let versions = installed_versions(db).await?;
     let logos = logos::addresses(db).await;
     let mut found = Vec::new();
     for app in catalogue.apps {
         let installed = versions.get(&app.id).cloned();
+        let token = credentials::for_app(&app.id).await;
         let latest = forge::latest(app.provider, &app.repository, token.as_deref())
             .await
             .map_err(|reason| {
@@ -162,7 +162,7 @@ pub fn updates_notice(found: &[Offer]) -> Option<Notice> {
 /// Creates a notification when some of the offers have a newer release.
 pub async fn announce(db: &SqlitePool, found: &[Offer]) {
     if let Some(notice) = updates_notice(found) {
-        notifications::record(db, "nas-app-manager", Tone::Info, notice).await;
+        notifications::announce(db, "nas-app-manager", Tone::Info, notice).await;
     }
 }
 
@@ -301,7 +301,7 @@ async fn verify_published(
     log: &std::path::Path,
     context: InstallContext,
 ) -> Result<(), String> {
-    let token = credentials::launcher().await;
+    let token = credentials::for_app(&app.id).await;
     // The checksum is named after the file the release really published.
     let wanted = &asset.name;
     if let Some(published) = release.asset(&format!("{wanted}.sha256")) {
@@ -405,7 +405,7 @@ async fn run_install(
     let new_install = !crate::apps::services::nas_app_manager::is_installed(db, &app.id)
         .await
         .map_err(|failure| failure.1)?;
-    let token = credentials::launcher().await;
+    let token = credentials::for_app(&app.id).await;
     let release =
         forge::latest_logged(app.provider, &app.repository, token.as_deref(), Some(log)).await?;
     let asset = select_asset(app, &release, log).await?;

@@ -166,3 +166,55 @@ async fn writes_the_detail_of_a_failure_beside_the_logs_and_links_it() {
     assert_eq!(kept.log, None);
     std::fs::remove_dir_all(dir).expect("clean up");
 }
+
+#[tokio::test]
+async fn a_state_notice_takes_the_place_of_the_earlier_ones_and_is_not_repeated() {
+    let db = open_in_memory().await.expect("database");
+    let notice = |count: &str| {
+        Notice::new(
+            "nasUpdatesAvailable",
+            "NAS updates available",
+            "New versions.",
+        )
+        .with("count", count)
+    };
+    let keyed = |db: SqlitePool| async move {
+        sqlx::query_as::<_, (i64, String)>(
+            "SELECT read, params FROM notifications WHERE key = 'nasUpdatesAvailable'",
+        )
+        .fetch_all(&db)
+        .await
+        .expect("notifications")
+    };
+
+    assert!(announce(&db, "nas-system-settings", Tone::Info, notice("2")).await);
+    assert!(!announce(&db, "nas-system-settings", Tone::Info, notice("2")).await);
+    assert_eq!(
+        keyed(db.clone()).await,
+        [(0, r#"{"count":"2"}"#.to_owned())]
+    );
+
+    assert!(announce(&db, "nas-system-settings", Tone::Info, notice("3")).await);
+    assert_eq!(
+        keyed(db.clone()).await,
+        [(0, r#"{"count":"3"}"#.to_owned())]
+    );
+
+    sqlx::query("UPDATE notifications SET read = 1")
+        .execute(&db)
+        .await
+        .expect("read");
+    assert!(announce(&db, "nas-system-settings", Tone::Info, notice("3")).await);
+    assert_eq!(
+        keyed(db.clone()).await,
+        [(0, r#"{"count":"3"}"#.to_owned())]
+    );
+    create(&db, from_an_app()).await.expect("created");
+    assert_eq!(
+        list(&db, &NotificationFilter::default())
+            .await
+            .expect("list")
+            .len(),
+        2
+    );
+}

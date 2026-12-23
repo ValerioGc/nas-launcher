@@ -203,8 +203,7 @@ export default {
   wifiWhileWired: 'Con il cavo di rete collegato non è possibile collegarsi anche al Wi-Fi.',
   launcherUpdateTitle: 'Aggiornamento del NAS',
   launcherUpdateConfirm:
-    'Le nuove versioni vengono scaricate e installate insieme dopo una copia di sicurezza di database e configurazione. In caso di errore viene ripristinata la versione precedente. Durante l’aggiornamento il NAS non è raggiungibile per alcuni minuti e può riavviarsi. Al termine le applicazioni e la sessione vengono chiuse ed è necessario un nuovo accesso.',
-  updatePlanItem: '{component} da {from} a {to}',
+    'Durante l’aggiornamento il NAS non è raggiungibile per qualche minuto. Al termine è richiesto un nuovo accesso.',
   startUpdate: 'Avvia aggiornamento',
   updateStep_downloading: 'Scaricamento in corso',
   updateStep_downloadingComponent: 'Scaricamento e verifica di {component} in corso',
@@ -214,7 +213,7 @@ export default {
   updateStep_restarting:
     'Installazione e riavvio del NAS in corso. Al termine si apre la pagina di accesso.',
   cipherUpdateConfirm:
-    'La nuova versione del motore di cifratura viene scaricata, verificata e installata. Se non si avvia torna attiva la versione precedente. Il NAS resta raggiungibile e la sessione non viene chiusa.',
+    'Il NAS resta raggiungibile durante l’aggiornamento e la sessione non viene chiusa.',
   cipherUpdated: 'Motore di cifratura aggiornato.',
   launcherRolledBack:
     'Aggiornamento non riuscito e annullato. È attiva la versione precedente, il motivo è indicato nelle notifiche.',

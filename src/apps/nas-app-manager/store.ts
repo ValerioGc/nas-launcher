@@ -16,6 +16,7 @@ import type {
   ManagerRow,
   ManagerSettings,
   ManagerView,
+  TokenChanges,
 } from './types';
 import { failureMessage } from '@/utils/failureMessage';
 
@@ -148,6 +149,38 @@ export const useAppManagerStore = defineStore('nas-app-manager', () => {
     selectedId.value = null;
     data.value = [];
     await load();
+  }
+
+  /**
+   * Hands the tokens of single applications to the launcher, with the shared one when it changes
+   * too, so that the launcher restarts once to load them.
+   * @returns what went wrong, or nothing when the tokens were accepted.
+   */
+  async function saveAppTokens(apps: TokenChanges, shared = '') {
+    try {
+      await request('/apps/credentials/apps', {
+        method: 'PUT',
+        body: JSON.stringify(shared ? { shared, apps } : { apps }),
+      });
+    } catch (reason) {
+      return failureMessage(reason);
+    }
+    if (forge.value) {
+      const kept = new Set(forge.value.customTokens ?? []);
+      for (const [id, token] of Object.entries(apps)) {
+        if (token) {
+          kept.add(id);
+        } else {
+          kept.delete(id);
+        }
+      }
+      forge.value = {
+        ...forge.value,
+        configured: forge.value.configured || Boolean(shared),
+        customTokens: [...kept].sort((first, second) => first.localeCompare(second)),
+      };
+    }
+    return '';
   }
 
   async function loadCredentials() {
@@ -353,6 +386,7 @@ export const useAppManagerStore = defineStore('nas-app-manager', () => {
     setShowSystem,
     loadCredentials,
     saveToken,
+    saveAppTokens,
     check,
     change,
     updateApps,

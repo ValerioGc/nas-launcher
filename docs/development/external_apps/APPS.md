@@ -148,7 +148,8 @@ event is a `POST` of `{ key, title, message, params, at }`, the same notice the 
 `at` in Unix milliseconds: `signInRefused` (`from`, `field`), sent even when the notifications of
 refused sign-ins are off; `launcherUpdateAvailable` (`version`, `current`), once per version;
 `componentUpdateAvailable` (`component` `gateway` or `wizard`, `version`, `current`), once per
-version; `launcherUpdated`, `nasUpdated` (`components` updated together, `version`),
+version, while the notification log keeps a single `nasUpdatesAvailable` for all the components;
+`launcherUpdated`, `nasUpdated` (`components` updated together, `version`),
 `launcherRolledBack`, `launcherUpdateFailed` and `launcherUpdateInterrupted`
 (`version`, `reason`); `appUpdatesAvailable` (`count`, `apps` the names), only from the automatic
 check of the Application manager, once per set of new releases; `systemUpdatesAvailable` (`count`, `security`, `stable`, `other`, and

@@ -143,6 +143,7 @@ fi
 [[ -d $APPS_DIR ]] && ok "package directory $APPS_DIR" || no "package directory $APPS_DIR missing"
 command -v tar >/dev/null && ok "tar available" || no "tar missing, a package cannot be unpacked"
 [[ -f /etc/systemd/system/nas-os-token.service ]] && ok "token unit installed" || no "token unit missing, the wizard and the App Manager cannot store a token"
+[[ -f /etc/systemd/system/nas-os-app-tokens.service ]] && ok "application token unit installed" || no "application token unit missing, the App Manager cannot store the token of an application"
 [[ -x /usr/local/lib/nas-os/launcher-token.sh ]] && ok "token helper installed" || no "token helper missing"
 launcher_repository=$(setting NAS_LAUNCHER_REPOSITORY)
 if [[ -n ${launcher_repository:-} ]]; then

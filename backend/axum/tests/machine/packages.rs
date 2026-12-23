@@ -202,6 +202,7 @@ async fn checks_the_catalogue_against_the_forges_and_announces_what_is_newer() {
     assert_eq!(norelease.latest_version, None);
 
     packages::announce(&db, &offers).await;
+    packages::announce(&db, &offers).await;
     let announced: i64 =
         sqlx::query_scalar("SELECT COUNT(*) FROM notifications WHERE key = 'appUpdatesAvailable'")
             .fetch_one(&db)

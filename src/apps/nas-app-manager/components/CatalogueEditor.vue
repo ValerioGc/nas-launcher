@@ -5,15 +5,18 @@ import { appIcon } from '@/apps/registry';
 import type { CatalogueEntry } from '@/apps/nas-app-manager/types';
 
 import CommonIcon from '@/components/commons/CommonIcon.vue';
+import successIcon from '@/assets/icons/status/success.svg';
 import addIcon from '@/assets/icons/navigation/add.svg';
 import deleteIcon from '@/assets/icons/navigation/delete.svg';
 import downloadIcon from '@/assets/icons/navigation/download.svg';
 
 interface Props {
   apps: CatalogueEntry[];
+  /** The applications with a token of their own. */
+  tokens?: string[];
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), { tokens: () => [] });
 const emit = defineEmits<{ add: []; edit: [index: number]; remove: [index: number] }>();
 
 </script>
@@ -42,7 +45,16 @@ const emit = defineEmits<{ add: []; edit: [index: number]; remove: [index: numbe
       >
         <img :src="appIcon(entry.id, entry.logo)" alt="" />
         <span class="catalogue_name">
-          <strong>{{ entry.name }}</strong>
+          <strong class="catalogue_title">
+            {{ entry.name }}
+            <CommonIcon
+              v-if="props.tokens.includes(entry.id)"
+              :src="successIcon"
+              :label="t('customTokenSet')"
+              size="small"
+              :data-testid="`catalogue_token_${entry.id}`"
+            />
+          </strong>
           <span class="muted nas_selectable">{{ entry.repository }}</span>
         </span>
         <button
@@ -91,6 +103,11 @@ const emit = defineEmits<{ add: []; edit: [index: number]; remove: [index: numbe
     @extend %truncated_text;
     font-size: $text_label;
   }
+}
+
+.catalogue_title {
+  @extend %fx_base;
+  gap: $space_2;
 }
 
 .catalogue_empty {

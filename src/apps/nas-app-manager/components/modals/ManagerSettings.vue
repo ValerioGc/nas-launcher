@@ -6,7 +6,7 @@ import { request } from '@/api/client';
 import { failureMessage } from '@/utils/failureMessage';
 import { useAppManagerStore } from '@/apps/nas-app-manager/store';
 import { useSettingsStore } from '@/apps/nas-system-settings/store';
-import type { CatalogueEntry, ManagerSettings } from '@/apps/nas-app-manager/types';
+import type { CatalogueEntry, ManagerSettings, TokenChanges } from '@/apps/nas-app-manager/types';
 
 import AlertBanner from '@/components/alerts/AlertBanner.vue';
 import AppToken from '@/apps/nas-app-manager/components/AppToken.vue';
@@ -36,6 +36,16 @@ const entry = ref<CatalogueEntry | null>(null);
 const position = ref<number | null>(null);
 const logos = reactive(new Map<string, File | null>());
 const logo = ref<File | null | undefined>();
+/** The tokens of single applications to set or remove at the save. */
+const tokens = reactive(new Map<string, string | null>());
+const appToken = ref<string | null | undefined>();
+
+const storedTokens = computed(() => manager.forge?.customTokens ?? []);
+/** The saved tokens, without those the save is going to remove. */
+const shownTokens = computed(() => storedTokens.value.filter((id) => tokens.get(id) !== null));
+const entryTokenStored = computed(
+  () => position.value !== null && storedTokens.value.includes(entry.value?.id ?? ''),
+);
 
 const loading = ref(true);
 const busy = ref(false);
@@ -78,6 +88,7 @@ async function load() {
 function add() {
   position.value = null;
   logo.value = undefined;
+  appToken.value = undefined;
   entry.value = {
     id: '',
     name: '',
@@ -96,6 +107,7 @@ function edit(index: number) {
   if (chosen) {
     position.value = index;
     logo.value = logos.has(chosen.id) ? logos.get(chosen.id) : undefined;
+    appToken.value = tokens.has(chosen.id) ? tokens.get(chosen.id) : undefined;
     entry.value = { ...chosen };
   }
 }
@@ -111,6 +123,11 @@ function apply() {
   }
   if (logo.value !== undefined) {
     logos.set(entry.value.id, logo.value);
+  }
+  if (appToken.value !== undefined) {
+    tokens.set(entry.value.id, appToken.value);
+  } else if (position.value !== null) {
+    tokens.delete(entry.value.id);
   }
   entry.value = null;
 }
@@ -131,6 +148,11 @@ function remove(index: number) {
   const [removed] = apps.value.splice(index, 1);
   if (removed) {
     logos.delete(removed.id);
+    if (storedTokens.value.includes(removed.id)) {
+      tokens.set(removed.id, null);
+    } else {
+      tokens.delete(removed.id);
+    }
   }
 }
 
@@ -189,7 +211,16 @@ async function save() {
     }
 
     const written = token.value.trim();
-    if (written) {
+    if (tokens.size > 0) {
+      const changes: TokenChanges = Object.fromEntries(tokens);
+      const refused = await manager.saveAppTokens(changes, written);
+      if (refused) {
+        throw new Error(refused);
+      }
+
+      tokens.clear();
+      token.value = '';
+    } else if (written) {
       const refused = await manager.saveToken(written);
       if (refused) {
         throw new Error(refused);
@@ -223,7 +254,9 @@ onMounted(load);
       v-else-if="entry"
       v-model="entry"
       v-model:logo="logo"
+      v-model:token="appToken"
       :existing="position !== null"
+      :token-stored="entryTokenStored"
       @apply="apply"
     />
 
@@ -256,7 +289,13 @@ onMounted(load);
 
       <UpdateSchedule v-if="settings" v-model="settings" />
       <AppToken v-model="token" :configured="!!manager.forge?.configured" />
-      <CatalogueEditor :apps="apps" @add="add" @edit="edit" @remove="requestRemoval" />
+      <CatalogueEditor
+        :apps="apps"
+        :tokens="shownTokens"
+        @add="add"
+        @edit="edit"
+        @remove="requestRemoval"
+      />
     </form>
 
     <template v-if="entry" #footer>

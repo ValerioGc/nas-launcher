@@ -12,6 +12,7 @@ import type { UserTask } from '@/types/widgets/tasks';
 import AlertBanner from '@/components/alerts/AlertBanner.vue';
 import CommonModal from '@/components/commons/CommonModal.vue';
 import ProgressBar from '@/components/alerts/ProgressBar.vue';
+import NasComponentVersions from './NasComponentVersions.vue';
 import { failureMessage } from '@/utils/failureMessage';
 
 interface Props {
@@ -164,24 +165,23 @@ usePolling(
     :hide-close-button="working"
     data-testid="launcher_update_modal"
   >
-    <template v-if="phase === 'confirm'">
-      <ul class="update_plan" data-testid="launcher_update_plan">
-        <li v-for="item in components" :key="item.component">
-          {{
-            t('updatePlanItem', {
-              component: t(`nasComponent_${item.component}`),
-              from: item.currentVersion ?? '-',
-              to: item.availableVersion ?? '-',
-            })
-          }}
-        </li>
-      </ul>
-      <p>{{ engineOnly ? t('cipherUpdateConfirm') : t('launcherUpdateConfirm') }}</p>
-    </template>
+    <div v-if="phase === 'confirm'" class="app_stack">
+      <NasComponentVersions
+        :components="components"
+        testid="launcher_update_plan"
+        row-testid="launcher_update_component"
+      />
+      <p class="muted">{{ engineOnly ? t('cipherUpdateConfirm') : t('launcherUpdateConfirm') }}</p>
+    </div>
 
     <div v-else-if="working" class="app_stack" aria-live="polite">
+      <NasComponentVersions
+        :components="components"
+        testid="launcher_update_working"
+        row-testid="launcher_update_working"
+      />
       <ProgressBar :value="progress" :label="t('launcherUpdateTitle')" />
-      <p data-testid="launcher_update_step">{{ step }}</p>
+      <p class="muted" data-testid="launcher_update_step">{{ step }}</p>
     </div>
 
     <AlertBanner v-else-if="phase === 'done'" tone="success" data-testid="launcher_update_done">

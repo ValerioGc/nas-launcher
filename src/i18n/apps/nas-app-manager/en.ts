@@ -48,6 +48,12 @@ export default {
   updateOnOpen: 'Install the updates found right away',
   onManagerOpenNote:
     'Applications are updated one at a time. The token is needed only for the releases of private repositories.',
+  customToken: 'Custom token',
+  customTokenNote:
+    'Token used for this application only. When it is not set, the system token applies, if any.',
+  customTokenSet: 'Custom token set',
+  customTokenRemove: 'Remove the custom token',
+  customTokenRemoved: 'The custom token is removed at the save.',
   tokenUse: 'Required to download the releases of private repositories.',
   catalogue: 'Application catalogue',
   catalogueNote:

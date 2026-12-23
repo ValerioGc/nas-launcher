@@ -27,7 +27,12 @@ export interface ForgeCredentials {
   configured: boolean;
   packagesEnabled: boolean;
   appsManaged: boolean;
+  /** The applications with a token of their own. */
+  customTokens?: string[];
 }
+
+/** The changes of the tokens of single applications, a new token or null to remove it. */
+export type TokenChanges = Record<string, string | null>;
 
 // Actions available in the app manager.
 export type AppAction = 'install' | 'uninstall' | 'details';

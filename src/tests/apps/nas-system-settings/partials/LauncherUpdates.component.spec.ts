@@ -38,7 +38,7 @@ const versions = (wrapper: { findAll: (selector: string) => { element: Element }
   wrapper
     .findAll('[data-testid^="nas_component_"]')
     .map(({ element }) =>
-      [...element.querySelectorAll('.component_name, .component_versions > span:not(.update_dot)')]
+      [...element.querySelectorAll('.component_name, .installed_version, .update_version')]
         .map((part) => part.textContent?.trim())
         .join(' '),
     );
@@ -62,7 +62,7 @@ describe('launcher updates', () => {
     expect(tokenLabel(wrapper)).toBe('Token configurato');
     expect(wrapper.find('input[type="password"]').exists()).toBe(false);
     expect(versions(wrapper)).toEqual(['Launcher e interfaccia 1.0.0', 'Gateway -']);
-    expect(wrapper.find('.update_dot').exists()).toBe(false);
+    expect(wrapper.find('.update_version').exists()).toBe(false);
     expect(vi.mocked(request).mock.calls).toEqual([['/launcher/updates']]);
     wrapper.unmount();
   });
@@ -116,7 +116,7 @@ describe('launcher updates', () => {
     });
 
     expect(versions(wrapper)).toEqual(['Launcher e interfaccia 1.0.0 1.2.0', 'Gateway - 0.1.15']);
-    expect(wrapper.findAll('.update_dot')).toHaveLength(2);
+    expect(wrapper.findAll('.update_version')).toHaveLength(2);
     expect(wrapper.get('[data-testid="launcher_update"]').text()).toBe('Aggiorna tutti');
     expect(wrapper.find('[data-testid="launcher_check"]').exists()).toBe(false);
     wrapper.unmount();
@@ -130,8 +130,10 @@ describe('launcher updates', () => {
     await wrapper.get('[data-testid="launcher_update"]').trigger('click');
     await flushPromises();
 
-    expect(document.body.textContent).toContain('Launcher e interfaccia da 1.0.0 a 1.2.0');
-    expect(document.body.textContent).toContain('Gateway da - a 0.1.15');
+    const plan = document.querySelector('[data-testid="launcher_update_plan"]');
+    expect(
+      [...(plan?.querySelectorAll('.update_version') ?? [])].map((part) => part.textContent),
+    ).toEqual(['1.2.0', '0.1.15']);
     expect(request).toHaveBeenCalledTimes(1);
     wrapper.unmount();
   });

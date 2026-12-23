@@ -269,6 +269,34 @@ pub async fn record(db: &SqlitePool, source: &str, tone: Tone, notice: Notice) {
     }
 }
 
+/// Records a notice that describes a state, such as the updates available. It takes the place of
+/// the earlier notices of its key, and nothing is recorded while an unread one says the same, so
+/// a repeated check neither stacks notifications nor shows a toast again. Says whether it recorded.
+pub async fn announce(db: &SqlitePool, source: &str, tone: Tone, notice: Notice) -> bool {
+    let params = serde_json::to_string(&notice.params).unwrap_or_default();
+    let same: Option<(i64,)> = sqlx::query_as(
+        "SELECT id FROM notifications WHERE key = ? AND read = 0 AND params = ? LIMIT 1",
+    )
+    .bind(notice.key)
+    .bind(&params)
+    .fetch_optional(db)
+    .await
+    .ok()
+    .flatten();
+    if same.is_some() {
+        return false;
+    }
+    if let Err(error) = sqlx::query("DELETE FROM notifications WHERE key = ?")
+        .bind(notice.key)
+        .execute(db)
+        .await
+    {
+        eprintln!("earlier {} notifications not replaced: {error}", notice.key);
+    }
+    record(db, source, tone, notice).await;
+    true
+}
+
 /// Keeps the table at `LIMIT` rows.
 pub async fn prune(db: &SqlitePool) {
     let deleted = sqlx::query(

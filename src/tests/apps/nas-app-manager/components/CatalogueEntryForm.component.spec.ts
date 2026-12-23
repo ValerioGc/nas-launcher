@@ -93,3 +93,72 @@ it('takes an image for the logo, refuses what is not one, and goes back to the d
   expect(preview()).not.toContain('/api/apps/photos/logo');
   expect(wrapper.find('[data-testid="catalogue_logo_remove"]').exists()).toBe(false);
 });
+
+function withToken(tokenStored: boolean, token?: string | null) {
+  return mount(CatalogueEntryForm, {
+    props: { modelValue: { ...entry }, existing: true, tokenStored, token },
+  });
+}
+
+const changes = (wrapper: ReturnType<typeof withToken>) =>
+  wrapper.emitted('update:token')?.map(([value]) => value);
+
+it('asks for a token of its own behind a checkbox, with a short note on the system one', async () => {
+  const wrapper = withToken(false);
+
+  const checkbox = wrapper.get<HTMLInputElement>('[data-testid="catalogue_token_custom"]');
+  expect(checkbox.attributes('type')).toBe('checkbox');
+  expect(checkbox.element.checked).toBe(false);
+  expect(wrapper.get('[data-testid="catalogue_token"]').text()).toContain(
+    'Se non è impostato vale quello di sistema',
+  );
+  expect(wrapper.find('[data-testid="catalogue_token_input"]').exists()).toBe(false);
+
+  await checkbox.setValue(true);
+  await wrapper.get('[data-testid="catalogue_token_input"]').setValue('  ghp_photos ');
+  await wrapper.get('[data-testid="catalogue_token_input"]').setValue('');
+  await checkbox.setValue(false);
+  expect(changes(wrapper)).toEqual(['ghp_photos', undefined]);
+  expect(wrapper.find('[data-testid="catalogue_token_removed"]').exists()).toBe(false);
+});
+
+it('shows a saved token as set, and removes it only as a change for the save', async () => {
+  const wrapper = withToken(true);
+  const checkbox = wrapper.get<HTMLInputElement>('[data-testid="catalogue_token_custom"]');
+
+  expect(checkbox.element.checked).toBe(true);
+  expect(wrapper.get('[data-testid="catalogue_token_set"]').text()).toContain(
+    'Token personalizzato impostato',
+  );
+  expect(wrapper.get('[data-testid="catalogue_token_remove"]').attributes('title')).toBe(
+    'Rimuovi il token personalizzato',
+  );
+  await wrapper.get('[data-testid="catalogue_token_remove"]').trigger('click');
+  await wrapper.setProps({ token: null });
+  expect(wrapper.find('[data-testid="catalogue_token_set"]').exists()).toBe(false);
+  expect(wrapper.get('[data-testid="catalogue_token_removed"]').text()).toContain(
+    'rimosso al salvataggio',
+  );
+
+  await wrapper.get('[data-testid="catalogue_token_input"]').setValue('ghp_other');
+  await wrapper.setProps({ token: 'ghp_other' });
+  expect(wrapper.find('[data-testid="catalogue_token_removed"]').exists()).toBe(false);
+  await wrapper.get('[data-testid="catalogue_token_input"]').setValue('');
+  await checkbox.setValue(false);
+  await checkbox.setValue(true);
+  expect(changes(wrapper)).toEqual([null, 'ghp_other', null, undefined]);
+});
+
+it('opens again with the change that waits for the save', () => {
+  const removed = withToken(true, null);
+  expect(removed.find('[data-testid="catalogue_token_removed"]').exists()).toBe(true);
+  expect(removed.find('[data-testid="catalogue_token_input"]').exists()).toBe(true);
+
+  const written = withToken(false, 'ghp_photos');
+  expect(
+    written.get<HTMLInputElement>('[data-testid="catalogue_token_custom"]').element.checked,
+  ).toBe(true);
+  expect(written.get<HTMLInputElement>('[data-testid="catalogue_token_input"]').element.value).toBe(
+    'ghp_photos',
+  );
+});

@@ -7,16 +7,24 @@ import { APP_CATEGORIES, LOGO_MAX_BYTES, LOGO_TYPES } from '@/apps/nas-app-manag
 import type { CatalogueEntry, Provider } from '@/apps/nas-app-manager/types';
 
 import CommonField from '@/components/commons/CommonField.vue';
+import CommonIcon from '@/components/commons/CommonIcon.vue';
+import CommonPasswordInput from '@/components/commons/CommonPasswordInput.vue';
+import successIcon from '@/assets/icons/status/success.svg';
+import deleteIcon from '@/assets/icons/navigation/delete.svg';
 
 interface Props {
   existing: boolean;
+  /** The application already has a token of its own on the NAS. */
+  tokenStored?: boolean;
 }
 
 const PROVIDERS: Provider[] = ['github', 'gitlab'];
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), { tokenStored: false });
 const entry = defineModel<CatalogueEntry>({ required: true });
 const logo = defineModel<File | null | undefined>('logo');
+/** The change of its own token, a new one, null to remove it or nothing to keep it as it is. */
+const token = defineModel<string | null | undefined>('token');
 const emit = defineEmits<{ apply: [] }>();
 const form = useTemplateRef<HTMLFormElement>('form');
 const logoError = ref('');
@@ -30,6 +38,29 @@ const preview = computed(() => {
 });
 
 const hasLogo = computed(() => logo.value !== null && Boolean(logo.value || entry.value.logo));
+
+const customToken = ref(props.tokenStored || typeof token.value === 'string');
+const written = ref(typeof token.value === 'string' ? token.value : '');
+const tokenKept = computed(() => props.tokenStored && token.value === undefined);
+const tokenRemoved = computed(() => props.tokenStored && token.value === null);
+
+watch(written, (value) => {
+  if (!customToken.value) {
+    return;
+  }
+  const trimmed = value.trim();
+  if (trimmed) {
+    token.value = trimmed;
+  } else {
+    token.value = props.tokenStored ? null : undefined;
+  }
+});
+
+/** Unchecked, the stored token goes at the save. Checked again, it stays. */
+watch(customToken, (checked) => {
+  written.value = '';
+  token.value = props.tokenStored && !checked ? null : undefined;
+});
 
 function dataUrl(file: File) {
   return new Promise<string>((resolve) => {
@@ -198,6 +229,53 @@ onMounted(() => {
         data-testid="catalogue_info"
       ></textarea>
     </CommonField>
+
+    <fieldset class="catalogue_token" data-testid="catalogue_token">
+      <label>
+        <input
+          v-model="customToken"
+          type="checkbox"
+          name="catalogue_token_custom"
+          data-testid="catalogue_token_custom"
+        />
+        {{ t('customToken') }}
+      </label>
+      <p class="muted catalogue_token_note">{{ t('customTokenNote') }}</p>
+
+      <template v-if="customToken">
+        <div v-if="tokenKept" class="catalogue_token_state" data-testid="catalogue_token_set">
+          <CommonIcon :src="successIcon" size="small" />
+          <span>{{ t('customTokenSet') }}</span>
+          <button
+            type="button"
+            class="app_icon_button"
+            :aria-label="t('customTokenRemove')"
+            :title="t('customTokenRemove')"
+            data-testid="catalogue_token_remove"
+            @click="token = null"
+          >
+            <CommonIcon :src="deleteIcon" size="small" />
+          </button>
+        </div>
+        <CommonField v-else>
+          <label for="catalogue_token_value">{{ t('tokenField') }}</label>
+          <CommonPasswordInput
+            id="catalogue_token_value"
+            v-model="written"
+            spellcheck="false"
+            maxlength="512"
+            data-testid="catalogue_token_input"
+          />
+        </CommonField>
+      </template>
+      <p
+        v-if="tokenRemoved && !written"
+        class="muted catalogue_token_note"
+        data-testid="catalogue_token_removed"
+      >
+        {{ t('customTokenRemoved') }}
+      </p>
+    </fieldset>
   </form>
 </template>
 
@@ -214,6 +292,25 @@ onMounted(() => {
 
 .catalogue_logo_field {
   grid-column: 1 / -1;
+}
+
+.catalogue_token {
+  @extend %stack;
+  gap: $space_2;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.catalogue_token_note {
+  margin: 0;
+  font-size: $text_label;
+}
+
+.catalogue_token_state {
+  @extend %fx_base;
+  gap: $space_2;
+  color: var(--status-success);
 }
 
 .catalogue_logo {

@@ -204,7 +204,7 @@ pub async fn state(session: &SessionData) -> NasUpdates {
     }
 }
 
-/// The notice of a newer release of a component.
+/// The mail event of a newer release of a component, one for each release.
 fn available_notice(component: Component, version: &str, current: Option<&str>) -> Notice {
     let current = current.unwrap_or("-");
     if component == Component::Launcher {
@@ -240,6 +240,22 @@ fn available_notice(component: Component, version: &str, current: Option<&str>) 
     .with("component", component.id())
     .with("version", version)
     .with("current", current)
+}
+
+/// The one notification of the newer releases of the components, whatever their number.
+pub fn updates_notice(found: &BTreeMap<Component, (String, Option<String>)>) -> Notice {
+    let components = found
+        .iter()
+        .map(|(component, (version, _))| format!("{} {version}", component.id()))
+        .collect::<Vec<_>>()
+        .join(", ");
+    Notice::new(
+        "nasUpdatesAvailable",
+        "NAS updates available",
+        "New versions of the NAS components can be installed from Settings > Updates.",
+    )
+    .with("count", found.len().to_string())
+    .with("components", components)
 }
 
 /// Checks whether a release should replace the installed component, including unknown versions.
@@ -280,14 +296,21 @@ pub async fn check(db: &SqlitePool, session: &mut SessionData) -> Result<NasUpda
     }
 
     let known = std::mem::take(&mut session.apps.available_updates);
-    for (component, (version, current)) in found {
+    let mut fresh = false;
+    for (component, (version, current)) in &found {
         // Announces only newly detected versions across periodic update checks.
-        if known.get(&component) != Some(&version) {
-            let notice = available_notice(component, &version, current.as_deref());
-            mail_events::forward(&notice);
-            notifications::record(db, "nas-system-settings", Tone::Info, notice).await;
+        if known.get(component) != Some(version) {
+            fresh = true;
+            mail_events::forward(&available_notice(*component, version, current.as_deref()));
         }
-        session.apps.available_updates.insert(component, version);
+        session
+            .apps
+            .available_updates
+            .insert(*component, version.clone());
+    }
+    if fresh {
+        let notice = updates_notice(&found);
+        notifications::announce(db, "nas-system-settings", Tone::Info, notice).await;
     }
     Ok(state(session).await)
 }

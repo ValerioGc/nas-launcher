@@ -180,7 +180,8 @@ rm -rf /var/lib/nas-os/update-verify /var/lib/nas-os/update-staging
 echo "   removed"
 
 say "Token helper"
-rm -f /etc/systemd/system/nas-os-token.service /usr/local/lib/nas-os/launcher-token.sh
+rm -f /etc/systemd/system/nas-os-token.service /etc/systemd/system/nas-os-app-tokens.service
+rm -f /usr/local/lib/nas-os/launcher-token.sh
 echo "   removed"
 
 say "Wake alarm"
@@ -239,7 +240,7 @@ if $purge; then
     existed=$("$RESTORE" --user-existed "$SERVICE_USER")
     if [[ $existed == no ]] && id -u "$SERVICE_USER" >/dev/null 2>&1; then userdel "$SERVICE_USER"; fi
     if getent group nas-os-crypt >/dev/null; then groupdel nas-os-crypt; fi
-    rm -f /etc/credstore.encrypted/nas-os.smb-*
+    rm -f /etc/credstore.encrypted/nas-os.smb-* /etc/credstore.encrypted/nas-os.app-token.*
     echo "   data and user removed"
   else
     echo "   cancelled, data and user stay"

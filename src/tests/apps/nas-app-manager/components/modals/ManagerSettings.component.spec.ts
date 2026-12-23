@@ -252,4 +252,112 @@ describe('app manager settings', () => {
     expect(JSON.parse(String(saved?.[1]?.body))).toEqual({ ...general, createShortcut: true });
     wrapper.unmount();
   });
+
+  it('keeps the token of an application until the save, then sends it with the shared one', async () => {
+    const wrapper = await openSettings();
+    useAppManagerStore().forge = { configured: false, packagesEnabled: true, appsManaged: true };
+    find('catalogue_edit_photos')?.click();
+    await flushPromises();
+
+    (find('catalogue_token_custom') as HTMLInputElement).click();
+    await flushPromises();
+    const input = find('catalogue_token_input') as HTMLInputElement;
+    input.value = 'ghp_photos';
+    input.dispatchEvent(new Event('input'));
+    await flushPromises();
+    find('catalogue_apply')?.click();
+    await flushPromises();
+    expect(puts()).toEqual([]);
+    expect(find('catalogue_token_photos')).toBeNull();
+
+    const shared = find('app_manager_token_input') as HTMLInputElement;
+    shared.value = 'ghp_shared';
+    shared.dispatchEvent(new Event('input'));
+    find('app_manager_settings_save')?.click();
+    await flushPromises();
+
+    expect(puts()).toEqual(['/settings/apps', '/apps/credentials/apps']);
+    const sent = vi.mocked(request).mock.calls.find(([path]) => path === '/apps/credentials/apps');
+    expect(JSON.parse(String(sent?.[1]?.body))).toEqual({
+      shared: 'ghp_shared',
+      apps: { photos: 'ghp_photos' },
+    });
+    expect(useAppManagerStore().forge?.customTokens).toEqual(['photos']);
+    await reopen(wrapper);
+    expect(find('catalogue_token_photos')?.getAttribute('aria-label')).toBe(
+      'Token personalizzato impostato',
+    );
+    wrapper.unmount();
+  });
+
+  it('removes a saved token only at the save, also with the application it belonged to', async () => {
+    const wrapper = await openSettings();
+    useAppManagerStore().forge = {
+      configured: true,
+      packagesEnabled: true,
+      appsManaged: true,
+      customTokens: ['photos'],
+    };
+    await flushPromises();
+    expect(find('catalogue_token_photos')).not.toBeNull();
+
+    find('catalogue_edit_photos')?.click();
+    await flushPromises();
+    expect(find('catalogue_token_set')?.textContent).toContain('Token personalizzato impostato');
+    find('catalogue_token_remove')?.click();
+    await flushPromises();
+    expect(find('catalogue_token_removed')).not.toBeNull();
+    find('catalogue_apply')?.click();
+    await flushPromises();
+    expect(find('catalogue_token_photos')).toBeNull();
+    expect(puts()).toEqual([]);
+
+    find('catalogue_edit_photos')?.click();
+    await flushPromises();
+    expect(find('catalogue_token_removed')).not.toBeNull();
+    find('catalogue_cancel')?.click();
+    await flushPromises();
+
+    find('catalogue_remove_photos')?.click();
+    await flushPromises();
+    find('app_manager_confirm')?.click();
+    await flushPromises();
+    find('app_manager_settings_save')?.click();
+    await flushPromises();
+
+    const sent = vi.mocked(request).mock.calls.find(([path]) => path === '/apps/credentials/apps');
+    expect(JSON.parse(String(sent?.[1]?.body))).toEqual({ apps: { photos: null } });
+    expect(puts()).not.toContain('/apps/credentials');
+    expect(useAppManagerStore().forge?.customTokens).toEqual([]);
+    wrapper.unmount();
+  });
+
+  it('keeps the tokens to change when the launcher refuses them', async () => {
+    const wrapper = await openSettings();
+    useAppManagerStore().forge = {
+      configured: true,
+      packagesEnabled: true,
+      appsManaged: true,
+      customTokens: ['photos'],
+    };
+    find('catalogue_edit_photos')?.click();
+    await flushPromises();
+    (find('catalogue_token_custom') as HTMLInputElement).click();
+    await flushPromises();
+    find('catalogue_apply')?.click();
+    await flushPromises();
+    const fallback = vi.mocked(request).getMockImplementation()!;
+    vi.mocked(request).mockImplementation((path, options) =>
+      path === '/apps/credentials/apps'
+        ? Promise.reject(new Error('that does not look like a token'))
+        : fallback(path, options),
+    );
+
+    find('app_manager_settings_save')?.click();
+    await flushPromises();
+    expect(find('app_manager_settings_error')?.textContent).toContain('does not look like a token');
+    expect(useAppManagerStore().forge?.customTokens).toEqual(['photos']);
+    expect(find('catalogue_token_photos')).toBeNull();
+    wrapper.unmount();
+  });
 });

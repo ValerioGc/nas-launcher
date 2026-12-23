@@ -38,8 +38,9 @@ from beside their Rust callers.
 | `files/nas-os-trace.service`        | Light performance tracing, installed but never enabled by the installer         |
 | `files/65-nas-os-processes.rules`   | Only start valid process-action instances                                       |
 | `files/nas-os-process@.service`     | Root process termination/service-restart template                               |
-| `files/70-nas-os-token.rules`       | Only start the release-token helper                                             |
+| `files/70-nas-os-token.rules`       | Only start the release-token helpers                                            |
 | `files/nas-os-token.service`        | Encrypt tokens supplied by setup or App Manager                                 |
+| `files/nas-os-app-tokens.service`   | Encrypt or remove the tokens of single applications                             |
 | `files/75-nas-os-reset.rules`       | Only start factory reset                                                        |
 | `files/nas-os-reset.service`        | Clear NAS state and restart the wizard as root                                  |
 | `files/catalogue.json`              | Initial installable-application catalog                                         |
@@ -119,8 +120,8 @@ An already compiled binary can also be supplied as `sudo ./install.sh /tmp/nas-o
    `check.sh` reports inaccessible files.
 9. Install `nas-app@.service` and `run-app.sh` for application lifecycle.
 10. Install `nas-os-update.service` and `nas-os-apt@.service`, started only for launcher requests.
-11. Install `nas-os-token.service` and `launcher-token.sh` for App Manager tokens. Initial setup
-    stores the token through root-run `ui_configuration`.
+11. Install `nas-os-token.service`, `nas-os-app-tokens.service` and `launcher-token.sh` for App
+    Manager tokens. Initial setup stores the token through root-run `ui_configuration`.
 12. Prepare external `nas-system-terminal` support. The application owns WebSocket/PTY behavior.
     Real terminal mode and `systemd-journal` membership allow launcher journal reads. Root
     `terminal-user.sh` creates the account-named user without password or sudo and enables

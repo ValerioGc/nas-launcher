@@ -953,10 +953,27 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Whether the release token is set and what the launcher may do with packages */
+    /** Whether the release tokens are set and what the launcher may do with packages */
     get: operations['getAppsCredentials'];
     /** Stores the release token without ever returning it */
     put: operations['putAppsCredentials'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/apps/credentials/apps': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Sets or removes the tokens of single applications, with the shared one when it changes too */
+    put: operations['putAppsCredentialsApps'];
     post?: never;
     delete?: never;
     options?: never;
@@ -1943,6 +1960,8 @@ export interface components {
       configured: boolean;
       packagesEnabled: boolean;
       appsManaged: boolean;
+      /** @description The applications with a token of their own, never the tokens. */
+      customTokens: string[];
     };
     /** @description Privileged share configuration excluding the password. */
     Definition: {
@@ -2750,6 +2769,17 @@ export interface components {
     };
     Toggle: {
       enabled: boolean;
+    };
+    /**
+     * @description The tokens to change in one request, a token for each application to set and none for each
+     *     one to remove. The shared token goes with them when it changes at the same time, so that the
+     *     launcher restarts once.
+     */
+    TokenChanges: {
+      shared?: string | null;
+      apps?: {
+        [key: string]: string | null;
+      };
     };
     /** @enum {string} */
     Tone: 'info' | 'success' | 'warning' | 'error';
@@ -5374,6 +5404,48 @@ export interface operations {
     requestBody: {
       content: {
         'application/json': components['schemas']['NewToken'];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Accepted'];
+        };
+      };
+      /** @description The request was refused */
+      '4XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description The launcher or the machine could not answer */
+      '5XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  putAppsCredentialsApps: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TokenChanges'];
       };
     };
     responses: {

@@ -1,12 +1,13 @@
 /*
- * Allows the nas-os service user to start nas-os-token.service.
- * The privileged helper encrypts the shared release token in the credential store.
+ * Allows the nas-os service user to start nas-os-token.service and nas-os-app-tokens.service.
+ * The privileged helper encrypts the shared release token and those of single applications in the
+ * credential store.
  */
 polkit.addRule(function (action, subject) {
   if (
     action.id === 'org.freedesktop.systemd1.manage-units' &&
     subject.user === 'nas-os' &&
-    action.lookup('unit') === 'nas-os-token.service' &&
+    ['nas-os-token.service', 'nas-os-app-tokens.service'].includes(action.lookup('unit')) &&
     action.lookup('verb') === 'start'
   ) {
     return polkit.Result.YES;

@@ -304,6 +304,35 @@ describe('app manager store', () => {
     expect(await store.saveToken('two words')).toBe('that does not look like a token');
   });
 
+  it('sends the tokens of the applications in one request and follows what is set', async () => {
+    const store = useAppManagerStore();
+    vi.mocked(request).mockResolvedValue({ accepted: true });
+    expect(await store.saveAppTokens({ photos: 'ghp_photos' })).toBe('');
+    expect(request).toHaveBeenLastCalledWith('/apps/credentials/apps', {
+      method: 'PUT',
+      body: JSON.stringify({ apps: { photos: 'ghp_photos' } }),
+    });
+    expect(store.forge).toBeNull();
+
+    store.forge = {
+      configured: false,
+      packagesEnabled: true,
+      appsManaged: true,
+      customTokens: ['photos'],
+    };
+    expect(await store.saveAppTokens({ photos: null, disks: 'ghp_disks' }, 'ghp_shared')).toBe('');
+    expect(request).toHaveBeenLastCalledWith('/apps/credentials/apps', {
+      method: 'PUT',
+      body: JSON.stringify({ shared: 'ghp_shared', apps: { photos: null, disks: 'ghp_disks' } }),
+    });
+    expect(store.forge?.customTokens).toEqual(['disks']);
+    expect(store.forge?.configured).toBe(true);
+
+    vi.mocked(request).mockRejectedValueOnce(new Error('too many tokens in one request'));
+    expect(await store.saveAppTokens({ disks: null })).toBe('too many tokens in one request');
+    expect(store.forge?.customTokens).toEqual(['disks']);
+  });
+
   it('draws an offer with the logo the launcher serves for it', async () => {
     const store = useAppManagerStore();
     vi.mocked(request).mockImplementation((path: string) =>

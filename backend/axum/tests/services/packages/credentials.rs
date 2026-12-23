@@ -54,3 +54,90 @@ async fn the_token_left_for_the_root_unit_is_readable_by_the_launcher_only() {
     assert_eq!(mode & 0o777, 0o600);
     std::fs::remove_file(&path).expect("cleanup");
 }
+
+#[tokio::test]
+async fn an_application_reads_its_own_token_and_lists_only_those_set() {
+    let folder = std::env::temp_dir().join(format!("nas-os-app-tokens-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    let changes = BTreeMap::from([
+        (
+            "nas-picture-manager".to_owned(),
+            Some("ghp_pictures".to_owned()),
+        ),
+        ("nas-text-editor".to_owned(), Some("ghp_text".to_owned())),
+    ]);
+    write_apps(&folder, &changes).await.expect("written");
+    std::fs::write(
+        folder.join(format!("{APP_CREDENTIAL}nas-mail-client")),
+        " \n",
+    )
+    .expect("blank");
+    std::fs::write(folder.join(format!("{APP_CREDENTIAL}bad id")), "ghp_x").expect("odd");
+    std::fs::write(folder.join(LAUNCHER_CREDENTIAL), "ghp_shared").expect("shared");
+
+    assert_eq!(
+        app_in(&folder, "nas-picture-manager").await.as_deref(),
+        Some("ghp_pictures")
+    );
+    assert_eq!(app_in(&folder, "nas-mail-client").await, None);
+    assert_eq!(app_in(&folder, "../launcher-token").await, None);
+    assert_eq!(
+        apps_in(&folder).await,
+        ["nas-picture-manager", "nas-text-editor"]
+    );
+
+    write_apps(
+        &folder,
+        &BTreeMap::from([
+            ("nas-text-editor".to_owned(), None),
+            ("nas-never-set".to_owned(), None),
+        ]),
+    )
+    .await
+    .expect("removed");
+    assert_eq!(apps_in(&folder).await, ["nas-picture-manager"]);
+    assert!(apps_in(&folder.join("missing")).await.is_empty());
+    std::fs::remove_dir_all(&folder).expect("cleanup");
+}
+
+#[test]
+fn a_request_names_each_change_on_a_line_and_refuses_what_is_not_valid() {
+    let changes = TokenChanges {
+        shared: Some("ghp_shared".to_owned()),
+        apps: BTreeMap::from([
+            (
+                "nas-picture-manager".to_owned(),
+                Some("ghp_pictures".to_owned()),
+            ),
+            ("nas-text-editor".to_owned(), None),
+        ]),
+    };
+    assert_eq!(
+        request(&changes).expect("request"),
+        "* ghp_shared\nnas-picture-manager ghp_pictures\nnas-text-editor\n"
+    );
+
+    assert!(request(&TokenChanges::default()).is_err());
+    let odd_id = TokenChanges {
+        apps: BTreeMap::from([("two words".to_owned(), None)]),
+        ..TokenChanges::default()
+    };
+    assert!(request(&odd_id).is_err());
+    let odd_token = TokenChanges {
+        apps: BTreeMap::from([("nas-text-editor".to_owned(), Some("two words".to_owned()))]),
+        ..TokenChanges::default()
+    };
+    assert!(request(&odd_token).is_err());
+    let odd_shared = TokenChanges {
+        shared: Some(String::new()),
+        ..TokenChanges::default()
+    };
+    assert!(request(&odd_shared).is_err());
+    let many = TokenChanges {
+        apps: (0..65)
+            .map(|index| (format!("app-{index}"), None))
+            .collect(),
+        ..TokenChanges::default()
+    };
+    assert!(request(&many).is_err());
+}

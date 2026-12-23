@@ -248,12 +248,15 @@ struct Credentials {
     configured: bool,
     packages_enabled: bool,
     apps_managed: bool,
+    /// The applications with a token of their own, never the tokens.
+    custom_tokens: Vec<String>,
 }
 
-/// Whether the release token is set and what the launcher may do with packages
+/// Whether the release tokens are set and what the launcher may do with packages
 #[utoipa::path(get, path = "/apps/credentials", responses((status = OK, body = Credentials)))]
 async fn credentials_state() -> Json<Credentials> {
     Json(Credentials {
+        custom_tokens: credentials::apps().await,
         configured: credentials::launcher().await.is_some(),
         packages_enabled: utils::is_real(Mode::Packages),
         apps_managed: utils::is_real(Mode::Apps),
@@ -283,6 +286,20 @@ async fn store_token(ValidJson(input): ValidJson<NewToken>) -> Result<Json<Accep
     Ok(Json(Accepted { accepted: true }))
 }
 
+/// Sets or removes the tokens of single applications, with the shared one when it changes too
+#[utoipa::path(
+    put,
+    path = "/apps/credentials/apps",
+    request_body = credentials::TokenChanges,
+    responses((status = OK, body = Accepted))
+)]
+async fn store_app_tokens(
+    ValidJson(input): ValidJson<credentials::TokenChanges>,
+) -> Result<Json<Accepted>, ApiFailure> {
+    credentials::store_apps(&input).await?;
+    Ok(Json(Accepted { accepted: true }))
+}
+
 pub fn routes() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(installed))
@@ -292,6 +309,7 @@ pub fn routes() -> OpenApiRouter<AppState> {
         .routes(routes!(settings, save_settings))
         .routes(routes!(check))
         .routes(routes!(credentials_state, store_token))
+        .routes(routes!(store_app_tokens))
         .routes(routes!(info))
         .routes(routes!(icon))
         .routes(

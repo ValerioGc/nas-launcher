@@ -57,6 +57,28 @@ fn a_newer_gateway_or_wizard_has_a_notice_of_its_own() {
 }
 
 #[test]
+fn the_newer_components_make_one_notification_whatever_their_number() {
+    let found = BTreeMap::from([
+        (
+            Component::Launcher,
+            ("0.9.11".to_owned(), Some("0.9.9".to_owned())),
+        ),
+        (Component::Gateway, ("0.9.5".to_owned(), None)),
+        (
+            Component::Wizard,
+            ("0.9.6".to_owned(), Some("0.9.4".to_owned())),
+        ),
+    ]);
+    let notice = updates_notice(&found);
+    assert_eq!(notice.key, "nasUpdatesAvailable");
+    assert_eq!(notice.params["count"], "3");
+    assert_eq!(
+        notice.params["components"],
+        "wizard 0.9.6, gateway 0.9.5, launcher 0.9.11"
+    );
+}
+
+#[test]
 fn the_encryption_engine_has_a_notice_and_a_version_of_its_own() {
     let notice = available_notice(Component::Cipher, "0.2.0", None);
     assert_eq!(notice.key, "cipherUpdateAvailable");

@@ -25,10 +25,13 @@ read shared state and call actions directly, without passing catalogue or view p
   check and how often it runs, and what happens each time the manager opens), `AppToken.vue` (the release token, write-only) and
   `CatalogueEditor.vue` (the applications on offer). Editing an entry opens
   `CatalogueEntryForm.vue` in place of the rest, with applying and cancelling in the footer. The
-  form takes the logo as an image, checked for format and size before anything is sent. Removing
-  an entry requires confirmation and takes effect when the settings are saved. The
-  catalogue is sent only when it changed, then the chosen logos (`PUT` or `DELETE
-/api/apps/{id}/logo`), and the token last, since storing it restarts the launcher.
+  form takes the logo as an image, checked for format and size before anything is sent, and a
+  token of the application's own behind a checkbox. A saved one shows as set, with a green icon
+  also on its row of the list, and its bin marks it to be removed. Removing an entry requires
+  confirmation and takes effect when the settings are saved, its token with it. The catalogue is
+  sent only when it changed, then the chosen logos (`PUT` or `DELETE /api/apps/{id}/logo`), and
+  the tokens last, since storing them restarts the launcher. The tokens of the applications go in
+  one request, with the shared token when it changed too, so the launcher restarts once.
 
 Tests mirror these boundaries in `src/tests/apps/nas-app-manager/`: store tests cover request ordering
 and operations, component tests cover local interactions, and `AppManager.component.spec.ts`
@@ -66,7 +69,9 @@ The **token** is optional and only private repositories need it. It is the one e
 credential of the launcher updates. When it is set it goes on every request to the forge, for every
 application, and nothing in the catalogue decides about it. Without it the requests are anonymous,
 so public repositories install and update as usual within the forge's limits for anonymous requests.
-The manager only learns whether it is configured, and sets a new one from its settings. Where this
+An application can have a token of its own, the credential `nas-os.app-token.<id>`, which goes on
+the requests for its repository in place of the shared one. Without it the shared token applies.
+The manager only learns whether each token is configured, and sets new ones from its settings. Where this
 installation fetches nothing at all (no `NAS_PACKAGES_MODE=real`) the button is disabled and says why.
 
 ## API

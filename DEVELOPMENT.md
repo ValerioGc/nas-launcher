@@ -390,6 +390,12 @@ that was not enough, rejection, and interrupted work. The newly installed launch
 `nas-os-update.service` or `nas-os-update-verify.service` is active, and while the verify unit is
 still enabled, avoiding false interruption reports. Checks finding no updates create no notification.
 
+The updates found become one notification for each area, `nasUpdatesAvailable` for the components,
+`appUpdatesAvailable` for the applications and `systemUpdatesAvailable` for the system packages.
+`notifications::announce` records them. A new one takes the place of the earlier ones with the same
+key, and a check that finds what an unread one already says records nothing, so it shows no toast
+again. The mail events stay one for each new release of a component.
+
 `LauncherUpdateModal` confirms the reboot, stays open while work runs, follows download,
 verification, and installation, and waits until `GET /launcher/updates` no longer says `updating`.
 The new launcher answers for a few seconds before the NAS restarts, so its version alone does not

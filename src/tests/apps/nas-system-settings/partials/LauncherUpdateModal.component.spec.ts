@@ -62,6 +62,13 @@ function mountModal(components?: typeof ENGINE) {
 
 const text = () => document.body.textContent ?? '';
 const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+const planned = (id: string) =>
+  [
+    ...(byTestId(id)?.querySelectorAll('.component_name, .installed_version, .update_version') ??
+      []),
+  ]
+    .map((part) => part.textContent?.trim())
+    .join(' ');
 
 beforeEach(() => {
   setLocale('it');
@@ -103,14 +110,15 @@ describe('LauncherUpdateModal', () => {
     respond = (path) =>
       path === '/launcher/updates' ? { accepted: true, task: 'nas-update' } : [];
     const wrapper = mountModal();
-    expect(text()).toContain('riavviarsi');
-    expect(byTestId('launcher_update_plan')?.textContent).toContain('Wizard da 0.1.3 a 0.1.4');
+    expect(text()).toContain('nuovo accesso');
+    expect(planned('launcher_update_component_wizard')).toBe('Wizard 0.1.3 0.1.4');
     expect(request).not.toHaveBeenCalled();
 
     byTestId('launcher_update_start')?.click();
     await flushPromises();
     expect(request).toHaveBeenCalledWith('/launcher/updates', { method: 'POST', body: '{}' });
     expect(byTestId('launcher_update_step')?.textContent).toContain('Scaricamento in corso');
+    expect(planned('launcher_update_working_wizard')).toBe('Wizard 0.1.3 0.1.4');
     expect(byTestId('common_modal_close')).toBeNull();
 
     respond = () => [task('downloading-wizard', 'running', 45)];
@@ -251,9 +259,7 @@ describe('LauncherUpdateModal', () => {
       path === '/launcher/updates' ? { accepted: true, task: 'nas-update' } : [];
     const wrapper = mountModal(ENGINE);
     expect(text()).toContain('la sessione non viene chiusa');
-    expect(byTestId('launcher_update_plan')?.textContent).toContain(
-      'Motore di cifratura da 0.1.0 a 0.2.0',
-    );
+    expect(planned('launcher_update_component_cipher')).toBe('Motore di cifratura 0.1.0 0.2.0');
     byTestId('launcher_update_start')?.click();
     await flushPromises();
 

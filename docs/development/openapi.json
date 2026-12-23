@@ -2707,7 +2707,7 @@
     },
     "/api/apps/credentials": {
       "get": {
-        "summary": "Whether the release token is set and what the launcher may do with packages",
+        "summary": "Whether the release tokens are set and what the launcher may do with packages",
         "operationId": "getAppsCredentials",
         "responses": {
           "200": {
@@ -2750,6 +2750,54 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/NewToken"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Accepted"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request was refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The launcher or the machine could not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/apps/credentials/apps": {
+      "put": {
+        "summary": "Sets or removes the tokens of single applications, with the shared one when it changes too",
+        "operationId": "putAppsCredentialsApps",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenChanges"
               }
             }
           },
@@ -6142,7 +6190,7 @@
       },
       "Credentials": {
         "type": "object",
-        "required": ["configured", "packagesEnabled", "appsManaged"],
+        "required": ["configured", "packagesEnabled", "appsManaged", "customTokens"],
         "properties": {
           "configured": {
             "type": "boolean"
@@ -6152,6 +6200,13 @@
           },
           "appsManaged": {
             "type": "boolean"
+          },
+          "customTokens": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The applications with a token of their own, never the tokens."
           }
         }
       },
@@ -8379,6 +8434,25 @@
         "properties": {
           "enabled": {
             "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TokenChanges": {
+        "type": "object",
+        "description": "The tokens to change in one request, a token for each application to set and none for each\none to remove. The shared token goes with them when it changes at the same time, so that the\nlauncher restarts once.",
+        "properties": {
+          "shared": {
+            "type": ["string", "null"]
+          },
+          "apps": {
+            "type": "object",
+            "additionalProperties": {
+              "type": ["string", "null"]
+            },
+            "propertyNames": {
+              "type": "string"
+            }
           }
         },
         "additionalProperties": false

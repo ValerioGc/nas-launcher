@@ -117,6 +117,9 @@ export default {
   notice_cipherUpdateAvailable_title: 'Encryption engine update available',
   notice_cipherUpdateAvailable_message:
     'New encryption engine version available ({version}). The update runs from the Updates section of the Settings.',
+  notice_nasUpdatesAvailable_title: 'NAS updates available',
+  notice_nasUpdatesAvailable_message:
+    'New versions can be installed from the Updates section of the Settings.',
   notice_componentUpdateAvailable_title: 'NAS update available',
   notice_componentUpdateAvailable_message:
     'New version of the {component} available ({version}). The update runs from the Updates section of the Settings.',
