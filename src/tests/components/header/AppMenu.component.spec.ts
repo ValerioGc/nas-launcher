@@ -66,7 +66,7 @@ describe('application context menu', () => {
         { id: 'nas-disk-manager', name: 'Disks', info: '', system: false, category: 'storage' },
         { id: 'notes', name: 'Notes', info: '', system: false, category: null },
         { id: 'securityCenter', name: 'Security', info: '', system: false, category: 'system' },
-        { id: 'nas-file-manager', name: 'Explorer', info: '', system: false, category: 'storage' },
+        { id: 'nas-file-manager', name: 'Explorer', info: '', system: true, category: 'storage' },
       ])
       .mockResolvedValueOnce([]);
     await useAppsStore().fetchInstalled();
@@ -76,9 +76,10 @@ describe('application context menu', () => {
 
     expect(
       wrapper.findAll('[data-testid^="app_menu_folder_"]').map((folder) => folder.text()),
-    ).toEqual(['Tutte le app', 'Di sistema', 'Archiviazione', 'Media']);
+    ).toEqual(['Tutte le app', 'Sistema', 'Archiviazione', 'Media']);
     await wrapper.get('[data-testid="app_menu_folder_system"]').trigger('click');
     expect(listed()).toEqual(['app_menu_app_nas-app-manager', 'app_menu_app_securityCenter']);
+    expect(listed()).not.toContain('app_menu_app_nas-file-manager');
     await wrapper.get('[data-testid="app_menu_folder_storage"]').trigger('click');
     expect(listed()).toEqual(['app_menu_app_nas-disk-manager', 'app_menu_app_nas-file-manager']);
     await wrapper.get('[data-testid="app_menu_folder_media"]').trigger('click');

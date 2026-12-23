@@ -2,7 +2,7 @@ import { mount, flushPromises } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import LauncherUpdates from '@/apps/nas-system-settings/components/LauncherUpdates.vue';
 import { request } from '@/api/client';
-import { setLocale } from '@/i18n';
+import { formatDate, setLocale } from '@/i18n';
 import type { NasUpdates } from '@/apps/nas-system-settings/types/update';
 
 vi.mock('@/api/client', () => ({ request: vi.fn() }));
@@ -10,7 +10,7 @@ vi.mock('@/api/client', () => ({ request: vi.fn() }));
 function updates(
   launcher: string | null = null,
   gateway: string | null = null,
-  options: { repository?: string; tokenConfigured?: boolean } = {},
+  options: { repository?: string; tokenConfigured?: boolean; checkedAt?: number } = {},
 ): NasUpdates {
   return {
     components: [
@@ -29,6 +29,7 @@ function updates(
     ],
     tokenConfigured: options.tokenConfigured ?? true,
     updating: false,
+    checkedAt: options.checkedAt ?? null,
   };
 }
 
@@ -42,9 +43,6 @@ const versions = (wrapper: { findAll: (selector: string) => { element: Element }
         .map((part) => part.textContent?.trim())
         .join(' '),
     );
-const tokenLabel = (wrapper: {
-  get: (selector: string) => { attributes: (name: string) => string | undefined };
-}) => wrapper.get('[data-testid="launcher_token"] [role="img"]').attributes('aria-label');
 
 beforeEach(() => {
   setLocale('it');
@@ -58,8 +56,11 @@ describe('launcher updates', () => {
     await flushPromises();
 
     expect(wrapper.find('[data-testid="launcher_repository"]').exists()).toBe(false);
-    expect(wrapper.get('[data-testid="launcher_token"]').text()).toContain('Token repository');
-    expect(tokenLabel(wrapper)).toBe('Token configurato');
+    const token = wrapper.get('[data-testid="launcher_token"]');
+    expect(token.text()).toContain('Token repository');
+    expect(wrapper.get('[data-testid="launcher_token_state"]').text()).toBe('Configurato');
+    expect(token.attributes('title')).toContain('token impostato nel Gestore applicazioni');
+    expect(wrapper.text()).not.toContain('controllati e aggiornati insieme');
     expect(wrapper.find('input[type="password"]').exists()).toBe(false);
     expect(versions(wrapper)).toEqual(['Launcher e interfaccia 1.0.0', 'Gateway -']);
     expect(wrapper.find('.update_version').exists()).toBe(false);
@@ -78,13 +79,34 @@ describe('launcher updates', () => {
     wrapper.unmount();
   });
 
-  it('marks a missing token with its own icon', async () => {
+  it('says a missing token is not needed for public repositories and where it is set', async () => {
     vi.mocked(request).mockResolvedValue(updates(null, null, { tokenConfigured: false }));
     const wrapper = mount(LauncherUpdates);
     await flushPromises();
 
-    expect(tokenLabel(wrapper)).toBe('Token non configurato');
+    expect(wrapper.get('[data-testid="launcher_token_state"]').text()).toBe('Non configurato');
+    const hint =
+      'I repository pubblici non richiedono un token. Il token si imposta nelle impostazioni del Gestore applicazioni.';
+    expect(wrapper.get('[data-testid="launcher_token"]').attributes('title')).toBe(hint);
+    expect(wrapper.get('[data-testid="launcher_token"] .visually_hidden').text()).toBe(hint);
     wrapper.unmount();
+  });
+
+  it('shows when the repositories were last asked', async () => {
+    vi.mocked(request).mockResolvedValue(configured);
+    const never = mount(LauncherUpdates);
+    await flushPromises();
+    expect(never.get('[data-testid="launcher_checked"]').text()).toBe('Nessun controllo eseguito');
+    never.unmount();
+
+    const at = Date.UTC(2026, 11, 23, 9, 30);
+    vi.mocked(request).mockResolvedValue(updates(null, null, { checkedAt: at }));
+    const checked = mount(LauncherUpdates);
+    await flushPromises();
+    expect(checked.get('[data-testid="launcher_checked"]').text()).toBe(
+      `Ultimo controllo ${formatDate(at)}`,
+    );
+    checked.unmount();
   });
 
   it('says so when nobody configured a repository', async () => {
@@ -118,7 +140,7 @@ describe('launcher updates', () => {
     expect(versions(wrapper)).toEqual(['Launcher e interfaccia 1.0.0 1.2.0', 'Gateway - 0.1.15']);
     expect(wrapper.findAll('.update_version')).toHaveLength(2);
     expect(wrapper.get('[data-testid="launcher_update"]').text()).toBe('Aggiorna tutti');
-    expect(wrapper.find('[data-testid="launcher_check"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="launcher_check"]').exists()).toBe(true);
     wrapper.unmount();
   });
 
@@ -176,8 +198,10 @@ describe('launcher updates', () => {
       .mockResolvedValueOnce(updates('1.2.0', '0.1.15'));
     const wrapper = mount(LauncherUpdates);
     await flushPromises();
-    const recheck = wrapper.get('[data-testid="launcher_recheck"]');
+    const recheck = wrapper.get('[data-testid="launcher_check"]');
     expect(recheck.attributes('aria-label')).toBe('Controlla aggiornamenti');
+    expect(recheck.attributes('title')).toBe('Controlla aggiornamenti');
+    expect(recheck.text()).toBe('');
 
     await recheck.trigger('click');
     expect(wrapper.get('[data-testid="launcher_update"]').attributes('disabled')).toBeDefined();

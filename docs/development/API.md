@@ -568,7 +568,9 @@ When a value goes past a threshold the service records an alert and, if its grou
 notifications is on and the same cause was not notified in the last day, writes a warning with the
 `performance<Kind>` key and the `unit`, `value` and `normal` parameters. The journal of the unit
 holds the starts, the settings that changed, the new peaks and the alerts, shown by
-`GET /terminal/performance-log`.
+`GET /terminal/performance-log`. `GET /terminal/performance` answers `{ "enabled", "running" }` of
+the service, `false` where the machine cannot run it, and the Terminal app keeps its Performance
+view disabled while `enabled` is false.
 
 | Route                           | What it does                                                      |
 | ------------------------------- | ----------------------------------------------------------------- |
@@ -677,7 +679,9 @@ so changing it is not a release.
       "repository": "ValerioGc/nas-gateway"
     }
   ],
-  "tokenConfigured": true
+  "tokenConfigured": true,
+  "updating": false,
+  "checkedAt": 1766480400000
 }
 ```
 
@@ -685,7 +689,9 @@ The launcher, the gateway and the wizard are checked and updated together: a com
 only when it is installed, and `currentVersion` is `null` when it cannot say its version.
 
 `GET /launcher/updates` answers with what is already known and reaches nowhere.
-`POST /launcher/updates/check` asks the repository of every component. `POST /launcher/updates`
+`POST /launcher/updates/check` asks the repository of every component and, when the launcher
+repository answers, saves the time in `checkedAt` (milliseconds, `null` before the first check),
+kept in the `updates` section of the settings across restarts. `POST /launcher/updates`
 starts the update of every component with a newer release and answers with its operation, like an
 application install does.
 
@@ -710,7 +716,8 @@ repository is there; the token itself is never returned and never accepted by th
 {
   "packages": [{ "id": "bash", "current": "5.2.37-1", "version": "5.2.37-2" }],
   "running": null,
-  "manageable": true
+  "manageable": true,
+  "checkedAt": 1766480400000
 }
 ```
 
@@ -721,5 +728,6 @@ false without `NAS_APT_MODE=real`, and then the two writes answer **503**.
 `POST /system/updates/refresh` refreshes the index and `POST /system/updates` with `{ "ids": [...] }`
 installs the upgrades of those packages. Both answer at once with the same body, `running` set, and
 the job goes on in `nas-os-apt@refresh.service` or `nas-os-apt@upgrade.service`, as root, and in the
-register of operations. One job at a time: a second one answers **409**. A package apt does not
+register of operations. A refresh that ends well saves its time in `checkedAt`, `null` until the
+first one. One job at a time: a second one answers **409**. A package apt does not
 offer as an upgrade answers **400**.

@@ -2,6 +2,7 @@
 //! The launcher reads available updates without privileges. Refresh and upgrade jobs
 //! run sequentially in the background when `NAS_APT_MODE=real`.
 
+use super::updates;
 use crate::{
     http::error::ApiFailure,
     services::{
@@ -78,10 +79,13 @@ impl Job {
 }
 
 #[derive(Debug, Clone, Serialize, utoipa::ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct SystemUpdates {
     pub packages: Vec<Package>,
     pub running: Option<Job>,
     pub manageable: bool,
+    /// When the NAS last refreshed the package index, in milliseconds.
+    pub checked_at: Option<i64>,
 }
 
 pub fn is_package_name(name: &str) -> bool {
@@ -128,11 +132,12 @@ pub async fn upgradable() -> Result<Vec<Package>, ApiFailure> {
     }
 }
 
-pub async fn state(session: &Session) -> Result<SystemUpdates, ApiFailure> {
+pub async fn state(db: &SqlitePool, session: &Session) -> Result<SystemUpdates, ApiFailure> {
     Ok(SystemUpdates {
         packages: upgradable().await?,
         running: session.0.read().await.apps.apt_job,
         manageable: utils::is_real(Mode::Apt),
+        checked_at: updates::checks(db).await.packages,
     })
 }
 
@@ -191,7 +196,7 @@ pub async fn start(
         running.0.write().await.apps.apt_job = None;
     });
 
-    state(session).await
+    state(db, session).await
 }
 
 async fn select(ids: &[String]) -> Result<(), ApiFailure> {
@@ -217,6 +222,9 @@ async fn select(ids: &[String]) -> Result<(), ApiFailure> {
 }
 
 async fn finish(db: &SqlitePool, task: &str, job: Job, count: usize, outcome: Result<(), String>) {
+    if outcome.is_ok() && job == Job::Refresh {
+        updates::record_check(db, |checks| &mut checks.packages).await;
+    }
     let _ = tasks::update(
         db,
         task,

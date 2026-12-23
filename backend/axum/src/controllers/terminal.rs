@@ -1,6 +1,9 @@
 use crate::{
     http::{error::ApiFailure, extract::ValidJson, state::AppState},
-    services::terminal::{self, TerminalSettings},
+    services::{
+        performance::{self, ServiceState},
+        terminal::{self, TerminalSettings},
+    },
 };
 use axum::{
     extract::State,
@@ -41,6 +44,16 @@ async fn follow_performance_log(
     )
 }
 
+/// Whether the performance tracing is turned on, which the view of its journal follows
+#[utoipa::path(
+    get,
+    path = "/terminal/performance",
+    responses((status = OK, body = ServiceState))
+)]
+async fn performance_state() -> Json<ServiceState> {
+    Json(performance::service_state().await)
+}
+
 /// Terminal appearance settings.
 #[utoipa::path(get, path = "/settings/terminal", responses((status = OK, body = TerminalSettings)))]
 async fn settings(State(db): State<SqlitePool>) -> Result<Json<TerminalSettings>, ApiFailure> {
@@ -65,5 +78,6 @@ pub fn routes() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(follow_log))
         .routes(routes!(follow_performance_log))
+        .routes(routes!(performance_state))
         .routes(routes!(settings, save_settings))
 }

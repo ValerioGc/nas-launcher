@@ -25,8 +25,8 @@ Feature: Settings application
     And I import the exported file
     Then the launcher receives the configuration it exported
 
-  Scenario: The header of the system updates covers the packages that scroll under it
+  Scenario: The package list of the system updates scrolls under its fixed header
     Given the mock backend is available
     And the system has many packages to update
     When I open the system updates and select every package
-    Then no package shows above the header while the list scrolls
+    Then only the rows of the package list scroll, below its header

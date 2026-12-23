@@ -73,7 +73,7 @@ it('keeps the notification and allows retrying after a failed delete', async () 
   wrapper.unmount();
 });
 
-it('lists the first unread notifications and counts those it leaves out', async () => {
+it('lists every unread notification in a menu of fixed height with the last row always in sight', async () => {
   const store = useNotificationsStore();
   store.items = Array.from({ length: 8 }, (_, index) => ({
     id: String(index),
@@ -87,9 +87,13 @@ it('lists the first unread notifications and counts those it leaves out', async 
   const wrapper = mount(NotificationDropdown);
   await wrapper.get('[data-testid="common_dropdown_trigger"]').trigger('click');
 
-  expect(wrapper.find('[data-testid="notification_menu_5"]').exists()).toBe(false);
-  expect(wrapper.findAll('[data-testid^="notification_menu_"]')).toHaveLength(5);
-  expect(wrapper.get('[data-testid="notification_open_all"]').text()).toContain('+3');
+  expect(wrapper.findAll('[data-testid^="notification_menu_"]')).toHaveLength(8);
+  expect(wrapper.get('[data-testid="common_dropdown_content"]').classes()).toContain(
+    'common_dropdown_content_fixed',
+  );
+  const footer = wrapper.get('[data-testid="notification_open_all"]').element.parentElement;
+  expect(footer?.classList.contains('notification_footer')).toBe(true);
+  expect(footer?.nextElementSibling).toBeNull();
   wrapper.unmount();
 });
 
@@ -133,17 +137,13 @@ it('filters the list by level from the icons, with their name as tooltip, until 
       wrapper.get(`[data-testid="notification_level_${level}"]`).attributes('title'),
     ),
   ).toEqual(['Informazioni', 'Avvisi', 'Errori']);
-  expect(shown()).toHaveLength(5);
+  expect(shown()).toHaveLength(9);
 
   await wrapper.get('[data-testid="notification_level_warning"]').trigger('click');
   expect(shown()).toEqual([
     'notification_menu_2',
-    'notification_menu_w0',
-    'notification_menu_w1',
-    'notification_menu_w2',
-    'notification_menu_w3',
+    ...Array.from({ length: 6 }, (_, index) => `notification_menu_w${index}`),
   ]);
-  expect(wrapper.get('[data-testid="notification_open_all"]').text()).toContain('+2');
 
   await wrapper.get('[data-testid="notification_level_error"]').trigger('click');
   expect(shown()).toEqual([]);
@@ -153,7 +153,7 @@ it('filters the list by level from the icons, with their name as tooltip, until 
   expect(wrapper.find('[data-testid="notification_empty"]').exists()).toBe(false);
 
   await wrapper.get('[data-testid="notification_level_error"]').trigger('click');
-  expect(shown()).toHaveLength(5);
+  expect(shown()).toHaveLength(9);
 
   await wrapper.get('[data-testid="notification_level_info"]').trigger('click');
   expect(shown()).toEqual(['notification_menu_1']);
@@ -162,7 +162,7 @@ it('filters the list by level from the icons, with their name as tooltip, until 
   expect(wrapper.get('[data-testid="notification_level_info"]').attributes('aria-pressed')).toBe(
     'false',
   );
-  expect(shown()).toHaveLength(5);
+  expect(shown()).toHaveLength(9);
   wrapper.unmount();
 });
 

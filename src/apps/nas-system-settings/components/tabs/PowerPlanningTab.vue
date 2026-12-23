@@ -124,15 +124,14 @@ onMounted(async () => {
 <template>
   <SettingsTabLayout
     :title="t('power')"
+    :intro="t('powerIntro')"
     :ready="Boolean(data)"
     :loading="loading"
     :error="error"
     @retry="load"
   >
     <template v-if="data">
-      <p v-if="simulated !== null" class="muted" data-testid="power_mode">
-        {{ simulated ? t('mockAction') : t('powerReal') }}
-      </p>
+      <p v-if="simulated" class="muted" data-testid="power_mode">{{ t('mockAction') }}</p>
 
       <section class="app_panel settings_group" data-testid="power_screen">
         <h2>{{ t('screen') }}</h2>

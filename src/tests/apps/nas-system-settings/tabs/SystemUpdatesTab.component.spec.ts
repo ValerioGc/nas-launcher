@@ -2,13 +2,13 @@ import { mount, flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import SystemUpdatesTab from '@/apps/nas-system-settings/components/tabs/SystemUpdatesTab.vue';
 import { request } from '@/api/client';
-import { setLocale } from '@/i18n';
+import { formatDate, setLocale } from '@/i18n';
 import type { SystemUpdates } from '@/apps/nas-system-settings/types/update';
 
 vi.mock('@/api/client', () => ({ request: vi.fn() }));
 
 const bash = { id: 'bash', current: '5.2.37-1', version: '5.2.37-2', level: 'stable' as const };
-const idle: SystemUpdates = { packages: [bash], running: null, manageable: true };
+const idle: SystemUpdates = { packages: [bash], running: null, manageable: true, checkedAt: null };
 
 function answer(...states: SystemUpdates[]) {
   const queue = [...states];
@@ -98,7 +98,7 @@ describe('system updates', () => {
     answer(
       { ...idle, running: 'refresh' },
       { ...idle, running: 'refresh' },
-      { packages: [], running: null, manageable: true },
+      { packages: [], running: null, manageable: true, checkedAt: null },
     );
     const wrapper = mountTab();
     await flushPromises();
@@ -110,12 +110,11 @@ describe('system updates', () => {
     expect(
       wrapper.get('[data-testid="system_packages_row_bash"] input').attributes('disabled'),
     ).toBeDefined();
-    expect(wrapper.find('[data-testid="system_updates_refresh"]').exists()).toBe(false);
     expect(
       wrapper.get('[data-testid="system_updates_all_input"]').attributes('disabled'),
     ).toBeDefined();
     expect(
-      wrapper.get('[data-testid="system_updates_recheck"]').attributes('disabled'),
+      wrapper.get('[data-testid="system_updates_refresh"]').attributes('disabled'),
     ).toBeDefined();
     expect(
       wrapper.get('[data-testid="system_updates_apply"]').attributes('disabled'),
@@ -150,8 +149,9 @@ describe('system updates', () => {
     const wrapper = mountTab();
     await flushPromises();
 
-    const button = wrapper.get('[data-testid="system_updates_recheck"]');
+    const button = wrapper.get('[data-testid="system_updates_refresh"]');
     expect(button.attributes('aria-label')).toBe('Controlla aggiornamenti');
+    expect(button.attributes('title')).toBe('Controlla aggiornamenti');
     expect(button.attributes('disabled')).toBeUndefined();
     await button.trigger('click');
     await flushPromises();
@@ -194,7 +194,25 @@ describe('system updates', () => {
 
     expect(wrapper.find('[data-testid="system_updates_apply"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="system_updates_refresh"]').exists()).toBe(true);
-    expect(wrapper.find('[data-testid="system_updates_recheck"]').exists()).toBe(false);
     wrapper.unmount();
+  });
+
+  it('shows when the package index was last refreshed', async () => {
+    answer(idle);
+    const never = mountTab();
+    await flushPromises();
+    expect(never.get('[data-testid="system_updates_checked"]').text()).toBe(
+      'Nessun controllo eseguito',
+    );
+    never.unmount();
+
+    const at = Date.UTC(2026, 11, 23, 8, 0);
+    answer({ ...idle, checkedAt: at });
+    const checked = mountTab();
+    await flushPromises();
+    expect(checked.get('[data-testid="system_updates_checked"]').text()).toBe(
+      `Ultimo controllo ${formatDate(at)}`,
+    );
+    checked.unmount();
   });
 });

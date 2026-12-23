@@ -33,4 +33,7 @@ no API behind it yet. The reset that brings the NAS back to the wizard is in the
 
 The Updates tab shows `components/LauncherUpdates.vue` first, with the current and available
 versions and its own GET/POST `/api/launcher/updates` for the launcher software. Underneath are the
-system packages, with their own selection and API. Both operations are simulated in memory.
+system packages, with their own selection and API, in a table of bounded height whose rows scroll.
+Both sections check from a refresh icon with its name as tooltip and show `checkedAt`, the time of
+the last check kept by the backend in the `updates` section of the settings. The token line says in
+words whether a repository token is configured, with what that means as tooltip. Both operations are simulated in memory.

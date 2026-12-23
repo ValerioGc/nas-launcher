@@ -207,3 +207,21 @@ async fn a_step_left_with_no_update_running_is_a_real_interruption() {
     settle(&db, &path, Duration::from_millis(1), 50, || async { false }).await;
     assert_eq!(recorded(&db).await.len(), 1);
 }
+
+#[tokio::test]
+async fn each_check_keeps_its_own_time_and_leaves_the_other_one() {
+    let db = crate::services::database::open_in_memory()
+        .await
+        .expect("database");
+    assert_eq!(checks(&db).await, Checks::default());
+
+    record_check(&db, |checks| &mut checks.packages).await;
+    let first = checks(&db).await;
+    assert!(first.packages.is_some());
+    assert_eq!(first.components, None);
+
+    record_check(&db, |checks| &mut checks.components).await;
+    let both = checks(&db).await;
+    assert_eq!(both.packages, first.packages);
+    assert!(both.components.is_some());
+}

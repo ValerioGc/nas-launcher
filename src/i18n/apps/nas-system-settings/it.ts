@@ -7,8 +7,8 @@ export default {
   nasNameAddress: 'Dalla rete locale il NAS si apre anche con l’indirizzo {host}.',
   power: 'Alimentazione',
   networkSettings: 'Rete',
-  powerReal:
-    'Le regole agiscono sulla macchina. Spegnimento, riavvio e accensione vengono eseguiti realmente.',
+  powerIntro:
+    'Regole personalizzate per accendere, spegnere o riavviare il NAS in giorni e orari stabiliti, e spegnimento automatico dello schermo collegato.',
   networkReadOnly: 'Modifica della rete non disponibile in questa installazione.',
   currentNetwork: 'Connessione attuale',
   availableNetworks: 'Reti disponibili',
@@ -121,7 +121,7 @@ export default {
   screen: 'Schermo collegato',
   screenOffMinutes: 'Spegnimento schermo (minuti)',
   screenNote:
-    'Valido per il monitor collegato al NAS. Dopo il tempo indicato senza uso di tastiera o mouse lo schermo si spegne. Alla ripresa è richiesto di nuovo l’accesso.',
+    'Lo schermo si spegne dopo i minuti indicati senza attività di tastiera o mouse. Alla riattivazione è richiesto un nuovo accesso.',
   newPowerRule: 'Nuova regola',
   powerRules: 'Regole pianificate',
   weekdays: 'Giorni feriali',
@@ -135,8 +135,6 @@ export default {
   sunday: 'Domenica',
   launcherUpdates: 'Aggiornamenti del NAS',
   systemUpdates: 'Aggiornamenti di sistema',
-  launcherUpdatesDescription:
-    'Launcher, gateway e configurazione guidata vengono controllati e aggiornati insieme.',
   nasComponent_launcher: 'Launcher e interfaccia',
   nasComponent_gateway: 'Gateway',
   nasComponent_wizard: 'Wizard',
@@ -161,8 +159,7 @@ export default {
   wifiProblem_noNetworkManager: 'Servizio di rete non disponibile.',
   wifiProblemHint_noNetworkManager: 'Senza il servizio di rete non è possibile cercare reti.',
   wifiProblem_listFailed: 'Ricerca non riuscita.',
-  wifiProblemHint_listFailed:
-    'La scheda Wi-Fi non ha restituito l’elenco delle reti. È possibile riprovare con il pulsante in alto.',
+  wifiProblemHint_listFailed: 'La scheda Wi-Fi non ha restituito l’elenco delle reti.',
   themeType: 'Tipo tema',
   desktopIconSize: 'Dimensione icone del desktop',
   iconSize_small: 'Piccole',
@@ -186,6 +183,14 @@ export default {
   topography: 'Curve di livello',
   mesh: 'Esagoni',
   launcherToken: 'Token repository',
+  launcherTokenSet: 'Configurato',
+  launcherTokenMissing: 'Non configurato',
+  launcherTokenSetHint:
+    'I controlli degli aggiornamenti usano il token impostato nel Gestore applicazioni.',
+  launcherTokenMissingHint:
+    'I repository pubblici non richiedono un token. Il token si imposta nelle impostazioni del Gestore applicazioni.',
+  lastCheck: 'Ultimo controllo {when}',
+  neverChecked: 'Nessun controllo eseguito',
   updatesIntro: 'Versioni disponibili per i componenti del NAS e per i pacchetti di sistema.',
   launcherNoRepository:
     'Nessun repository configurato per il launcher, aggiornamento non disponibile.',
@@ -239,13 +244,13 @@ export default {
   accountPasswordChanged: 'Password cambiata. Le altre sessioni sono state chiuse.',
   accountEmail: 'Email di recupero',
   accountEmailNote:
-    'Con il recupero attivo, l’indirizzo riceve il codice per reimpostare la password dalla pagina di accesso. L’indirizzo è valido solo dopo la verifica.',
+    'Indirizzo a cui viene inviato il codice per reimpostare la password dalla pagina di accesso. L’indirizzo diventa utilizzabile dopo la verifica.',
   accountRecoverySwitch: 'Recupero della password via email',
   accountRecoveryOn:
-    'Recupero via email attivo. Con un indirizzo verificato, la pagina di accesso consente di reimpostare la password.',
+    'Recupero via email attivo. La password si reimposta dalla pagina di accesso con il codice inviato all’indirizzo verificato.',
   accountRecoveryOff: 'Recupero via email disattivato. I codici già inviati non sono più validi.',
-  accountEmailCurrent: 'Indirizzo verificato {email}',
-  accountEmailNone: 'Nessun indirizzo di recupero.',
+  accountEmailCurrent: 'Indirizzo di recupero {email}',
+  accountEmailNone: 'Nessun indirizzo di recupero verificato.',
   accountEmailUnavailable:
     'Il recupero via email richiede un server di posta in uscita configurato nell’app Email.',
   accountEmailNotInstalled:

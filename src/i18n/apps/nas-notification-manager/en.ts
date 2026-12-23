@@ -93,13 +93,13 @@ export default {
   notice_taskFailed_message: 'Operation “{name}” not completed. {reason}',
   notice_diskWithoutSpareKey_title: 'Encrypted disk without a password',
   notice_diskWithoutSpareKey_message:
-    'An encrypted disk opens only on this NAS: set a password or a recovery key in Disks.',
+    'The encrypted disk opens only on this NAS. Password and recovery key are set in the Disks app.',
   notice_developmentMode_title: 'NAS in development mode',
   notice_developmentMode_message:
-    'This NAS was installed without an encrypted system or a TPM 2.0: whoever takes one of its disks can read the data on it.',
+    'NAS installed without an encrypted system or a TPM 2.0. The data on its disks is readable by whoever obtains them.',
   notice_systemUnprotected_title: 'System disk not protected',
   notice_systemUnprotected_message:
-    'The system of this NAS is not on an encrypted disk, or there is no TPM 2.0: whoever takes its disks away can read the NAS on them. The installation manual explains what this means.',
+    'The NAS system is not on an encrypted disk or there is no TPM 2.0. The data on its disks is readable by whoever obtains them.',
   notice_appNotStarted_title: 'Application not started',
   notice_appNotStarted_message: '{app} installed, start failed ({reason}).',
   notice_settingsSaved_title: 'Settings saved',

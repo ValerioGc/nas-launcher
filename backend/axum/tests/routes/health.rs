@@ -280,6 +280,17 @@ async fn no_journal_where_the_terminal_is_disabled() {
 }
 
 #[tokio::test]
+async fn the_performance_tracing_is_off_where_the_machine_cannot_run_it() {
+    let (status, body) = get("/api/terminal/performance").await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        body,
+        serde_json::json!({ "enabled": false, "running": false })
+    );
+}
+
+#[tokio::test]
 async fn the_launcher_no_longer_serves_shell_sessions_or_command_input() {
     let router = session().await;
     assert_eq!(get("/api/terminal/session").await.0, StatusCode::NOT_FOUND);

@@ -21,7 +21,6 @@ import CommonSegmented from '@/components/commons/CommonSegmented.vue';
 
 type Level = Extract<NotificationTone, 'info' | 'warning' | 'error'> | '';
 
-const SHOWN = 5;
 const LEVELS: { value: Level; label: string; icon: string }[] = [
   { value: 'info', label: 'info', icon: infoIcon },
   { value: 'warning', label: 'warning', icon: warningIcon },
@@ -38,7 +37,6 @@ const listed = computed(() =>
     ? notifications.items.filter((item) => item.tone === level.value)
     : notifications.items,
 );
-const hidden = computed(() => Math.max(0, listed.value.length - SHOWN));
 
 watch(open, (isOpen) => {
   if (!isOpen) {
@@ -61,6 +59,7 @@ function showAll() {
     :label="notifications.unread ? String(notifications.unread) : undefined"
     align="end"
     width="wide"
+    height="fixed"
   >
     <li v-if="notifications.error" role="presentation">
       <p role="alert">{{ notifications.error }}</p>
@@ -70,7 +69,7 @@ function showAll() {
     </li>
 
     <li
-      v-for="item in listed.slice(0, SHOWN)"
+      v-for="item in listed"
       :key="item.id"
       class="notification_row"
       role="presentation"
@@ -128,7 +127,6 @@ function showAll() {
         @click="showAll"
       >
         {{ t('openNotifications') }}
-        <span v-if="hidden" class="notification_hidden">+{{ hidden }}</span>
         <CommonIcon :src="enterIcon" size="small" tinted />
       </button>
     </li>
@@ -178,10 +176,13 @@ function showAll() {
 
 .notification_footer {
   @extend %stack;
+  position: sticky;
+  bottom: -$space_2;
   gap: $space_2;
-  margin-top: $space_2;
-  padding-top: $space_2;
+  margin-top: auto;
+  padding: $space_2 0;
   border-top: $border_thin solid var(--surface-border);
+  background: var(--surface);
 }
 
 .notification_all {
@@ -190,12 +191,6 @@ function showAll() {
   border: 0;
   color: var(--accent);
   font-weight: 600;
-}
-
-.notification_hidden {
-  @extend %badge;
-  border-color: var(--accent);
-  color: var(--accent);
 }
 
 </style>

@@ -2,9 +2,9 @@ import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import CommonDropdown from '@/components/commons/CommonDropdown.vue';
 
-function mountDropdown() {
+function mountDropdown(height?: 'auto' | 'fixed') {
   return mount(CommonDropdown, {
-    props: { icon: '/power.svg', triggerLabel: 'Azioni di sistema' },
+    props: { icon: '/power.svg', triggerLabel: 'Azioni di sistema', height },
     slots: { default: '<li><button type="button">Riavvia</button></li>' },
     attachTo: document.body,
   });
@@ -17,6 +17,22 @@ describe('CommonDropdown', () => {
     expect(trigger.attributes('aria-expanded')).toBe('false');
     expect(wrapper.find('[data-testid="common_dropdown_content"]').exists()).toBe(false);
     wrapper.unmount();
+  });
+
+  it('keeps a fixed height only when asked to', async () => {
+    const auto = mountDropdown();
+    await auto.get('[data-testid="common_dropdown_trigger"]').trigger('click');
+    expect(auto.get('[data-testid="common_dropdown_content"]').classes()).not.toContain(
+      'common_dropdown_content_fixed',
+    );
+    auto.unmount();
+
+    const fixed = mountDropdown('fixed');
+    await fixed.get('[data-testid="common_dropdown_trigger"]').trigger('click');
+    expect(fixed.get('[data-testid="common_dropdown_content"]').classes()).toContain(
+      'common_dropdown_content_fixed',
+    );
+    fixed.unmount();
   });
 
   it('opens on click and closes again on a second click', async () => {

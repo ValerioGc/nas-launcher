@@ -81,8 +81,11 @@ async fn discovery_status() -> Json<DiscoveryStatus> {
 
 /// The Debian upgrades available and the job in progress
 #[utoipa::path(get, path = "/system/updates", responses((status = OK, body = SystemUpdates)))]
-async fn updates(State(s): State<Session>) -> Result<Json<SystemUpdates>, ApiFailure> {
-    system_updates::state(&s).await.map(Json)
+async fn updates(
+    State(s): State<Session>,
+    State(db): State<SqlitePool>,
+) -> Result<Json<SystemUpdates>, ApiFailure> {
+    system_updates::state(&db, &s).await.map(Json)
 }
 
 /// Refreshes the package index
@@ -124,9 +127,12 @@ async fn apply_updates(
 
 /// The components of the NAS (launcher, gateway, wizard) and the updates the last check found
 #[utoipa::path(get, path = "/launcher/updates", responses((status = OK, body = NasUpdates)))]
-async fn launcher_update(State(s): State<Session>) -> Json<NasUpdates> {
+async fn launcher_update(
+    State(s): State<Session>,
+    State(db): State<SqlitePool>,
+) -> Json<NasUpdates> {
     let session = s.0.read().await;
-    Json(nas_system_settings::updates::state(&session).await)
+    Json(nas_system_settings::updates::state(&db, &session).await)
 }
 
 /// Checks NAS component repositories for available releases.

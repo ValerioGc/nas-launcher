@@ -113,7 +113,7 @@ pub fn watchdog_dropin() -> PathBuf {
     systemd_dir().join(WATCHDOG_DROPIN)
 }
 
-async fn service_state() -> ServiceState {
+pub async fn service_state() -> ServiceState {
     if !utils::is_real(Mode::Performance) {
         return ServiceState {
             enabled: false,

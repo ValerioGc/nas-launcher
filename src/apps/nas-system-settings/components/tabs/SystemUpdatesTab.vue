@@ -1,7 +1,7 @@
 <script setup lang="ts">
 
 import { computed, ref } from 'vue';
-import { t } from '@/i18n';
+import { formatDate, t } from '@/i18n';
 import { useResource } from '@/composables/useResource';
 import { usePolling } from '@/composables/usePolling';
 import type { SystemPackage, SystemUpdates } from '@/apps/nas-system-settings/types/update';
@@ -38,6 +38,11 @@ const chosenCount = computed(
 );
 const allChosen = computed(
   () => packageIds.value.length > 0 && chosenCount.value === packageIds.value.length,
+);
+const checkedAt = computed(() =>
+  data.value?.checkedAt
+    ? t('lastCheck', { when: formatDate(data.value.checkedAt) })
+    : t('neverChecked'),
 );
 
 function choose(id: string, chosen: boolean) {
@@ -80,18 +85,19 @@ usePolling(
     >
       <header class="settings_heading">
         <h2>{{ t('systemUpdates') }}</h2>
-        <div v-if="data?.packages.length" class="app_toolbar">
+        <div class="app_toolbar">
           <button
             type="button"
             :disabled="!idle"
             :aria-label="t('checkUpdates')"
             :title="t('checkUpdates')"
-            data-testid="system_updates_recheck"
+            data-testid="system_updates_refresh"
             @click="refresh"
           >
             <CommonIcon :src="refreshIcon" />
           </button>
           <button
+            v-if="data?.packages.length"
             type="button"
             class="primary"
             :disabled="!idle || !selected.length"
@@ -101,16 +107,9 @@ usePolling(
             {{ t('applyUpdates') }}
           </button>
         </div>
-        <button
-          v-else
-          type="button"
-          :disabled="!idle"
-          data-testid="system_updates_refresh"
-          @click="refresh"
-        >
-          {{ t('checkUpdates') }}
-        </button>
       </header>
+
+      <p v-if="data" class="muted" data-testid="system_updates_checked">{{ checkedAt }}</p>
 
       <p v-if="data && !data.manageable" class="muted" data-testid="system_updates_readonly">
         {{ t('aptReadOnly') }}
@@ -167,14 +166,8 @@ usePolling(
 <style scoped lang="scss">
 
 .common_table.system_updates_list {
-  overflow: visible;
-  max-height: none;
+  max-height: $system_updates_height;
   transition: opacity $duration_fast;
-
-  // Covers the padding of the scrolling section, where the rows would show above the header.
-  :deep(th) {
-    top: -$focus_offset;
-  }
 }
 
 .system_updates_busy {

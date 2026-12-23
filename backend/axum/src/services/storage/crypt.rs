@@ -418,7 +418,7 @@ pub async fn report_spare_keys(db: &SqlitePool) {
             Notice::new(
                 "diskWithoutSpareKey",
                 "Encrypted disk without a password",
-                "An encrypted disk opens only on this NAS: set a password or a recovery key in Disks.",
+                "The encrypted disk opens only on this NAS. Password and recovery key are set in the Disks app.",
             ),
         )
         .await;

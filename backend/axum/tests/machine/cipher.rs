@@ -179,7 +179,7 @@ async fn updates_the_engine_alone_without_restarting_the_nas() {
     machine.fail_unit(unit, None);
 
     installed(machine, Some("0.2.0"));
-    let after = updates::state(&session).await;
+    let after = updates::state(&db, &session).await;
     assert!(after
         .components
         .iter()

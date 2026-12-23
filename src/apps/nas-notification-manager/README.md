@@ -11,9 +11,9 @@
   The magnifier opens nas-log-manager, an external application, on the notification
   (`/apps/nas-log-manager/?notification=<id>`); it is disabled while nas-log-manager is not installed,
   and shown only on warnings and errors, the only ones nas-log-manager holds.
-- `NotificationDropdown.vue`: the latest five **unread** notifications, the unread count, removal
-  through an icon laid over the row, and a link into the application saying how many were left
-  out. Above the link three icons (`CommonSegmented` with `icon-only`) narrow the list to
+- `NotificationDropdown.vue`: every **unread** notification in a menu of fixed height
+  (`CommonDropdown` with `height="fixed"`) whose rows scroll, the unread count, removal through an
+  icon laid over the row, and a link into the application that stays at the bottom. Above the link three icons (`CommonSegmented` with `icon-only`) narrow the list to
   information, warnings or errors, with the name of the level as tooltip. A second press on the
   chosen icon shows every level again, and closing the menu does the same.
 - `NotificationToasts.vue`: the one place where notifications pop up on screen, mounted by

@@ -17,11 +17,13 @@ const emit = defineEmits<{
 
 const appsStore = useAppsStore();
 
+/** Each application sits in its own category; the system folder takes the uncategorised system ones. */
 function inFolder(app: ShellApp, folder: string) {
   if (folder === 'all') {
     return true;
   }
-  return folder === 'system' ? app.system || app.category === 'system' : app.category === folder;
+  const category = app.category || (app.system ? 'system' : null);
+  return category === folder;
 }
 
 const listedApps = computed(() =>

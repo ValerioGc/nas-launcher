@@ -1639,6 +1639,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/terminal/performance': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Whether the performance tracing is turned on, which the view of its journal follows */
+    get: operations['getTerminalPerformance'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/settings/terminal': {
     parameters: {
       query?: never;
@@ -2175,6 +2192,11 @@ export interface components {
       tokenConfigured: boolean;
       /** @description An update is being installed or checked after its restart. */
       updating: boolean;
+      /**
+       * Format: int64
+       * @description When the repositories were last asked for new releases, in milliseconds.
+       */
+      checkedAt?: number | null;
     };
     /** @description A share as the disk manager shows it. */
     NetworkDisk: components['schemas']['Definition'] & {
@@ -2666,6 +2688,11 @@ export interface components {
       packages: components['schemas']['Package'][];
       running?: components['schemas']['Job'] | null;
       manageable: boolean;
+      /**
+       * Format: int64
+       * @description When the NAS last refreshed the package index, in milliseconds.
+       */
+      checkedAt?: number | null;
     };
     /** @description One operation, as the widget lists it. */
     Task: {
@@ -7556,6 +7583,44 @@ export interface operations {
         };
         content: {
           'text/event-stream': string;
+        };
+      };
+      /** @description The request was refused */
+      '4XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description The launcher or the machine could not answer */
+      '5XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getTerminalPerformance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ServiceState'];
         };
       };
       /** @description The request was refused */

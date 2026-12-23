@@ -170,7 +170,7 @@ async fn report_security_state(db: &SqlitePool, path: &Path) {
             Notice::new(
                 "systemUnprotected",
                 "System disk not protected",
-                "The system of this NAS is not on an encrypted disk, or there is no TPM 2.0: whoever takes its disks away can read the NAS on them. The installation manual explains what this means.",
+                "The NAS system is not on an encrypted disk or there is no TPM 2.0. The data on its disks is readable by whoever obtains them.",
             ),
         )
         .await;

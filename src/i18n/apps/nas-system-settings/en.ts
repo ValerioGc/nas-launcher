@@ -7,7 +7,8 @@ export default {
   nasNameAddress: 'On the local network the NAS also opens at {host}.',
   power: 'Power',
   networkSettings: 'Network',
-  powerReal: 'The rules act on the machine. Shutdown, restart and power on really happen.',
+  powerIntro:
+    'Custom rules that power the NAS on, shut it down or restart it on chosen days and times, and automatic turn-off of the connected screen.',
   networkReadOnly: 'Changing the network is not available in this installation.',
   currentNetwork: 'Current connection',
   availableNetworks: 'Available networks',
@@ -119,7 +120,7 @@ export default {
   screen: 'Connected screen',
   screenOffMinutes: 'Screen off (minutes)',
   screenNote:
-    'Applies to the monitor connected to the NAS. After the given time without keyboard or mouse use the screen turns off. On resume a new sign-in is required.',
+    'The screen turns off after the given minutes without keyboard or mouse activity. A new sign-in is required when it wakes up.',
   newPowerRule: 'New rule',
   powerRules: 'Scheduled rules',
   weekdays: 'Weekdays',
@@ -133,8 +134,6 @@ export default {
   sunday: 'Sunday',
   launcherUpdates: 'NAS updates',
   systemUpdates: 'System updates',
-  launcherUpdatesDescription:
-    'Launcher, gateway and setup wizard are checked and updated together.',
   nasComponent_launcher: 'Launcher and interface',
   nasComponent_gateway: 'Gateway',
   nasComponent_wizard: 'Wizard',
@@ -159,8 +158,7 @@ export default {
   wifiProblem_noNetworkManager: 'Network service unavailable.',
   wifiProblemHint_noNetworkManager: 'Without the network service, networks cannot be searched.',
   wifiProblem_listFailed: 'The search failed.',
-  wifiProblemHint_listFailed:
-    'The Wi-Fi adapter did not return the list of networks. A new search is possible with the button at the top.',
+  wifiProblemHint_listFailed: 'The Wi-Fi adapter did not return the list of networks.',
   themeType: 'Theme type',
   desktopIconSize: 'Desktop icon size',
   iconSize_small: 'Small',
@@ -184,6 +182,13 @@ export default {
   topography: 'Contour lines',
   mesh: 'Hexagons',
   launcherToken: 'Repository token',
+  launcherTokenSet: 'Configured',
+  launcherTokenMissing: 'Not configured',
+  launcherTokenSetHint: 'Update checks use the token set in App Manager.',
+  launcherTokenMissingHint:
+    'Public repositories need no token. The token is set in the App Manager settings.',
+  lastCheck: 'Last check {when}',
+  neverChecked: 'No check run yet',
   updatesIntro: 'Available versions of the NAS components and of the system packages.',
   launcherNoRepository: 'No repository configured for the launcher, update not available.',
   disconnectWifi: 'Disconnect Wi-Fi',
@@ -234,13 +239,13 @@ export default {
   accountPasswordChanged: 'Password changed. The other sessions have been closed.',
   accountEmail: 'Recovery email',
   accountEmailNote:
-    'With recovery on, the address receives the code to reset the password from the sign-in page. The address is valid only after verification.',
+    'Address that receives the code to reset the password from the sign-in page. The address becomes usable after verification.',
   accountRecoverySwitch: 'Password recovery by email',
   accountRecoveryOn:
-    'Email recovery on. With a verified address, the sign-in page allows resetting the password.',
+    'Email recovery on. The password is reset from the sign-in page with the code sent to the verified address.',
   accountRecoveryOff: 'Email recovery off. Codes already sent are no longer valid.',
-  accountEmailCurrent: 'Verified address {email}',
-  accountEmailNone: 'No recovery address.',
+  accountEmailCurrent: 'Recovery address {email}',
+  accountEmailNone: 'No verified recovery address.',
   accountEmailUnavailable:
     'Email recovery requires an outgoing mail server configured in the Email app.',
   accountEmailNotInstalled:

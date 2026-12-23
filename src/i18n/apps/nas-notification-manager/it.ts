@@ -93,13 +93,13 @@ export default {
   notice_taskFailed_message: 'Operazione «{name}» non completata. {reason}',
   notice_diskWithoutSpareKey_title: 'Disco cifrato senza password',
   notice_diskWithoutSpareKey_message:
-    'Un disco cifrato si apre solo su questo NAS: imposta una password o una chiave di recupero in Dischi.',
+    'Il disco cifrato si apre solo su questo NAS. Password e chiave di recupero si impostano nell’app Dischi.',
   notice_developmentMode_title: 'NAS in modalità sviluppo',
   notice_developmentMode_message:
-    'Il NAS è installato senza sistema cifrato o TPM 2.0: chi prende uno dei suoi dischi può leggerne i dati.',
+    'NAS installato senza sistema cifrato né TPM 2.0. I dati dei dischi sono leggibili da chi ne entra in possesso.',
   notice_systemUnprotected_title: 'Disco di sistema non protetto',
   notice_systemUnprotected_message:
-    'Il sistema del NAS non è su un disco cifrato, o manca un TPM 2.0: chi porta via i suoi dischi può leggerne i dati. Il manuale di installazione spiega cosa comporta.',
+    'Il sistema del NAS non è su un disco cifrato o manca un TPM 2.0. I dati dei dischi sono leggibili da chi ne entra in possesso.',
   notice_appNotStarted_title: 'Applicazione non avviata',
   notice_appNotStarted_message: '{app} installata, avvio non riuscito ({reason}).',
   notice_settingsSaved_title: 'Impostazioni salvate',

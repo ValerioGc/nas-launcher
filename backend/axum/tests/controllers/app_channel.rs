@@ -18,16 +18,16 @@ async fn only_the_terminal_application_reaches_its_journal_and_settings() {
         "/api/settings/terminal",
         "/api/terminal/log",
         "/api/terminal/performance-log",
+        "/api/terminal/performance",
     ] {
         assert_eq!(send(&other, "GET", path, "").await, StatusCode::FORBIDDEN);
     }
     let terminal = routes()
         .layer(Extension(Caller("nas-system-terminal".to_owned())))
         .with_state(AppState::new(db));
-    assert_eq!(
-        send(&terminal, "GET", "/api/settings/terminal", "").await,
-        StatusCode::OK
-    );
+    for path in ["/api/settings/terminal", "/api/terminal/performance"] {
+        assert_eq!(send(&terminal, "GET", path, "").await, StatusCode::OK);
+    }
     assert_eq!(
         send(
             &terminal,

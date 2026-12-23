@@ -30,8 +30,9 @@ async fn lists_and_installs_the_upgrades_of_the_system() {
     let db = database::open_in_memory().await.expect("database");
     let session = Session(Arc::new(RwLock::new(SessionData::default())));
 
-    let state = system_updates::state(&session).await.expect("state");
+    let state = system_updates::state(&db, &session).await.expect("state");
     assert!(state.manageable);
+    assert_eq!(state.checked_at, None);
     assert_eq!(
         state
             .packages
@@ -95,6 +96,8 @@ async fn lists_and_installs_the_upgrades_of_the_system() {
         finished(&db, "apt-refresh").await,
         tasks::TaskState::Done
     ));
+    let refreshed = system_updates::state(&db, &session).await.expect("state");
+    assert!(refreshed.checked_at.is_some());
 }
 
 #[tokio::test]

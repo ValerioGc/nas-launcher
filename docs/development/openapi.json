@@ -5137,6 +5137,44 @@
         }
       }
     },
+    "/api/terminal/performance": {
+      "get": {
+        "summary": "Whether the performance tracing is turned on, which the view of its journal follows",
+        "operationId": "getTerminalPerformance",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceState"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request was refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The launcher or the machine could not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/settings/terminal": {
       "get": {
         "summary": "Terminal appearance settings.",
@@ -6801,6 +6839,11 @@
           "updating": {
             "type": "boolean",
             "description": "An update is being installed or checked after its restart."
+          },
+          "checkedAt": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "When the repositories were last asked for new releases, in milliseconds."
           }
         }
       },
@@ -8193,6 +8236,11 @@
           },
           "manageable": {
             "type": "boolean"
+          },
+          "checkedAt": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "When the NAS last refreshed the package index, in milliseconds."
           }
         }
       },

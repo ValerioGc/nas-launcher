@@ -51,16 +51,20 @@ describe('power schedule', () => {
     wrapper.unmount();
   });
 
-  it('warns that the rules only pretend to act, and stops warning when they do act', async () => {
+  it('describes the rules and warns only when they pretend to act', async () => {
     backend(true);
     const simulated = mount(PowerPlanningTab);
     await flushPromises();
+    expect(simulated.get('.settings_intro').text()).toContain(
+      'Regole personalizzate per accendere, spegnere o riavviare il NAS',
+    );
     expect(simulated.get('[data-testid="power_mode"]').text()).toContain('simulata');
     simulated.unmount();
     backend(false);
     const real = mount(PowerPlanningTab);
     await flushPromises();
-    expect(real.get('[data-testid="power_mode"]').text()).toContain('vengono eseguiti realmente');
+    expect(real.find('[data-testid="power_mode"]').exists()).toBe(false);
+    expect(real.text()).not.toContain('monitor collegato al NAS');
     real.unmount();
   });
 

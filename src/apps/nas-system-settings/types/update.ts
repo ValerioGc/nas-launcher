@@ -16,6 +16,8 @@ export interface SystemUpdates {
   packages: SystemPackage[];
   running: 'refresh' | 'upgrade' | null;
   manageable: boolean;
+  /** When the NAS last refreshed the package index, in milliseconds. */
+  checkedAt: number | null;
 }
 
 /** A part of the NAS released on its own. */
@@ -34,4 +36,6 @@ export interface NasUpdates {
   tokenConfigured: boolean;
   /** An update is being installed, or checked after its restart. */
   updating: boolean;
+  /** When the repositories were last asked for new releases, in milliseconds. */
+  checkedAt: number | null;
 }

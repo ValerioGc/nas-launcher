@@ -62,11 +62,10 @@ When('I change the general settings and the widget refresh', async ({ page, requ
     'non disponibile in questa installazione',
   );
 
-  await expect(page.getByTestId(/^system_updates_(refresh|apply)$/)).toBeDisabled();
+  await expect(page.getByTestId('system_updates_refresh')).toBeDisabled();
+  await expect(page.getByTestId('system_updates_checked')).toHaveText('Nessun controllo eseguito');
 
-  await expect(page.getByTestId('launcher_token').getByRole('img')).toHaveAccessibleName(
-    'Token configurato',
-  );
+  await expect(page.getByTestId('launcher_token_state')).toHaveText('Configurato');
   await expect(page.getByTestId('launcher_token')).not.toContainText('e2e');
 
   await page.removeLocatorHandler(toast);
@@ -231,7 +230,7 @@ Given('the system has many packages to update', async ({ page }) => {
     level: 'stable',
   }));
   await page.route('**/api/system/updates', (route) =>
-    route.fulfill({ json: { packages, running: null, manageable: true } }),
+    route.fulfill({ json: { packages, running: null, manageable: true, checkedAt: null } }),
   );
 });
 
@@ -246,15 +245,21 @@ When('I open the system updates and select every package', async ({ page }) => {
   await expect(page.getByTestId('system_updates_apply')).toBeEnabled();
 });
 
-Then('no package shows above the header while the list scrolls', async ({ page }) => {
+Then('only the rows of the package list scroll, below its header', async ({ page }) => {
   await page.getByTestId('system_packages_row_package-25').evaluate((row) => row.scrollIntoView());
-  const gap = await page
+  const list = await page
     .getByTestId('system_packages')
     .locator('th')
     .first()
     .evaluate((header) => {
-      const section = header.closest('.app_sections_content')!;
-      return header.getBoundingClientRect().top - section.getBoundingClientRect().top;
+      const table = header.closest('.common_table')!;
+      return {
+        gap: header.getBoundingClientRect().top - table.getBoundingClientRect().top,
+        scrolled: table.scrollTop,
+        bounded: table.clientHeight < table.scrollHeight,
+      };
     });
-  expect(Math.abs(gap)).toBeLessThan(1);
+  expect(Math.abs(list.gap)).toBeLessThan(1);
+  expect(list.scrolled).toBeGreaterThan(0);
+  expect(list.bounded).toBe(true);
 });

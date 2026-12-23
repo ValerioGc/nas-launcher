@@ -72,7 +72,7 @@ describe('application management', () => {
     const wrapper = mount(AppManager, { attachTo: document.body });
     await flushPromises();
     const system = wrapper.get('[data-testid="app_manager_app_nas-system-settings"]');
-    expect(system.text()).not.toContain('Di sistema');
+    expect(system.text()).not.toContain('Sistema');
     expect(system.attributes('aria-disabled')).toBe('true');
     await system.trigger('click');
     expect(wrapper.find('[data-testid="app_manager_actions"]').exists()).toBe(false);
@@ -110,7 +110,7 @@ describe('application management', () => {
     expect((toggle.element as HTMLInputElement).checked).toBe(true);
     await toggle.setValue(false);
     expect(rows()).toHaveLength(1);
-    expect(wrapper.text()).not.toContain('Di sistema');
+    expect(wrapper.text()).not.toContain('Sistema');
     await toggle.setValue(true);
     await wrapper.get('[data-testid="app_manager_app_nas-system-settings"]').trigger('contextmenu');
     await flushPromises();
@@ -383,7 +383,7 @@ describe('application management', () => {
       expect(wrapper.find('[data-testid="app_manager_state_mediaServer"]').exists()).toBe(false);
       expect(
         wrapper.get('[data-testid="app_manager_app_nas-system-settings"]').text(),
-      ).not.toContain('Di sistema');
+      ).not.toContain('Sistema');
       wrapper.unmount();
     },
   );

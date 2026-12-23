@@ -3,7 +3,7 @@
 import { computed, ref, watch } from 'vue';
 import { useResource } from '@/composables/useResource';
 import { request } from '@/api/client';
-import { t } from '@/i18n';
+import { formatDate, t } from '@/i18n';
 import type { NasUpdates } from '../types/update';
 
 import LauncherUpdateModal from './LauncherUpdateModal.vue';
@@ -28,6 +28,18 @@ const repository = computed(
 
 const pending = computed(
   () => data.value?.components.filter((item) => item.availableVersion) ?? [],
+);
+
+const checkedAt = computed(() =>
+  data.value?.checkedAt
+    ? t('lastCheck', { when: formatDate(data.value.checkedAt) })
+    : t('neverChecked'),
+);
+
+const token = computed(() =>
+  data.value?.tokenConfigured
+    ? { icon: successIcon, state: t('launcherTokenSet'), hint: t('launcherTokenSetHint') }
+    : { icon: infoIcon, state: t('launcherTokenMissing'), hint: t('launcherTokenMissingHint') },
 );
 
 // An update of the engine alone ends without a new sign-in, and the list shows its new version.
@@ -63,20 +75,20 @@ async function check() {
   >
     <header class="settings_heading">
       <h2>{{ t('launcherUpdates') }}</h2>
-      <!-- With updates found, the check is repeated from the icon next to the update. -->
-      <div v-if="pending.length" class="app_toolbar">
+      <div class="app_toolbar">
         <button
           type="button"
           :disabled="loading || checking || !repository"
           :aria-label="t('checkUpdates')"
           :title="t('checkUpdates')"
-          data-testid="launcher_recheck"
+          data-testid="launcher_check"
           @click="check"
         >
           <CommonSpinner v-if="checking" size="small" compact />
           <CommonIcon v-else :src="refreshIcon" />
         </button>
         <button
+          v-if="pending.length"
           type="button"
           class="primary"
           :disabled="loading || checking"
@@ -86,19 +98,9 @@ async function check() {
           {{ t('updateLauncher') }}
         </button>
       </div>
-      <button
-        v-else
-        type="button"
-        :disabled="loading || checking || !repository"
-        data-testid="launcher_check"
-        @click="check"
-      >
-        <CommonSpinner v-if="checking" size="small" compact />
-        {{ t('checkUpdates') }}
-      </button>
     </header>
 
-    <p class="muted">{{ t('launcherUpdatesDescription') }}</p>
+    <p v-if="data" class="muted" data-testid="launcher_checked">{{ checkedAt }}</p>
 
     <NasComponentVersions
       v-if="data?.components.length"
@@ -106,13 +108,11 @@ async function check() {
       testid="nas_components"
     />
 
-    <p v-if="data" class="token_state" data-testid="launcher_token">
+    <p v-if="data" class="token_state" :title="token.hint" data-testid="launcher_token">
       <span class="muted">{{ t('launcherToken') }}</span>
-      <CommonIcon
-        :src="data.tokenConfigured ? successIcon : infoIcon"
-        :label="t(data.tokenConfigured ? 'tokenConfigured' : 'tokenNotConfigured')"
-        size="small"
-      />
+      <CommonIcon :src="token.icon" size="small" />
+      <span data-testid="launcher_token_state">{{ token.state }}</span>
+      <span class="visually_hidden">{{ token.hint }}</span>
     </p>
 
     <SettingsStatus :loading="loading" :error="error || checkError" />

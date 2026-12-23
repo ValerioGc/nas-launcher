@@ -13,8 +13,9 @@ use crate::{
         notifications::{self, Notice, Tone},
         packages::{catalogue::Provider, credentials, forge},
         session::SessionData,
+        settings::{self, Section},
     },
-    utils::{self, Mode},
+    utils::{self, now_ms, Mode},
     widgets::services::tasks::{self, NewTask, TaskState, TaskUpdate},
 };
 use serde::{Deserialize, Serialize};
@@ -162,6 +163,33 @@ pub struct NasUpdates {
     pub token_configured: bool,
     /// An update is being installed or checked after its restart.
     pub updating: bool,
+    /// When the repositories were last asked for new releases, in milliseconds.
+    pub checked_at: Option<i64>,
+}
+
+/// When the NAS last looked for updates, kept across restarts.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Checks {
+    /// The repositories of the components.
+    pub components: Option<i64>,
+    /// The package index of the system.
+    pub packages: Option<i64>,
+}
+
+pub async fn checks(db: &SqlitePool) -> Checks {
+    settings::read(db, Section::Updates)
+        .await
+        .unwrap_or_default()
+}
+
+/// Records now as the time of the check `part` picks.
+pub async fn record_check(db: &SqlitePool, part: fn(&mut Checks) -> &mut Option<i64>) {
+    let mut done = checks(db).await;
+    *part(&mut done) = Some(now_ms());
+    if let Err(failure) = settings::write(db, Section::Updates, &done).await {
+        eprintln!("the time of the update check was not saved: {}", failure.1);
+    }
 }
 
 pub fn provider() -> Provider {
@@ -182,7 +210,7 @@ async fn installed() -> Vec<(Component, Option<String>)> {
     found
 }
 
-pub async fn state(session: &SessionData) -> NasUpdates {
+pub async fn state(db: &SqlitePool, session: &SessionData) -> NasUpdates {
     let available = &session.apps.available_updates;
     NasUpdates {
         components: installed()
@@ -201,6 +229,7 @@ pub async fn state(session: &SessionData) -> NasUpdates {
             .collect(),
         token_configured: credentials::launcher().await.is_some(),
         updating: update_running().await,
+        checked_at: checks(db).await.components,
     }
 }
 
@@ -312,7 +341,8 @@ pub async fn check(db: &SqlitePool, session: &mut SessionData) -> Result<NasUpda
         let notice = updates_notice(&found);
         notifications::announce(db, "nas-system-settings", Tone::Info, notice).await;
     }
-    Ok(state(session).await)
+    record_check(db, |checks| &mut checks.components).await;
+    Ok(state(db, session).await)
 }
 
 /// Downloads every available update and hands them over to the unit that installs them together.
@@ -320,7 +350,7 @@ pub async fn install_updates(
     db: &SqlitePool,
     session: &mut SessionData,
 ) -> Result<String, ApiFailure> {
-    let plan: Vec<(Component, String)> = state(session)
+    let plan: Vec<(Component, String)> = state(db, session)
         .await
         .components
         .into_iter()

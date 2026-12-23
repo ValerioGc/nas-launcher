@@ -9,12 +9,15 @@ interface Props {
   label?: string;
   align?: 'start' | 'end';
   width?: 'default' | 'wide';
+  /** A fixed height keeps the menu still while its content changes, and lets it scroll. */
+  height?: 'auto' | 'fixed';
 }
 
 const props = withDefaults(defineProps<Props>(), {
   align: 'start',
   label: undefined,
   width: 'default',
+  height: 'auto',
 });
 
 const open = defineModel<boolean>({ default: false });
@@ -72,6 +75,7 @@ onBeforeUnmount(() => {
           common_dropdown_content_start: props.align === 'start',
           common_dropdown_content_end: props.align === 'end',
           common_dropdown_content_wide: props.width === 'wide',
+          common_dropdown_content_fixed: props.height === 'fixed',
         }"
         role="menu"
         data-testid="common_dropdown_content"
@@ -112,6 +116,16 @@ onBeforeUnmount(() => {
 
     &.common_dropdown_content_wide {
       min-width: min($dropdown_wide_width, calc(100vw - #{$space_8}));
+    }
+
+    &.common_dropdown_content_fixed {
+      display: flex;
+      flex-direction: column;
+      height: min($dropdown_fixed_height, 70svh);
+
+      > :slotted(li) {
+        flex-shrink: 0;
+      }
     }
 
     &_start {
