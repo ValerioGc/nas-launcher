@@ -210,8 +210,8 @@ export default {
   launcherUpdateConfirm:
     'Durante l’aggiornamento il NAS non è raggiungibile per qualche minuto. Al termine è richiesto un nuovo accesso.',
   startUpdate: 'Avvia aggiornamento',
-  updateStep_downloading: 'Scaricamento in corso',
-  updateStep_downloadingComponent: 'Scaricamento e verifica di {component} in corso',
+  updateStep_downloading: 'Download in corso',
+  updateStep_downloadingComponent: 'Download e verifica di {component} in corso',
   updateStep_verifying: 'Verifica dell’integrità del pacchetto in corso',
   updateStep_installing: 'Copia di sicurezza e installazione in corso',
   updateStep_installingCipher: 'Installazione del motore di cifratura in corso',

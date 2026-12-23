@@ -117,14 +117,14 @@ describe('LauncherUpdateModal', () => {
     byTestId('launcher_update_start')?.click();
     await flushPromises();
     expect(request).toHaveBeenCalledWith('/launcher/updates', { method: 'POST', body: '{}' });
-    expect(byTestId('launcher_update_step')?.textContent).toContain('Scaricamento in corso');
+    expect(byTestId('launcher_update_step')?.textContent).toContain('Download in corso');
     expect(planned('launcher_update_working_wizard')).toBe('Wizard 0.1.3 0.1.4');
     expect(byTestId('common_modal_close')).toBeNull();
 
     respond = () => [task('downloading-wizard', 'running', 45)];
     await tick();
     expect(byTestId('launcher_update_step')?.textContent).toContain(
-      'Scaricamento e verifica di Wizard',
+      'Download e verifica di Wizard',
     );
     respond = () => [task('verifying', 'running', 80)];
     await tick();
@@ -199,7 +199,7 @@ describe('LauncherUpdateModal', () => {
 
     expect(byTestId('launcher_update_failed')).toBeNull();
     expect(byTestId('launcher_update_step')?.textContent).toContain(
-      'Scaricamento e verifica di Wizard',
+      'Download e verifica di Wizard',
     );
     wrapper.unmount();
   });
