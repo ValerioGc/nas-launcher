@@ -65,6 +65,34 @@ describe('the text of a notification', () => {
     ).toBe('Gateway without answers for 3 min, now reachable again.');
   });
 
+  it('says in plain words why an update failed, when, and which version runs', () => {
+    setLocale('it');
+    const rolledBack = notice({
+      key: 'launcherRolledBack',
+      params: { stage: 'updateAfterRestart', cause: 'updateLauncher', version: '0.9.14' },
+    });
+    expect(noticeMessage(rolledBack)).toBe(
+      'Aggiornamento non riuscito dopo il riavvio, il launcher non risponde. È stata ripristinata la versione precedente (0.9.14).',
+    );
+    const refused = notice({ key: 'launcherUpdateFailed', params: { cause: 'updateSpace' } });
+    expect(noticeMessage(refused)).toBe(
+      'Aggiornamento non avviato, lo spazio libero non basta per il backup. Nessuna modifica applicata.',
+    );
+  });
+
+  it('gives the start and the length of a network outage', () => {
+    const restored = notice({
+      key: 'networkRestored',
+      params: { downAt: String(Date.UTC(2026, 11, 23, 21, 45)), minutes: '13' },
+    });
+    expect(noticeMessage(restored)).toMatch(
+      /^Connection available again\. Outage started on .*26.*, lasting 13 min\.$/,
+    );
+    expect(noticeMessage(notice({ key: 'networkNoRouter' }))).toContain(
+      'No address from the router',
+    );
+  });
+
   it('has no link for a notification without a known key', () => {
     expect(noticeParts(notice({}))).toBeNull();
     expect(noticeParts(notice({ key: 'settingsSaved' }))).toBeNull();

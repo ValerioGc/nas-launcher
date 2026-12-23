@@ -150,8 +150,10 @@ refused sign-ins are off; `launcherUpdateAvailable` (`version`, `current`), once
 `componentUpdateAvailable` (`component` `gateway` or `wizard`, `version`, `current`), once per
 version, while the notification log keeps a single `nasUpdatesAvailable` for all the components;
 `launcherUpdated`, `nasUpdated` (`components` updated together, `version`),
-`launcherRolledBack`, `launcherUpdateFailed` and `launcherUpdateInterrupted`
-(`version`, `reason`); `appUpdatesAvailable` (`count`, `apps` the names), only from the automatic
+`launcherRolledBack` and `launcherRollbackFailed` (`version`, `reason`, `stage`
+`updateAfterRestart` or `updateDuringInstall`, `cause` such as `updateLauncher` or `updateInternet`),
+`launcherUpdateFailed` (`version`, `reason`, `cause`) and `launcherUpdateInterrupted`
+(`version`, `step`, `reason`); `appUpdatesAvailable` (`count`, `apps` the names), only from the automatic
 check of the Application manager, once per set of new releases; `systemUpdatesAvailable` (`count`, `security`, `stable`, `other`, and
 `packages`, one `name current -> version (level)` per line). While a provider is installed, the
 launcher looks for a launcher update and for system upgrades every six hours, so these events do

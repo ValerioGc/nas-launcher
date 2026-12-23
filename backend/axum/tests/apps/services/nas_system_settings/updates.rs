@@ -103,27 +103,86 @@ async fn the_version_installed_is_read_from_the_binary_of_each_component() {
 }
 
 #[test]
-fn a_rolled_back_or_refused_update_says_why() {
-    let (notice, tone) = outcome("rolled-back the new launcher does not answer", "0.1.6");
+fn a_failed_update_names_its_cause_and_stage_without_the_technical_reason() {
+    let (notice, tone) = outcome(
+        "rolled-back after the restart the launcher does not answer",
+        "0.1.6",
+    );
     assert_eq!(notice.key, "launcherRolledBack");
-    assert!(notice
-        .message
-        .ends_with("(the new launcher does not answer)."));
-    assert_eq!(notice.params["reason"], "the new launcher does not answer");
+    assert_eq!(
+        notice.message,
+        "Update failed after the restart, the launcher does not answer. The previous version was restored (0.1.6)."
+    );
+    assert_eq!(notice.params["stage"], "updateAfterRestart");
+    assert_eq!(notice.params["cause"], "updateLauncher");
     assert_eq!(tone, Tone::Error);
 
     let (notice, tone) = outcome(
-        "rollback-failed the launcher does not answer, and the previous version does not work either (the launcher does not answer)",
+        "rollback-failed the NAS no longer reaches api.github.com, and the previous version does not work either (the NAS no longer reaches api.github.com)",
         "0.1.6",
     );
     assert_eq!(notice.key, "launcherRollbackFailed");
-    assert!(notice.message.contains("could not be fully restored"));
-    assert!(notice.params["reason"].starts_with("the launcher does not answer, and"));
+    assert_eq!(notice.params["stage"], "updateDuringInstall");
+    assert_eq!(notice.params["cause"], "updateInternet");
+    assert!(notice.message.contains("not fully restored"));
+    assert!(!notice.message.contains("api.github.com"));
     assert_eq!(tone, Tone::Error);
 
-    let (notice, _) = outcome("failed the release has no installer", "0.1.6");
+    let (notice, _) = outcome(
+        "failed the release of the launcher has no installer",
+        "0.1.6",
+    );
     assert_eq!(notice.key, "launcherUpdateFailed");
-    assert_eq!(notice.params["reason"], "the release has no installer");
+    assert_eq!(
+        notice.message,
+        "Update not started, the downloaded package is not valid. No changes applied."
+    );
+    assert_eq!(notice.params["cause"], "updateRelease");
+}
+
+#[test]
+fn every_reason_of_the_helper_has_its_cause() {
+    for (reason, expected) in [
+        ("the installer of the gateway failed", "updateInstaller"),
+        ("the new gateway does not answer", "updateGateway"),
+        (
+            "the gateway does not answer on the HTTPS port 443",
+            "updateGateway",
+        ),
+        (
+            "the interface eth0 lost its address, the default route is gone",
+            "updateNetwork",
+        ),
+        ("the default route is gone", "updateNetwork"),
+        ("the base firewall is not loaded", "updateFirewall"),
+        (
+            "the update was cut short before it ended",
+            "updateInterrupted",
+        ),
+        (
+            "the update was stopped before it began",
+            "updateInterrupted",
+        ),
+        (
+            "not enough free space in /var/lib/nas-os/backups for the backup",
+            "updateSpace",
+        ),
+        ("the backup could not be written", "updateBackup"),
+        ("nothing of the NAS to back up", "updateBackup"),
+        ("no release in /var/lib/nas-os", "updateRelease"),
+        (
+            "the release of the wizard is not a readable archive",
+            "updateRelease",
+        ),
+        (
+            "the previous update has not been checked yet",
+            "updatePending",
+        ),
+        ("nas-os did not stop", "updateServices"),
+        ("the state of the update cannot be read", "updateOther"),
+    ] {
+        assert_eq!(cause(reason), expected, "{reason}");
+    }
 }
 
 #[test]

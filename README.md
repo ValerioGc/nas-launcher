@@ -46,6 +46,9 @@ Machine-changing operations each require their own switch in `/etc/nas-os/nas-os
   (`NAS_PERFORMANCE_MODE=real`).
 - **Processes that stop answering.** Every minute the launcher asks the running applications and
   the encryption engine for `/health`. After three misses a notification offers a Restart button.
+- **Network.** Every two minutes the launcher checks the route to the router and the way out to the
+  internet, notifies an outage that lasts and says when the network is back and for how long it
+  was missing.
 
 SQLite preserves section settings, installed application versions, desktop shortcuts,
 notifications, allowed addresses, and the operation register across restarts. The development

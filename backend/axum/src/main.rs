@@ -7,9 +7,9 @@ use nas_os_axum::{
     },
     http::app_channel,
     services::{
-        background, database, grants, health_watch, mail_events, manifest, notifications,
-        packages::catalogue, performance, provisioning, setup, shares, storage, sync_ports,
-        watchdog,
+        background, database, grants, health_watch, mail_events, manifest, network_watch,
+        notifications, packages::catalogue, performance, provisioning, setup, shares, storage,
+        sync_ports, watchdog,
     },
     widgets::services::tasks,
     AppState,
@@ -166,6 +166,7 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
     let scheduler = tokio::spawn(schedule::run(db.clone()));
     tokio::spawn(mail_events::watch(db.clone(), state.session.clone()));
     tokio::spawn(health_watch::run(db.clone()));
+    tokio::spawn(network_watch::run(db.clone()));
     tokio::spawn(performance::requests::keep());
     tokio::spawn(watchdog::keep(server_port()));
     let applications = tokio::spawn(app_channel::serve(state.clone()));

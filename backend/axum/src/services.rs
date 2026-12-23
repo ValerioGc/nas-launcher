@@ -8,6 +8,7 @@ pub mod health_watch;
 pub mod lifecycle;
 pub mod mail_events;
 pub mod manifest;
+pub mod network_watch;
 pub mod notifications;
 pub mod packages;
 pub mod performance;

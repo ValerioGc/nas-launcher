@@ -15,7 +15,10 @@
 # nas-os-update-verify.service before it installs anything, and that unit repeats the check after
 # the restart. So the NAS is put back also when it breaks only at boot, and when the update was cut
 # short by a timeout or a power loss. The unit and its copy of this script go away once the NAS is
-# checked.
+# checked. After the restart only the launcher, the gateway and the firewall decide a rollback. The
+# addresses, the route and the way out depend on the DHCP server and the network around the NAS too,
+# a rollback cannot bring them back, and they were checked before the restart with the new version
+# already in place.
 #
 #   install-launcher-update.sh            # the update, run by nas-os-update.service
 #   install-launcher-update.sh --verify   # the check after the restart, run by the verify unit
@@ -74,6 +77,8 @@ readonly GATEWAY_STATE=(var/lib/private/nas-os-gateway)
 backup=''
 planned=()
 baseline=''
+# all, or nas after a restart, when the parts that depend on the network around the NAS are left out.
+scope=all
 attempts=0
 phase=''
 reason=''
@@ -163,7 +168,7 @@ working() {
     answers "$HEALTH_PORT" && echo launcher
     answers "$GATEWAY_HEALTH_PORT" && echo gateway-http
     listens 127.0.0.1 "$port" && echo gateway-https
-    if command -v ip >/dev/null; then
+    if [[ $scope == all ]] && command -v ip >/dev/null; then
       # Only the network cards, a bridge or a tunnel of an application comes and goes.
       ip -4 -o address show scope global 2>/dev/null | awk '{ print $2 }' |
         while IFS= read -r card; do
@@ -175,8 +180,17 @@ working() {
       nft list set inet nas_base nas_https 2>/dev/null | grep -qw -- "$port"; then
       echo firewall
     fi
-    reaches && echo internet
+    if [[ $scope == all ]] && reaches; then echo internet; fi
   } | LC_ALL=C sort -u
+}
+
+# What worked before the update and has to work now.
+expected() {
+  if [[ $scope == all ]]; then
+    printf '%s\n' "$baseline"
+  else
+    grep -vE '^(address .+|route|internet)$' <<<"$baseline"
+  fi
 }
 
 describe() {
@@ -197,7 +211,7 @@ lost() {
   local item text=''
   while IFS= read -r item; do
     [[ -n $item ]] && text+="${text:+, }$(describe "$item")"
-  done < <(LC_ALL=C comm -23 <(printf '%s\n' "$baseline" | LC_ALL=C sort -u) <(working))
+  done < <(LC_ALL=C comm -23 <(expected | LC_ALL=C sort -u) <(working))
   printf '%s' "$text"
 }
 
@@ -394,6 +408,7 @@ verify() {
     exit 0
   }
   load
+  scope=nas
   if ((attempts >= MAX_ATTEMPTS)); then
     status "rollback-failed ${reason:-the previous version could not be put back}"
     disarm
@@ -407,6 +422,9 @@ verify() {
     installed)
       status "verifying ${planned[*]}"
       if recovered "$BOOT_TRIES"; then
+        scope=all
+        missing=$(lost)
+        [[ -z $missing ]] || printf 'NAS checked, the network is not complete yet (%s)\n' "$missing"
         finish
         exit 0
       fi
@@ -528,10 +546,12 @@ status 'checking'
 recovered "$HEALTH_TRIES" || roll_back "$missing"
 
 if is_planned launcher && [[ $REBOOT == yes ]]; then
-  trap - TERM INT HUP
   mark installed
   status "restarting ${planned[*]}"
   printf 'NAS updated (%s), checked again after the restart\n' "${planned[*]}"
+  # The restart stops this unit too. From here the verify unit owns the update, so that stop is
+  # the expected end and not a failure that would start the check during the shutdown.
+  trap 'exit 0' TERM INT HUP
   systemctl reboot && exit 0
   printf 'the NAS did not restart, the update is checked now\n' >&2
 fi

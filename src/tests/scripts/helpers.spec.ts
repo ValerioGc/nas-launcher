@@ -287,6 +287,7 @@ describe('install-launcher-update.sh', () => {
          'stop nas-os-gateway') rm -f ${JSON.stringify(flag('gateway-up'))} ;;
          'is-active --quiet nas-os-kept.service') [[ -e ${JSON.stringify(at('etc/systemd/system/nas-os-kept.service'))} && -e ${JSON.stringify(flag('kept-up'))} ]] || exit 1 ;;
          'start nas-os nas-os-gateway') touch ${JSON.stringify(flag('launcher-up'))} ${JSON.stringify(flag('gateway-up'))} ;;
+         'reboot') [[ -e ${JSON.stringify(flag('reboot-stops'))} ]] && kill -TERM $PPID && sleep 1 ;;
          'is-system-running') if [[ -e ${JSON.stringify(flag('stopping'))} ]]; then echo stopping; else echo running; fi ;;
        esac
        exit 0`,
@@ -482,6 +483,16 @@ describe('install-launcher-update.sh', () => {
     expect(machine.backups()).toHaveLength(1);
   });
 
+  it('ends with success when the restart stops it, and leaves the check to the next boot', () => {
+    writeFileSync(machine.flag('reboot-stops'), '');
+    const result = machine.update();
+
+    expect(result.code).toBe(0);
+    expect(machine.status()).toBe('restarting launcher');
+    expect(machine.read('var/lib/nas-os/update-verify/pending')).toContain('phase=installed');
+    expect(machine.there('etc/systemd/system/nas-os-update-verify.service')).toBe(true);
+  });
+
   it('backs up every file of the NAS it may write, and no file of Debian', () => {
     machine.update();
     const listing = machine.listing();
@@ -522,6 +533,32 @@ describe('install-launcher-update.sh', () => {
     expect(calls).toContain('old-firewall');
     expect(calls).toContain('udevadm control --reload');
     expect(calls).not.toContain('systemctl stop nas-os.service');
+  });
+
+  it('keeps the new version when after the restart only the network around the NAS is missing', () => {
+    machine.update({ firewall: true });
+    writeFileSync(machine.at('etc/nas-os/network'), '');
+    const result = machine.verify();
+
+    expect(result.code).toBe(0);
+    expect(machine.status()).toBe('done launcher');
+    expect(result.stdout).toContain(
+      'the interface eth0 lost its address, the default route is gone',
+    );
+    expect(machine.read('usr/local/bin/nas-os-axum')).toBe('new launcher\n');
+    expect(machine.calls().split('systemctl reboot\n')[1]).not.toContain('stop nas-os');
+    expect(machine.there('var/lib/nas-os/update-verify')).toBe(false);
+  });
+
+  it('after the restart rolls back for the launcher only, whatever the network does', () => {
+    machine.update({ firewall: true });
+    writeFileSync(machine.at('etc/nas-os/network'), '');
+    rmSync(machine.flag('launcher-up'));
+    const result = machine.verify();
+
+    expect(result.code).not.toBe(0);
+    expect(machine.status()).toBe('rolled-back after the restart the launcher does not answer');
+    expectPrevious();
   });
 
   it('puts the previous version back at boot when the update was cut short', () => {

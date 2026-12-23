@@ -114,6 +114,12 @@ impl Release {
     }
 }
 
+/// The host and port of the API of the forge, the address the network watch tries to reach.
+pub fn endpoint(provider: Provider) -> Option<(String, u16)> {
+    let url = reqwest::Url::parse(&base(provider)).ok()?;
+    Some((url.host_str()?.to_owned(), url.port_or_known_default()?))
+}
+
 fn base(provider: Provider) -> String {
     match provider {
         Provider::Github => {

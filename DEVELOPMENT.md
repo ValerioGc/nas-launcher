@@ -368,8 +368,11 @@ then checks the NAS the same way and writes `rolled-back <reason>`, or `rollback
 when the backup could not be read or the previous version does not work either. A damaged archive
 changes nothing.
 
-A changed launcher reboots the machine. After the restart the verify unit runs the same check and
-either writes `done` or rolls back. It also rolls back at boot when the update was cut short (power,
+A changed launcher reboots the machine. After the restart the verify unit checks the launcher, the
+gateway and the base firewall, and either writes `done` or rolls back. The addresses, the default
+route and `api.github.com` were checked before the restart with the new version in place. After it
+they depend on the DHCP server and the network around the NAS too, which a rollback cannot bring
+back, so the unit only writes in its journal what is still missing. It also rolls back at boot when the update was cut short (power,
 timeout, stop of the unit), and it gives up after three rollbacks so it can never loop. The unit and
 its folder go away once the NAS is checked. A stop of `nas-os-update.service` during the install
 rolls back too, within `TimeoutStopSec`. When the helper is killed before it is done, `OnFailure`
@@ -616,6 +619,13 @@ widget iframe, without rendering hardware data or owning its preferences.
 socket each minute and notifies a process that misses three times, at most once an hour.
 `POST /api/processes/{id}/recover` restarts it only if it still does not answer, through
 `lifecycle` for an application and `process_control` for the engine.
+
+`services/network_watch.rs` reads the default routes in `/proc/net/route` and `/proc/net/ipv6_route`
+every two minutes. A route counts only through a gateway, so the default route of an IPv4
+link-local address does not. With a router it opens a TCP connection to the API host of the
+forge of the updates. Two failed rounds write `networkNoRouter` or `networkNoInternet`, with the
+routes and the error in the notification log, and the first good round after a notified outage
+writes `networkRestored` with `downAt` and `minutes`. It runs with `NAS_NETWORK_MODE=real`.
 
 `services/performance/` is the performance tracing. `nas-os-axum --trace` runs as
 `nas-os-trace.service` (off by default, `MemoryMax=48M`) and in `trace.rs` reads every ten seconds

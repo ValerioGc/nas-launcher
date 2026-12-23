@@ -478,8 +478,78 @@ async fn fetch_and_hand_over(
     utils::systemctl(&["start", "--no-block", UPDATE_UNIT], COMMAND_TIMEOUT).await
 }
 
+/// What made an update fail, as one of the words the notification catalogue translates, from the
+/// reason the helper wrote. The first part of the reason decides, the parts after it only follow.
+pub fn cause(reason: &str) -> &'static str {
+    let first = reason
+        .strip_prefix("after the restart ")
+        .unwrap_or(reason)
+        .split(", ")
+        .next()
+        .unwrap_or_default();
+    let has = |words: &str| first.contains(words);
+    if has("installer of the") {
+        "updateInstaller"
+    } else if has("launcher does not answer") {
+        "updateLauncher"
+    } else if has("gateway does not answer") {
+        "updateGateway"
+    } else if has("lost its address") || has("default route") {
+        "updateNetwork"
+    } else if has("firewall") {
+        "updateFirewall"
+    } else if has("no longer reaches") {
+        "updateInternet"
+    } else if has("cut short") || has("was stopped") {
+        "updateInterrupted"
+    } else if has("free space") {
+        "updateSpace"
+    } else if has("back up") || has("backup") {
+        "updateBackup"
+    } else if has("release") || has("archive") {
+        "updateRelease"
+    } else if has("not been checked") {
+        "updatePending"
+    } else if has("did not stop") {
+        "updateServices"
+    } else {
+        "updateOther"
+    }
+}
+
+/// The cause in the words of the English message.
+fn cause_text(cause: &str) -> &'static str {
+    match cause {
+        "updateInstaller" => "a component failed to install",
+        "updateLauncher" => "the launcher does not answer",
+        "updateGateway" => "the gateway does not answer",
+        "updateNetwork" => "the NAS lost its network address or its link to the router",
+        "updateFirewall" => "the base firewall is not active",
+        "updateInternet" => "the NAS does not reach the internet",
+        "updateInterrupted" => "the installation stopped before the end",
+        "updateSpace" => "there is not enough free space for the backup",
+        "updateBackup" => "the backup was not created",
+        "updateRelease" => "the downloaded package is not valid",
+        "updatePending" => "the previous update has not been checked yet",
+        "updateServices" => "the NAS services did not stop",
+        _ => "the reason is in the details of the notification",
+    }
+}
+
+/// When an update failed, after the restart or while it installed.
+fn stage(reason: &str) -> (&'static str, &'static str) {
+    if reason.starts_with("after the restart") {
+        ("updateAfterRestart", "after the restart")
+    } else {
+        ("updateDuringInstall", "during the installation")
+    }
+}
+
 pub fn outcome(status: &str, version: &str) -> (Notice, Tone) {
     let (step, reason) = status.split_once(' ').unwrap_or((status, ""));
+    let cause = cause(reason);
+    let because = cause_text(cause);
+    let (stage, when) = stage(reason);
     let (notice, tone) = match step {
         // An update of the launcher alone, or one written by an older helper, which names nothing.
         "done" if reason.is_empty() || reason == "launcher" => (
@@ -508,8 +578,12 @@ pub fn outcome(status: &str, version: &str) -> (Notice, Tone) {
             Notice::new(
                 "launcherRolledBack",
                 "Launcher update rolled back",
-                format!("Update failed, previous version restored ({reason})."),
-            ),
+                format!(
+                    "Update failed {when}, {because}. The previous version was restored ({version})."
+                ),
+            )
+            .with("stage", stage)
+            .with("cause", cause),
             Tone::Error,
         ),
         "rollback-failed" => (
@@ -517,17 +591,20 @@ pub fn outcome(status: &str, version: &str) -> (Notice, Tone) {
                 "launcherRollbackFailed",
                 "Launcher update not restored",
                 format!(
-                    "Update failed and the previous version could not be fully restored ({reason}). Check the NAS from its console."
+                    "Update failed {when}, {because}. The previous version was not fully restored, the NAS needs a check from its console."
                 ),
-            ),
+            )
+            .with("stage", stage)
+            .with("cause", cause),
             Tone::Error,
         ),
         "failed" => (
             Notice::new(
                 "launcherUpdateFailed",
                 "Launcher update failed",
-                format!("Update not started, no changes applied ({reason})."),
-            ),
+                format!("Update not started, {because}. No changes applied."),
+            )
+            .with("cause", cause),
             Tone::Error,
         ),
         _ => (
