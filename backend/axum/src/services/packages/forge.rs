@@ -6,11 +6,23 @@ use crate::{
     utils::{self, Mode},
 };
 use serde::Deserialize;
-use std::{path::Path, time::Duration};
+use std::{
+    collections::HashMap,
+    hash::{DefaultHasher, Hash, Hasher},
+    path::Path,
+    sync::{LazyLock, Mutex},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+};
 use tokio::io::{AsyncWriteExt, BufWriter};
 
 const CHECK_TIMEOUT: Duration = Duration::from_secs(20);
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(600);
+/// How long a release already read answers a check that does not need a fresh one.
+pub const RECENT: Duration = Duration::from_secs(600);
+/// The wait assumed when a forge stops the requests without saying until when.
+const UNTOLD_WAIT: Duration = Duration::from_secs(60);
+
+static MEMORY: LazyLock<Mutex<Memory>> = LazyLock::new(|| Mutex::new(Memory::default()));
 
 const MAX_ASSET: u64 = 512 * 1024 * 1024;
 
@@ -24,6 +36,55 @@ pub struct Release {
 pub struct Asset {
     pub name: String,
     pub url: String,
+}
+
+/// The releases read lately and the forges that stopped the requests, each for one token or for
+/// the requests without one, since a forge counts them apart.
+#[derive(Default)]
+pub struct Memory {
+    releases: HashMap<String, (Instant, Release)>,
+    stopped: HashMap<String, Instant>,
+}
+
+impl Memory {
+    pub fn release(&self, key: &str, now: Instant, age: Duration) -> Option<Release> {
+        self.releases
+            .get(key)
+            .filter(|(read, _)| now.saturating_duration_since(*read) <= age)
+            .map(|(_, release)| release.clone())
+    }
+
+    pub fn keep(&mut self, key: String, now: Instant, release: Release) {
+        self.releases.insert(key, (now, release));
+    }
+
+    pub fn stop(&mut self, key: String, until: Instant) {
+        self.stopped.insert(key, until);
+    }
+
+    /// How long the requests stay stopped, if they are.
+    pub fn stopped(&self, key: &str, now: Instant) -> Option<Duration> {
+        self.stopped
+            .get(key)
+            .and_then(|until| until.checked_duration_since(now))
+            .filter(|left| !left.is_zero())
+    }
+}
+
+fn remember() -> std::sync::MutexGuard<'static, Memory> {
+    MEMORY
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// Names what a forge counts a request against, never the token itself.
+pub fn counted(address: &str, token: Option<&str>) -> String {
+    let Some(token) = token else {
+        return format!("{address} anonymous");
+    };
+    let mut hasher = DefaultHasher::new();
+    token.hash(&mut hasher);
+    format!("{address} {:x}", hasher.finish())
 }
 
 impl Release {
@@ -90,10 +151,33 @@ fn for_forge<'a>(url: &str, token: Option<&'a str>) -> Option<&'a str> {
 }
 
 #[derive(Deserialize)]
+struct GithubAsset {
+    name: String,
+    url: String,
+    #[serde(default)]
+    browser_download_url: Option<String>,
+}
+
+#[derive(Deserialize)]
 struct GithubRelease {
     tag_name: String,
     #[serde(default)]
-    assets: Vec<Asset>,
+    assets: Vec<GithubAsset>,
+}
+
+/// Without a token the public address of an asset is used, because its downloads are not counted
+/// against the requests to the API. A private repository is downloaded through the API.
+fn github_assets(assets: Vec<GithubAsset>, authorised: bool) -> Vec<Asset> {
+    assets
+        .into_iter()
+        .map(|asset| Asset {
+            url: match asset.browser_download_url {
+                Some(public) if !authorised && !public.is_empty() => public,
+                _ => asset.url,
+            },
+            name: asset.name,
+        })
+        .collect()
 }
 
 #[derive(Default, Deserialize)]
@@ -116,6 +200,49 @@ pub async fn latest(
     latest_logged(provider, repository, token, None).await
 }
 
+/// The latest release, taken from a reading of the last minutes when there is one.
+pub async fn latest_recent(
+    provider: Provider,
+    repository: &str,
+    token: Option<&str>,
+) -> Result<Release, String> {
+    let key = counted(&release_url(provider, repository), token);
+    if let Some(release) = remember().release(&key, Instant::now(), RECENT) {
+        return Ok(release);
+    }
+    latest(provider, repository, token).await
+}
+
+fn release_url(provider: Provider, repository: &str) -> String {
+    match provider {
+        Provider::Github => format!("{}/repos/{repository}/releases/latest", base(provider)),
+        Provider::Gitlab => format!(
+            "{}/projects/{}/releases/permalink/latest",
+            base(provider),
+            repository.replace('/', "%2F")
+        ),
+    }
+}
+
+fn seconds_since_epoch() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |since| since.as_secs())
+}
+
+/// Keeps the forge from being asked again until the limit it reached is over.
+fn stop_after(status: reqwest::StatusCode, headers: &reqwest::header::HeaderMap, key: String) {
+    if is_limited(status, headers) {
+        let wait = wait(headers, seconds_since_epoch()).unwrap_or(UNTOLD_WAIT);
+        remember().stop(key, Instant::now() + wait);
+    }
+}
+
+fn still_stopped(key: &str, subject: &str, authorised: bool) -> Option<String> {
+    let left = remember().stopped(key, Instant::now())?;
+    Some(limited(subject, authorised, Some(left)))
+}
+
 pub async fn latest_logged(
     provider: Provider,
     repository: &str,
@@ -130,14 +257,12 @@ pub async fn latest_logged(
     }
 
     let client = client()?;
-    let url = match provider {
-        Provider::Github => format!("{}/repos/{repository}/releases/latest", base(provider)),
-        Provider::Gitlab => format!(
-            "{}/projects/{}/releases/permalink/latest",
-            base(provider),
-            repository.replace('/', "%2F")
-        ),
-    };
+    let url = release_url(provider, repository);
+    let api = counted(&base(provider), token);
+    if let Some(reason) = still_stopped(&api, repository, token.is_some()) {
+        trace(log, &format!("NOT SENT\n{reason}")).await;
+        return Err(reason);
+    }
 
     let request = authorise(client.get(&url).timeout(CHECK_TIMEOUT), token);
     trace(
@@ -185,6 +310,7 @@ pub async fn latest_logged(
     )
     .await;
     if !status.is_success() {
+        stop_after(status, &headers, api);
         return Err(describe(
             status,
             &headers,
@@ -198,7 +324,10 @@ pub async fn latest_logged(
         Provider::Github => {
             let release: GithubRelease = serde_json::from_slice(&body)
                 .map_err(|error| format!("unreadable answer from {repository}: {error}"))?;
-            (release.tag_name, release.assets)
+            (
+                release.tag_name,
+                github_assets(release.assets, token.is_some()),
+            )
         }
         Provider::Gitlab => {
             let release: GitlabRelease = serde_json::from_slice(&body)
@@ -206,10 +335,12 @@ pub async fn latest_logged(
             (release.tag_name, release.assets.links)
         }
     };
-    Ok(Release {
+    let release = Release {
         version: version(&tag),
         assets,
-    })
+    };
+    remember().keep(counted(&url, token), Instant::now(), release.clone());
+    Ok(release)
 }
 
 async fn trace(path: Option<&Path>, text: &str) {
@@ -249,13 +380,7 @@ fn describe(
     authorised: bool,
 ) -> String {
     if is_limited(status, headers) {
-        return if authorised {
-            format!("the forge limit on requests stopped {subject}, try again later")
-        } else {
-            format!(
-                "the forge limit on anonymous requests stopped {subject}, try again later or set a token"
-            )
-        };
+        return limited(subject, authorised, wait(headers, seconds_since_epoch()));
     }
     let code = status.as_u16();
     match (code, authorised) {
@@ -266,6 +391,34 @@ fn describe(
         (404, false) => format!("{subject} {absent}, or it is private and needs a token"),
         (500..=599, _) => format!("the forge failed on {subject} ({code}), try again later"),
         _ => format!("{subject} answered {code}"),
+    }
+}
+
+/// How long a forge asks to wait, from `retry-after` or from the moment its limit starts over.
+fn wait(headers: &reqwest::header::HeaderMap, now: u64) -> Option<Duration> {
+    let number = |name: &str| {
+        headers
+            .get(name)
+            .and_then(|value| value.to_str().ok())
+            .and_then(|value| value.trim().parse::<u64>().ok())
+    };
+    number("retry-after")
+        .or_else(|| number("x-ratelimit-reset").map(|reset| reset.saturating_sub(now)))
+        .map(Duration::from_secs)
+}
+
+fn limited(subject: &str, authorised: bool, wait: Option<Duration>) -> String {
+    let when = match wait.map(|wait| wait.as_secs().div_ceil(60).max(1)) {
+        Some(1) => "in 1 minute".to_owned(),
+        Some(minutes) => format!("in {minutes} minutes"),
+        None => "later".to_owned(),
+    };
+    if authorised {
+        format!("the forge limit on requests stopped {subject}, try again {when}")
+    } else {
+        format!(
+            "the forge limit on anonymous requests stopped {subject}, try again {when} or set a token"
+        )
     }
 }
 
@@ -306,6 +459,16 @@ pub async fn download_logged(
 
     let client = client()?;
     let token = for_forge(url, token);
+    let api = reqwest::Url::parse(url)
+        .ok()
+        .map(|address| counted(&address.origin().ascii_serialization(), token));
+    if let Some(reason) = api
+        .as_deref()
+        .and_then(|key| still_stopped(key, "the package", token.is_some()))
+    {
+        trace(log, &format!("NOT SENT\n{reason}")).await;
+        return Err(reason);
+    }
     let request = authorise(
         client
             .get(url)
@@ -329,6 +492,9 @@ pub async fn download_logged(
         let body = answer.bytes().await.unwrap_or_default();
         let shown = String::from_utf8_lossy(&body[..body.len().min(32 * 1024)]);
         trace(log, &format!("HTTP {}\n\n{shown}", status.as_u16())).await;
+        if let Some(key) = api {
+            stop_after(status, &headers, key);
+        }
         return Err(describe(
             status,
             &headers,

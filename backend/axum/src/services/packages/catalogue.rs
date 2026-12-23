@@ -7,12 +7,16 @@ use crate::{
         registry,
         settings::{self, Section},
     },
+    utils::{self, Mode},
 };
 use serde::{Deserialize, Serialize};
 use sqlx::SqlitePool;
 use std::{collections::HashSet, path::PathBuf};
 
 const MAX_APPS: usize = 100;
+/// The catalogue published with this release of the launcher.
+const RELEASED: &str =
+    include_str!("../../../../../system/packages/ui_installation/files/catalogue.json");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "lowercase")]
@@ -92,6 +96,10 @@ pub struct Catalogue {
     pub credential: String,
     #[serde(default, deserialize_with = "deserialize_apps")]
     pub apps: Vec<CatalogueApp>,
+    /// The applications of the released catalogues already added to this one. An entry removed
+    /// afterwards is not added again.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub offered: Vec<String>,
 }
 
 // Keep saved and installed catalogues readable, including Explorer's former Files default.
@@ -152,11 +160,59 @@ pub fn checked(apps: Vec<CatalogueApp>) -> Result<Catalogue, ApiFailure> {
         version: 1,
         credential: String::new(),
         apps,
+        offered: Vec::new(),
     })
 }
 
+/// Adds to `current` the applications of `released` it has never received. `None` when there is
+/// nothing new.
+pub fn with_released(mut current: Catalogue, released: &[CatalogueApp]) -> Option<Catalogue> {
+    let mut changed = false;
+    for app in released {
+        if current.offered.contains(&app.id) {
+            continue;
+        }
+        current.offered.push(app.id.clone());
+        changed = true;
+        if !current.apps.iter().any(|known| known.id == app.id) {
+            current.apps.push(app.clone());
+        }
+    }
+    changed.then_some(current)
+}
+
+/// Brings the applications a new release offers into a catalogue written before it, since the
+/// installation keeps the catalogue it finds and the saved one takes its place. A catalogue named
+/// by `NAS_CATALOGUE_PATH` is used as it is.
+pub async fn offer_released(db: &SqlitePool) {
+    if utils::is_real(Mode::Packages) && std::env::var_os("NAS_CATALOGUE_PATH").is_none() {
+        add_released(db).await;
+    }
+}
+
+pub async fn add_released(db: &SqlitePool) {
+    let released = match serde_json::from_str::<Catalogue>(RELEASED) {
+        Ok(released) => released.apps,
+        Err(error) => {
+            eprintln!("unreadable released catalogue: {error}");
+            return;
+        }
+    };
+    let Some(catalogue) = with_released(read_config(db).await, &released) else {
+        return;
+    };
+    if catalogue.apps.len() > MAX_APPS {
+        eprintln!("the released applications do not fit in the catalogue");
+        return;
+    }
+    if let Err(failure) = settings::write(db, Section::Catalogue, &Some(&catalogue)).await {
+        eprintln!("cannot add the released applications: {}", failure.1);
+    }
+}
+
 pub async fn save(db: &SqlitePool, apps: Vec<CatalogueApp>) -> Result<Catalogue, ApiFailure> {
-    let catalogue = checked(apps)?;
+    let mut catalogue = checked(apps)?;
+    catalogue.offered = read_config(db).await.offered;
     settings::write(db, Section::Catalogue, &Some(&catalogue)).await?;
     Ok(catalogue)
 }

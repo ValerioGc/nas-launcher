@@ -218,13 +218,14 @@ describe('app manager store', () => {
 
     opening(false, false);
     await useAppManagerStore().initialize();
-    expect(calls()).not.toContain('/apps/updates');
+    expect(calls()).not.toContain('/apps/updates?recent=true');
 
     vi.mocked(request).mockClear();
     opening(true, false);
     const store = useAppManagerStore();
     await store.initialize();
-    expect(calls()).toContain('/apps/updates');
+    expect(calls()).toContain('/apps/updates?recent=true');
+    expect(calls()).not.toContain('/apps/updates');
     expect(calls()).not.toContain('/apps/example/update');
     expect(store.updates).toBe(1);
 

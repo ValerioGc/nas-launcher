@@ -49,13 +49,16 @@ package takes its place. The installation puts down
 `/etc/nas-os/catalogue.json`; once the catalogue is saved from the settings of the manager
 (`PUT /api/apps/catalogue`, the whole list at once) the saved one, a settings section of the
 database, takes its place. The launcher cannot write under `/etc`, and the database is where its
-other settings already are. Every entry is checked before anything is saved: the identifier, the
+other settings already are. An update of the launcher keeps the file it finds, so at start the
+launcher adds the applications of its own released catalogue that this one has never received, and
+saves the result. Each of them is added once, so an entry removed afterwards stays removed. Every entry is checked before anything is saved: the identifier, the
 repository and the asset end up in directories, unit names, host names and forge paths.
 
 `POST /api/apps/updates` is the "check updates" button. With the automatic check on
 (`/api/settings/apps`: every hour, day or week) the launcher also runs it on its own, and leaves a
 notification only for a release it has not announced yet. Opening the manager reaches the
-internet only when the settings ask for it (`checkOnOpen`): then it runs the same check and, with
+internet only when the settings ask for it (`checkOnOpen`). Then it runs the same check, reusing
+a release read in the last ten minutes (`?recent=true`), and, with
 `updateOnOpen` too, installs what it found one application at a time, as **Update all** does. The
 launcher refuses `updateOnOpen` without `checkOnOpen`. It asks each repository for its latest release and compares it with what is installed, numerically, so `1.10.0`
 is newer than `1.9.0`.

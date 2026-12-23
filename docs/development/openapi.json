@@ -2668,6 +2668,17 @@
       "post": {
         "summary": "Checks application repositories for available releases.",
         "operationId": "postAppsUpdates",
+        "parameters": [
+          {
+            "name": "recent",
+            "in": "query",
+            "description": "Accepts releases read in the last minutes instead of asking the forges again.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",

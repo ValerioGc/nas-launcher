@@ -122,7 +122,7 @@ pub async fn watch_updates(db: SqlitePool) {
             && due(last, Instant::now(), wanted.frequency)
         {
             last = Some(Instant::now());
-            match packages::check(&db).await {
+            match packages::check(&db, false).await {
                 Ok(found) => {
                     let fresh = newer_releases(&found);
                     if !fresh.is_subset(&announced) {

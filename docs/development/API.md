@@ -265,7 +265,9 @@ applications, with their own process.
 
 **What can be installed is a file, not a list in the code**: adding an application should not be a
 release of the launcher. It is read from `NAS_CATALOGUE_PATH`, then `/etc/nas-os/catalogue.json`,
-and (only in a debug build) the sample that ships with the repository.
+and (only in a debug build) the sample that ships with the repository. At start the launcher adds
+the applications of the catalogue it was released with that the catalogue in use has never
+received, once each, and saves the result as the catalogue of the manager.
 
 ```json
 {
@@ -326,7 +328,15 @@ everything it already has.
 button was pressed or a timer fired. It asks each repository for its latest release, compares the
 tag with the installed version (numerically, so `1.10.0` is newer than `1.9.0`) and answers with
 the same shape, `latestVersion` and `updateAvailable` filled in. A repository that cannot be
-reached leaves its entry without a latest version rather than failing the whole answer.
+reached leaves its entry without a latest version rather than failing the whole answer. With
+`?recent=true`, the call made when the manager opens, a release read in the last ten minutes is
+used again instead of a new request.
+
+The requests without a token count against the anonymous limit of the forge, sixty an hour on
+GitHub. When a forge reports that a limit was reached, the launcher stops asking it, for that token
+or for the requests without one, until the moment the forge gave, and the refusal says how many
+minutes are left. Without a token the packages and their checksums are downloaded from the public
+address of the release, which is not counted against that limit.
 
 `POST /apps/{id}/install` (and `update`, which is the same thing over what is there) **answers
 immediately**:

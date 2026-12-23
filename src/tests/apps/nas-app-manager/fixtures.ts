@@ -45,7 +45,7 @@ export function answerManager() {
       if (path === '/apps/installed') {
         return [installed, system] as never;
       }
-      if (path === '/apps/available' || path === '/apps/updates') {
+      if (path === '/apps/available' || path.startsWith('/apps/updates')) {
         return [offer] as never;
       }
       return [] as never;

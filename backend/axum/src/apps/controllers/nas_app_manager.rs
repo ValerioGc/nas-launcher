@@ -116,10 +116,27 @@ async fn forget_logo(
     Ok(StatusCode::NO_CONTENT)
 }
 
+#[derive(Deserialize, IntoParams)]
+#[serde(deny_unknown_fields)]
+#[into_params(parameter_in = Query)]
+struct CheckOptions {
+    /// Accepts releases read in the last minutes instead of asking the forges again.
+    #[serde(default)]
+    recent: bool,
+}
+
 /// Checks application repositories for available releases.
-#[utoipa::path(post, path = "/apps/updates", responses((status = OK, body = Vec<Offer>)))]
-async fn check(State(db): State<SqlitePool>) -> Result<Json<Vec<Offer>>, ApiFailure> {
-    let found = packages::check(&db).await?;
+#[utoipa::path(
+    post,
+    path = "/apps/updates",
+    params(CheckOptions),
+    responses((status = OK, body = Vec<Offer>))
+)]
+async fn check(
+    State(db): State<SqlitePool>,
+    Query(options): Query<CheckOptions>,
+) -> Result<Json<Vec<Offer>>, ApiFailure> {
+    let found = packages::check(&db, options.recent).await?;
     packages::announce(&db, &found).await;
     Ok(Json(found))
 }

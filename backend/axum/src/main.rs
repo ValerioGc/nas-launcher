@@ -8,7 +8,8 @@ use nas_os_axum::{
     http::app_channel,
     services::{
         background, database, grants, health_watch, mail_events, manifest, notifications,
-        performance, provisioning, setup, shares, storage, sync_ports, watchdog,
+        packages::catalogue, performance, provisioning, setup, shares, storage, sync_ports,
+        watchdog,
     },
     widgets::services::tasks,
     AppState,
@@ -142,7 +143,13 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
         }
     });
     tokio::spawn(provisioning::resume(db.clone()));
-    tokio::spawn(nas_app_manager::watch_updates(db.clone()));
+    tokio::spawn({
+        let db = db.clone();
+        async move {
+            catalogue::offer_released(&db).await;
+            nas_app_manager::watch_updates(db).await;
+        }
+    });
     tokio::spawn(database::keep_copy(db.clone(), path.clone()));
     tokio::spawn(network::keep_disabled(db.clone()));
     access::apply_saved(&db).await;

@@ -203,3 +203,36 @@ async fn retired_categories_in_a_saved_catalogue_are_migrated_without_losing_ent
         .expect("save migrated catalogue");
     assert_eq!(read(&db).await, found);
 }
+
+#[test]
+fn a_released_application_is_added_once_and_stays_out_once_removed() {
+    let mut edited = entry("photos");
+    edited.name = "Edited".to_owned();
+    let current = Catalogue {
+        version: 1,
+        apps: vec![edited],
+        ..Catalogue::default()
+    };
+    let released = [entry("photos"), entry("editor")];
+
+    let added = with_released(current, &released).expect("something new");
+    let ids = |catalogue: &Catalogue| {
+        catalogue
+            .apps
+            .iter()
+            .map(|app| app.id.clone())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(ids(&added), ["photos", "editor"]);
+    assert_eq!(added.apps[0].name, "Edited");
+    assert_eq!(added.offered, ["photos", "editor"]);
+    assert!(with_released(added.clone(), &released).is_none());
+
+    let removed = Catalogue {
+        apps: vec![added.apps[0].clone()],
+        ..added
+    };
+    assert!(with_released(removed.clone(), &released).is_none());
+    let next = with_released(removed, &[entry("editor"), entry("music")]).expect("a new one");
+    assert_eq!(ids(&next), ["photos", "music"]);
+}

@@ -192,13 +192,17 @@ export const useAppManagerStore = defineStore('nas-app-manager', () => {
   }
 
   async function check() {
+    await checkAt('/apps/updates');
+  }
+
+  async function checkAt(path: string) {
     if (checking.value || busy.value || !forge.value?.packagesEnabled) {
       return;
     }
     checking.value = true;
     checkError.value = '';
     try {
-      const found = await request<AppOffer[]>('/apps/updates', { method: 'POST', body: '{}' });
+      const found = await request<AppOffer[]>(path, { method: 'POST', body: '{}' });
       checked.value = Object.fromEntries(found.map((offer) => [offer.id, offer]));
       await load();
       void useNotificationsStore().refresh();
@@ -340,7 +344,7 @@ export const useAppManagerStore = defineStore('nas-app-manager', () => {
     if (!wanted.checkOnOpen) {
       return;
     }
-    await check();
+    await checkAt('/apps/updates?recent=true');
     if (wanted.updateOnOpen && updates.value) {
       await updateApps();
     }

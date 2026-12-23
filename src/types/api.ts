@@ -5320,7 +5320,10 @@ export interface operations {
   };
   postAppsUpdates: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Accepts releases read in the last minutes instead of asking the forges again. */
+        recent?: boolean;
+      };
       header?: never;
       path?: never;
       cookie?: never;

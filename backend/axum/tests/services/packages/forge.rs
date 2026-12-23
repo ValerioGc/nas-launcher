@@ -90,7 +90,10 @@ fn the_request_limit_is_not_taken_for_missing_permissions() {
         "the forge limit on anonymous requests stopped a/b, try again later or set a token";
     let exhausted = [("x-ratelimit-remaining", "0")];
     assert_eq!(refusal(403, &exhausted, false), anonymous);
-    assert_eq!(refusal(403, &[("retry-after", "60")], false), anonymous);
+    assert_eq!(
+        refusal(403, &[("retry-after", "60")], false),
+        "the forge limit on anonymous requests stopped a/b, try again in 1 minute or set a token"
+    );
     assert_eq!(refusal(429, &[], false), anonymous);
     assert_eq!(
         refusal(403, &exhausted, true),
@@ -99,6 +102,103 @@ fn the_request_limit_is_not_taken_for_missing_permissions() {
     assert_eq!(
         refusal(403, &[("x-ratelimit-remaining", "12")], false),
         "a/b cannot be read without a token"
+    );
+}
+
+#[test]
+fn the_wait_comes_from_the_forge_and_is_told_in_whole_minutes() {
+    let mut headers = reqwest::header::HeaderMap::new();
+    assert_eq!(wait(&headers, 1_000), None);
+    headers.insert("x-ratelimit-reset", "1600".parse().expect("a value"));
+    assert_eq!(wait(&headers, 1_000), Some(Duration::from_secs(600)));
+    assert_eq!(wait(&headers, 2_000), Some(Duration::ZERO));
+    headers.insert("retry-after", "90".parse().expect("a value"));
+    assert_eq!(wait(&headers, 1_000), Some(Duration::from_secs(90)));
+
+    assert_eq!(
+        limited("a/b", true, Some(Duration::from_secs(90))),
+        "the forge limit on requests stopped a/b, try again in 2 minutes"
+    );
+    assert_eq!(
+        limited("a/b", false, Some(Duration::ZERO)),
+        "the forge limit on anonymous requests stopped a/b, try again in 1 minute or set a token"
+    );
+}
+
+#[test]
+fn a_release_is_used_again_only_while_it_is_recent_and_for_the_same_token() {
+    let mut memory = Memory::default();
+    let now = Instant::now();
+    let anonymous = counted("https://api.example.com/a/b", None);
+    let authorised = counted("https://api.example.com/a/b", Some("ghp_secret"));
+    assert_ne!(anonymous, authorised);
+    assert!(!authorised.contains("ghp_secret"));
+
+    memory.keep(anonymous.clone(), now, published(&["a.tar.gz"]));
+    let read = memory.release(&anonymous, now + RECENT, RECENT);
+    assert_eq!(
+        read.map(|release| release.version),
+        Some("0.1.3".to_owned())
+    );
+    assert!(memory
+        .release(&anonymous, now + RECENT + Duration::from_secs(1), RECENT)
+        .is_none());
+    assert!(memory.release(&authorised, now, RECENT).is_none());
+}
+
+#[test]
+fn a_stopped_forge_is_not_asked_again_until_its_limit_is_over() {
+    let mut memory = Memory::default();
+    let now = Instant::now();
+    let key = counted("https://api.example.com", None);
+    assert_eq!(memory.stopped(&key, now), None);
+
+    memory.stop(key.clone(), now + Duration::from_secs(120));
+    assert_eq!(
+        memory.stopped(&key, now + Duration::from_secs(20)),
+        Some(Duration::from_secs(100))
+    );
+    assert_eq!(memory.stopped(&key, now + Duration::from_secs(120)), None);
+    assert_eq!(
+        memory.stopped(&counted("https://api.example.com", Some("t")), now),
+        None
+    );
+}
+
+#[test]
+fn without_a_token_the_public_address_of_an_asset_is_downloaded() {
+    let answer = serde_json::json!({
+        "tag_name": "v1.0.0",
+        "assets": [
+            {
+                "name": "a.tar.gz",
+                "url": "https://api.github.com/repos/o/a/releases/assets/1",
+                "browser_download_url": "https://github.com/o/a/releases/download/v1.0.0/a.tar.gz"
+            },
+            { "name": "a.tar.gz.sha256", "url": "https://api.github.com/repos/o/a/releases/assets/2" }
+        ]
+    });
+    let release = || serde_json::from_value::<GithubRelease>(answer.clone()).expect("a release");
+    let urls = |assets: Vec<Asset>| {
+        assets
+            .into_iter()
+            .map(|asset| asset.url)
+            .collect::<Vec<_>>()
+    };
+
+    assert_eq!(
+        urls(github_assets(release().assets, false)),
+        [
+            "https://github.com/o/a/releases/download/v1.0.0/a.tar.gz",
+            "https://api.github.com/repos/o/a/releases/assets/2"
+        ]
+    );
+    assert_eq!(
+        urls(github_assets(release().assets, true)),
+        [
+            "https://api.github.com/repos/o/a/releases/assets/1",
+            "https://api.github.com/repos/o/a/releases/assets/2"
+        ]
     );
 }
 

@@ -1,6 +1,10 @@
 use crate::support::{package, Checksum, Machine};
 use nas_os_axum::{
-    services::{database, manifest, packages, registry},
+    services::{
+        database, manifest,
+        packages::{self, catalogue},
+        registry,
+    },
     widgets::services::tasks,
 };
 use sqlx::SqlitePool;
@@ -178,6 +182,29 @@ async fn installs_in_the_background_and_warns_of_a_package_it_could_not_verify()
 }
 
 #[tokio::test]
+async fn a_new_release_brings_its_applications_into_the_saved_catalogue_only_once() {
+    let db = database().await;
+    let before = catalogue::read(&db).await;
+    assert!(!before.iter().any(|app| app.id == "nas-text-editor"));
+
+    catalogue::offer_released(&db).await;
+    assert_eq!(catalogue::read(&db).await, before);
+
+    catalogue::add_released(&db).await;
+    let offered = catalogue::read(&db).await;
+    assert!(offered.iter().any(|app| app.id == "nas-text-editor"));
+    assert!(before.iter().all(|app| offered.contains(app)));
+
+    let kept = offered
+        .into_iter()
+        .filter(|app| app.id != "nas-text-editor")
+        .collect::<Vec<_>>();
+    catalogue::save(&db, kept.clone()).await.expect("saved");
+    catalogue::add_released(&db).await;
+    assert_eq!(catalogue::read(&db).await, kept);
+}
+
+#[tokio::test]
 async fn checks_the_catalogue_against_the_forges_and_announces_what_is_newer() {
     let db = database().await;
     let machine = Machine::get();
@@ -187,7 +214,7 @@ async fn checks_the_catalogue_against_the_forges_and_announces_what_is_newer() {
         .expect("installed");
     machine.publish("tests/checked", package("checked", "1.1.0", &[]));
 
-    let offers = packages::check(&db).await.expect("checked");
+    let offers = packages::check(&db, false).await.expect("checked");
     let checked = offers
         .iter()
         .find(|offer| offer.id == "checked")
@@ -195,6 +222,19 @@ async fn checks_the_catalogue_against_the_forges_and_announces_what_is_newer() {
     assert_eq!(checked.installed_version.as_deref(), Some("1.0.0"));
     assert_eq!(checked.latest_version.as_deref(), Some("1.1.0"));
     assert!(checked.update_available);
+
+    machine.publish("tests/checked", package("checked", "1.2.0", &[]));
+    let latest = |offers: Vec<packages::Offer>| {
+        offers
+            .into_iter()
+            .find(|offer| offer.id == "checked")
+            .and_then(|offer| offer.latest_version)
+    };
+    let recent = packages::check(&db, true).await.expect("checked again");
+    assert_eq!(latest(recent).as_deref(), Some("1.1.0"));
+    let fresh = packages::check(&db, false).await.expect("checked anew");
+    assert_eq!(latest(fresh).as_deref(), Some("1.2.0"));
+
     let norelease = offers
         .iter()
         .find(|offer| offer.id == "norelease")

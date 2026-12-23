@@ -95,8 +95,9 @@ pub async fn offers(db: &SqlitePool) -> Result<Vec<Offer>, ApiFailure> {
         .collect())
 }
 
-/// Queries the latest release for each catalogue application.
-pub async fn check(db: &SqlitePool) -> Result<Vec<Offer>, ApiFailure> {
+/// Queries the latest release for each catalogue application. With `recent`, a release read in the
+/// last minutes is used again instead of a new request.
+pub async fn check(db: &SqlitePool, recent: bool) -> Result<Vec<Offer>, ApiFailure> {
     if !utils::is_real(Mode::Packages) {
         return Err(disabled());
     }
@@ -108,8 +109,12 @@ pub async fn check(db: &SqlitePool) -> Result<Vec<Offer>, ApiFailure> {
     for app in catalogue.apps {
         let installed = versions.get(&app.id).cloned();
         let token = credentials::for_app(&app.id).await;
-        let latest = forge::latest(app.provider, &app.repository, token.as_deref())
-            .await
+        let latest = if recent {
+            forge::latest_recent(app.provider, &app.repository, token.as_deref()).await
+        } else {
+            forge::latest(app.provider, &app.repository, token.as_deref()).await
+        };
+        let latest = latest
             .map_err(|reason| {
                 eprintln!("cannot check {}: {reason}", app.repository);
                 reason
