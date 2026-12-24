@@ -123,7 +123,7 @@ onBeforeUnmount(() => {
       flex-direction: column;
       height: min($dropdown_fixed_height, 70svh);
 
-      > :slotted(li) {
+      > :deep(li) {
         flex-shrink: 0;
       }
     }
