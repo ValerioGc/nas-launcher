@@ -311,21 +311,33 @@ pub async fn apply_hostname(name: &str) -> Result<(), ApiFailure> {
     tokio::fs::write("/var/lib/nas-os/hostname", name.to_ascii_lowercase())
         .await
         .map_err(|_| ApiFailure::unavailable("cannot prepare the NAS hostname"))?;
-    utils::systemctl(
+    let started = utils::systemctl(
         &["start", "nas-os-hostname.service"],
         Duration::from_secs(20),
     )
-    .await
-    .map_err(|_| ApiFailure::unavailable("cannot apply the NAS hostname"))?;
-    if let Ok(reason) = tokio::fs::read_to_string("/var/lib/nas-os/hostname.error").await {
-        let reason = reason.trim();
-        return Err(ApiFailure::unavailable(if reason.is_empty() {
-            "hostname update failed"
-        } else {
-            reason
-        }));
+    .await;
+    // The helper writes why it failed before it exits, and a failed helper fails the unit too.
+    let written = tokio::fs::read_to_string("/var/lib/nas-os/hostname.error")
+        .await
+        .ok();
+    hostname_outcome(started, written.as_deref())
+}
+
+/// The result of the hostname unit, with the reason its helper wrote when there is one.
+pub fn hostname_outcome(
+    started: Result<(), String>,
+    written: Option<&str>,
+) -> Result<(), ApiFailure> {
+    match (started, written.map(str::trim)) {
+        (_, Some(reason)) if !reason.is_empty() => Err(ApiFailure::unavailable(format!(
+            "cannot apply the NAS hostname: {reason}"
+        ))),
+        (Ok(()), Some(_)) => Err(ApiFailure::unavailable("hostname update failed")),
+        (Ok(()), None) => Ok(()),
+        (Err(unit), _) => Err(ApiFailure::unavailable(format!(
+            "cannot apply the NAS hostname: {unit}"
+        ))),
     }
-    Ok(())
 }
 
 pub async fn save_general(db: &SqlitePool, input: General) -> Result<General, ApiFailure> {
@@ -361,3 +373,7 @@ pub async fn save_power(db: &SqlitePool, input: Power) -> Result<Power, ApiFailu
     settings::record_saved(db, Section::Power).await;
     Ok(input)
 }
+
+#[cfg(test)]
+#[path = "../../../tests/apps/services/nas_system_settings.rs"]
+mod tests;
