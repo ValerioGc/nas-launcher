@@ -28,6 +28,7 @@ describe('check.sh', () => {
       'ValerioGc/nas-launcher',
       'ValerioGc/nas-log-manager',
       'ValerioGc/nas-mail-client',
+      'ValerioGc/nas-music-library',
       'ValerioGc/nas-picture-manager',
       'ValerioGc/nas-security-center',
       'ValerioGc/nas-sync-manager',
