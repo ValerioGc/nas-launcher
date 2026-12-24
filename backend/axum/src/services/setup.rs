@@ -88,9 +88,17 @@ pub async fn complete(
     general.language = input.language;
     general.theme = input.theme;
     if let Some(name) = input.nas_name {
-        general.nas_name = name.trim().to_owned();
+        let previous = std::mem::replace(&mut general.nas_name, name.trim().to_owned());
         general.validate()?;
-        apply_hostname(&general.nas_name).await?;
+        // A name the machine refuses keeps the previous one and must not stop the setup, which
+        // would leave the NAS without its interface. The notification says why and where to retry.
+        if let Err(failure) = apply_hostname(&general.nas_name).await {
+            let notice = hostname_notice(&general.nas_name)
+                .detail("hostname", &failure.1, Some("nas-os-hostname.service"))
+                .await;
+            notifications::record(db, "nas-system-settings", Tone::Warning, notice).await;
+            general.nas_name = previous;
+        }
     }
     settings::write(db, Section::General, &general).await?;
     provisioning::plan(db).await?;
@@ -105,6 +113,18 @@ pub async fn complete(
 
     tokio::spawn(provisioning::resume(db.clone()));
     state(db).await
+}
+
+/// The warning for a NAS name the machine did not take during the setup.
+pub fn hostname_notice(name: &str) -> Notice {
+    Notice::new(
+        "hostnameNotApplied",
+        "NAS name not applied",
+        format!(
+            "The name {name} was not applied to the machine, which keeps its previous name. It can be set again in the General section of the Settings."
+        ),
+    )
+    .with("name", name)
 }
 
 fn unavailable() -> ApiFailure {

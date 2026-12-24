@@ -130,3 +130,12 @@ async fn a_system_without_protection_is_reported_once() {
     assert_eq!(warnings().await, 1);
     std::fs::remove_dir_all(&directory).expect("removed");
 }
+
+#[test]
+fn a_name_the_machine_refuses_is_reported_with_where_to_set_it_again() {
+    let notice = hostname_notice("nas-valerio");
+    assert_eq!(notice.key, "hostnameNotApplied");
+    assert_eq!(notice.params["name"], "nas-valerio");
+    assert!(notice.message.contains("keeps its previous name"));
+    assert!(notice.message.contains("General section of the Settings"));
+}
