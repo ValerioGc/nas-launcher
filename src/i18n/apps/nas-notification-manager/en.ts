@@ -163,6 +163,9 @@ export default {
   notice_networkLeft_message: 'NAS disconnected from the wireless network {network}.',
   notice_networkAdapterOn_title: 'Network card on',
   notice_networkAdapterOn_message: 'Network card {interface} turned on.',
+  notice_hostnameNotApplied_title: 'NAS name not applied',
+  notice_hostnameNotApplied_message:
+    'The name {name} was not applied to the machine, which keeps its previous name. It can be set again in the General section of the Settings.',
   notice_networkNoRouter_title: 'Local network unavailable',
   notice_networkNoRouter_message:
     'No address from the router, or no active network link. Other devices cannot reach the NAS until the network is back.',

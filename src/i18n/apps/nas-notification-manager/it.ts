@@ -167,6 +167,9 @@ export default {
   notice_networkAdapterOn_message: 'Scheda di rete {interface} attivata.',
   notice_networkAdapterOff_title: 'Scheda di rete disattivata',
   notice_networkAdapterOff_message: 'Scheda di rete {interface} disattivata.',
+  notice_hostnameNotApplied_title: 'Nome del NAS non applicato',
+  notice_hostnameNotApplied_message:
+    'Il nome {name} non è stato applicato alla macchina, che mantiene il nome precedente. Si può impostare di nuovo dalla sezione Generali delle Impostazioni.',
   notice_networkNoRouter_title: 'Rete locale non disponibile',
   notice_networkNoRouter_message:
     'Nessun indirizzo ricevuto dal router o nessun collegamento di rete attivo. Il NAS non è raggiungibile dagli altri dispositivi finché la rete non torna.',

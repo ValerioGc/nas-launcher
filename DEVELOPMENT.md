@@ -120,6 +120,9 @@ with warnings denied.
 `apps/services/nas_system_settings/power.rs` requests restart/shutdown through `systemctl` and
 logind. Use a fixed program and enum-derived arguments instead of shell command strings. The
 launcher remains an unprivileged service; individual polkit rules grant only the required actions.
+Polkit on Debian runs the rules in duktape, which stops at ECMAScript 5, so a rule uses `indexOf`
+and never `includes`, arrow functions or `let`. A rule that throws ends the evaluation of every rule
+after it. `src/tests/scripts/permissions.spec.ts` runs the whole chain without the later functions.
 Power actions require `NAS_POWER_MODE=real`; simulated responses explicitly identify themselves.
 
 ### Factory reset
@@ -303,7 +306,9 @@ through polkit rule 63. `apply-discovery.sh` fills or empties the fixed-port set
 avahi-daemon, installed by the wizard, announces the hostname as `<name>.local`. Saving the name
 of the NAS runs `apply-hostname.sh`, which sets the hostname and restarts the gateway, to renew the
 certificate, and avahi-daemon, which reads the hostname only when it starts. General settings show
-the resulting address under the field of the name.
+the resulting address under the field of the name. When the helper fails, the error carries the
+reason it wrote in `hostname.error`. During `setup/complete` a refused name does not stop the setup.
+The previous name stays, and a `hostnameNotApplied` warning holds the reason in its log.
 
 At startup, enabled discovery is reapplied after the firewall resets. Disabled discovery does
 nothing so it cannot close the wizard's active responder. `setup/complete` records `discoveryOff`

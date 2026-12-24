@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
@@ -13,6 +13,41 @@ const code = (name: string) =>
     .split('\n')
     .filter((line) => !line.trimStart().startsWith('#') && !line.trimStart().startsWith('//'))
     .join('\n');
+
+/** Every polkit rule file, in the order polkit reads them. The udev rules share the extension. */
+const everyRule = readdirSync(join(SYSTEM, 'files'))
+  .filter((name) => name.endsWith('.rules') && read(`files/${name}`).includes('polkit.addRule'))
+  .sort();
+
+const LATER_SYNTAX = new Set([
+  ts.SyntaxKind.ArrowFunction,
+  ts.SyntaxKind.ClassDeclaration,
+  ts.SyntaxKind.ClassExpression,
+  ts.SyntaxKind.TemplateExpression,
+  ts.SyntaxKind.NoSubstitutionTemplateLiteral,
+  ts.SyntaxKind.SpreadElement,
+  ts.SyntaxKind.SpreadAssignment,
+  ts.SyntaxKind.ForOfStatement,
+  ts.SyntaxKind.ObjectBindingPattern,
+  ts.SyntaxKind.ArrayBindingPattern,
+  ts.SyntaxKind.ShorthandPropertyAssignment,
+  ts.SyntaxKind.ComputedPropertyName,
+  ts.SyntaxKind.AwaitExpression,
+  ts.SyntaxKind.YieldExpression,
+]);
+
+/**
+ * Polkit on Debian runs the rules in duktape, which stops at ECMAScript 5. A rule that calls a later
+ * function throws, and the error ends the evaluation of every rule after it.
+ */
+const WITHOUT_LATER_FUNCTIONS = `
+  ['includes', 'find', 'findIndex', 'fill', 'flat', 'flatMap', 'at', 'copyWithin', 'entries', 'keys', 'values']
+    .forEach(function (name) { delete Array.prototype[name]; });
+  ['includes', 'startsWith', 'endsWith', 'repeat', 'padStart', 'padEnd', 'at', 'trimStart', 'trimEnd', 'replaceAll']
+    .forEach(function (name) { delete String.prototype[name]; });
+  ['from', 'of'].forEach(function (name) { delete Array[name]; });
+  ['assign', 'entries', 'values', 'fromEntries'].forEach(function (name) { delete Object[name]; });
+`;
 
 describe('what the installation grants', () => {
   const power = code('files/10-nas-os-power.rules');
@@ -186,22 +221,78 @@ describe('what the installation grants', () => {
   });
 
   it('keeps polkit calls compatible with ECMAScript 5', () => {
-    for (const rule of rules) {
+    for (const name of everyRule) {
       const source = ts.createSourceFile(
-        'rule.js',
-        rule,
+        name,
+        code(`files/${name}`),
         ts.ScriptTarget.ES5,
         true,
         ts.ScriptKind.JS,
       );
       function check(node: ts.Node) {
         if (ts.isCallExpression(node) || ts.isNewExpression(node)) {
-          expect(node.arguments?.hasTrailingComma ?? false).toBe(false);
+          expect(node.arguments?.hasTrailingComma ?? false, name).toBe(false);
+        }
+        expect(LATER_SYNTAX.has(node.kind), `${name} uses ${ts.SyntaxKind[node.kind]}`).toBe(false);
+        if (ts.isVariableDeclarationList(node)) {
+          expect(node.flags & ts.NodeFlags.BlockScoped, `${name} declares with let or const`).toBe(
+            0,
+          );
+        }
+        if (ts.isParameter(node)) {
+          expect(node.initializer, `${name} gives a parameter a default`).toBeUndefined();
         }
         ts.forEachChild(node, check);
       }
       check(source);
     }
+  });
+
+  it('runs every rule in order without the functions ECMAScript 5 lacks, as polkit does', () => {
+    type Rule = (
+      action: { id: string; lookup: (key: string) => string | undefined },
+      subject: { user: string },
+    ) => string | undefined;
+    const registered: Rule[] = [];
+    const context = {
+      polkit: {
+        addRule: (rule: Rule) => registered.push(rule),
+        Result: { YES: 'yes', NO: 'no', AUTH_ADMIN: 'auth_admin', NOT_HANDLED: null },
+      },
+    };
+    runInNewContext(WITHOUT_LATER_FUNCTIONS, context);
+    const sources = everyRule.map((name) => code(`files/${name}`));
+    for (const [index, source] of sources.entries()) {
+      runInNewContext(source, context, { filename: everyRule[index] });
+    }
+    const authorize = (id: string, unit: string, verb: string) => {
+      for (const rule of registered) {
+        const result = rule(
+          { id, lookup: (key) => ({ unit, verb })[key as 'unit' | 'verb'] },
+          { user: 'nas-os' },
+        );
+        if (result) {
+          return result;
+        }
+      }
+      return undefined;
+    };
+
+    const named = sources.join('\n');
+    const ids = new Set([...named.matchAll(/'(org\.freedesktop\.[\w.-]+)'/g)].map(([, id]) => id!));
+    const units = new Set([...named.matchAll(/'([\w@.-]+\.service)'/g)].map(([, unit]) => unit!));
+    expect(units).toContain('nas-os-hostname.service');
+    for (const id of ids) {
+      for (const unit of units) {
+        for (const verb of ['start', 'stop', 'restart']) {
+          expect(() => authorize(id, unit, verb), `${id} ${verb} ${unit}`).not.toThrow();
+        }
+      }
+    }
+    const units_ = 'org.freedesktop.systemd1.manage-units';
+    expect(authorize(units_, 'nas-os-hostname.service', 'start')).toBe('yes');
+    expect(authorize(units_, 'nas-os-reset.service', 'start')).toBe('yes');
+    expect(authorize(units_, 'nas-os-app-tokens.service', 'start')).toBe('yes');
   });
 
   it('authorizes process requests only for the launcher and the constrained start unit', () => {
