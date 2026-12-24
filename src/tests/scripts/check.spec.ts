@@ -24,6 +24,7 @@ describe('check.sh', () => {
       'ValerioGc/nas-backup-manager',
       'ValerioGc/nas-cleanup-manager',
       'ValerioGc/nas-disk-manager',
+      'ValerioGc/nas-docs-reader',
       'ValerioGc/nas-file-manager',
       'ValerioGc/nas-launcher',
       'ValerioGc/nas-log-manager',

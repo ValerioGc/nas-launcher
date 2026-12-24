@@ -16,13 +16,14 @@ fn the_standard_catalogue_keeps_categories_and_declares_initial_installation_sep
                 | "nas-sync-manager"
                 | "nas-text-editor"
                 | "nas-music-library"
+                | "nas-docs-reader"
         );
         assert_eq!(app.system, !optional, "{} classification", app.id);
         assert_eq!(app.preinstall, !optional, "{} initial installation", app.id);
         let expected = match app.id.as_str() {
             "nas-picture-manager" | "nas-music-library" => Category::Media,
             "nas-backup-manager" | "nas-disk-manager" | "nas-file-manager" | "nas-sync-manager"
-            | "nas-text-editor" => Category::Storage,
+            | "nas-text-editor" | "nas-docs-reader" => Category::Storage,
             _ => Category::System,
         };
         assert_eq!(app.category, Some(expected), "{} category", app.id);
