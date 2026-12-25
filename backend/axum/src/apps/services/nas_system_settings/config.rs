@@ -2,8 +2,8 @@
 //! the account. Network, NAS name, account and tokens stay out, DEVELOPMENT.md lists the rest.
 
 use super::{
-    access, power::schedule, Access, Background, DesktopIconSize, General, Language, Power, Theme,
-    Themes,
+    access, power::schedule, Access, Background, ClockPlace, DesktopIconSize, General, Language,
+    Power, Theme, Themes,
 };
 use crate::{
     apps::services::{
@@ -50,6 +50,10 @@ pub struct GeneralConfig {
     pub create_shortcut: bool,
     #[serde(default)]
     pub desktop_icon_size: DesktopIconSize,
+    #[serde(default)]
+    pub clock: ClockPlace,
+    #[serde(default)]
+    pub clock_date: bool,
     #[serde(default)]
     pub accent: String,
     pub background: Background,
@@ -190,6 +194,8 @@ pub async fn export(db: &SqlitePool, apps: &[String]) -> Result<Config, ApiFailu
             language: general.language,
             create_shortcut: general.create_shortcut,
             desktop_icon_size: general.desktop_icon_size,
+            clock: general.clock,
+            clock_date: general.clock_date,
             accent: general.accent,
             background: general.background,
         },
@@ -292,6 +298,8 @@ fn validate(config: &Config, name: String) -> Result<Checked, ApiFailure> {
         language: config.general.language,
         create_shortcut: config.general.create_shortcut,
         desktop_icon_size: config.general.desktop_icon_size,
+        clock: config.general.clock,
+        clock_date: config.general.clock_date,
         accent: config.general.accent.clone(),
         background: config.general.background.clone(),
     };

@@ -2,8 +2,10 @@
 
 import { computed } from 'vue';
 import { t } from '@/i18n';
+import { useSettingsStore } from '@/apps/nas-system-settings/store';
 
 import CommonIcon from '@/components/commons/CommonIcon.vue';
+import HeaderClock from '@/components/header/HeaderClock.vue';
 import SearchField from '@/components/header/SearchField.vue';
 import ExternalDisksDropdown from '@/components/header/ExternalDisksDropdown.vue';
 import SystemActionDropdown from '@/components/header/SystemActionDropdown.vue';
@@ -29,6 +31,9 @@ const emit = defineEmits<{
   showDesktop: [];
   search: [query: string];
 }>();
+
+const settings = useSettingsStore();
+const clockVisible = computed(() => settings.general?.clock === 'header');
 
 const widgetControls = computed(() =>
   [
@@ -78,7 +83,7 @@ const widgetControls = computed(() =>
       <CommonIcon :src="desktop" size="large" />
     </button>
 
-    <div class="header_actions">
+    <div class="header_actions" :class="{ header_actions_clock: clockVisible }">
       <SearchField @search="emit('search', $event)" />
 
       <span class="header_separator" aria-hidden="true"></span>
@@ -113,6 +118,8 @@ const widgetControls = computed(() =>
       </nav>
 
       <SystemActionDropdown />
+
+      <HeaderClock v-if="clockVisible" />
     </div>
   </header>
 </template>
@@ -136,8 +143,9 @@ header {
 
 .header_actions {
   @extend %fx_base;
+  flex: 1;
+  justify-content: flex-end;
   gap: $space_2;
-  margin-left: auto;
 }
 
 .header_menu_button,
@@ -168,6 +176,10 @@ header {
 
   .header_actions {
     gap: 0;
+  }
+
+  .header_actions_clock .header_separator {
+    display: none;
   }
 }
 

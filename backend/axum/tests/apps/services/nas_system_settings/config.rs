@@ -20,6 +20,8 @@ async fn configured() -> SqlitePool {
     general.themes.dark = "forest".to_owned();
     general.background.pattern = BackgroundPattern::Rings;
     general.desktop_icon_size = DesktopIconSize::Small;
+    general.clock = ClockPlace::Desktop;
+    general.clock_date = true;
     save_general(&db, general).await.expect("general");
     access::add(
         &db,
@@ -98,6 +100,8 @@ async fn an_import_replaces_the_settings_and_keeps_the_name_of_the_nas() {
     assert_eq!(general.themes.dark, "forest");
     assert_eq!(general.themes.light, "default");
     assert_eq!(general.desktop_icon_size, DesktopIconSize::Small);
+    assert_eq!(general.clock, ClockPlace::Desktop);
+    assert!(general.clock_date);
     let rules = access::list(&db).await.expect("rules");
     assert_eq!(
         rules
@@ -134,6 +138,8 @@ async fn a_theme_is_named_like_its_file_and_an_older_save_takes_the_defaults() {
     .expect("an older save");
     assert_eq!(older.themes, Themes::default());
     assert_eq!(older.desktop_icon_size, DesktopIconSize::Large);
+    assert_eq!(older.clock, ClockPlace::Off);
+    assert!(!older.clock_date);
 }
 
 #[tokio::test]

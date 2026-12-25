@@ -112,6 +112,27 @@ describe('desktop', () => {
     wrapper.unmount();
   });
 
+  it('shows the clock only when the general settings put it on the desktop', async () => {
+    await fill();
+    const wrapper = mount(DesktopGrid);
+    expect(wrapper.find('[data-testid="desktop_clock"]').exists()).toBe(false);
+
+    const settings = useSettingsStore();
+    settings.general = { clock: 'desktop', clockDate: false } as GeneralSettings;
+    await flushPromises();
+    expect(wrapper.find('[data-testid="desktop_clock"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="desktop_clock_day"]').exists()).toBe(false);
+
+    settings.general = { clock: 'desktop', clockDate: true } as GeneralSettings;
+    await flushPromises();
+    expect(wrapper.find('[data-testid="desktop_clock_day"]').exists()).toBe(true);
+
+    settings.general = { clock: 'header', clockDate: true } as GeneralSettings;
+    await flushPromises();
+    expect(wrapper.find('[data-testid="desktop_clock"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
   it('offers to take the shortcut off the desktop', async () => {
     await fill();
     const wrapper = mount(DesktopGrid, { attachTo: document.body });

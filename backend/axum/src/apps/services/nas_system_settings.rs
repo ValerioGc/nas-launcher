@@ -87,6 +87,16 @@ pub enum DesktopIconSize {
     ExtraLarge,
 }
 
+/// Where the launcher shows the clock, in one place at most.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum ClockPlace {
+    #[default]
+    Off,
+    Desktop,
+    Header,
+}
+
 #[derive(Clone, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct Background {
@@ -143,6 +153,11 @@ pub struct General {
     pub create_shortcut: bool,
     #[serde(default)]
     pub desktop_icon_size: DesktopIconSize,
+    #[serde(default)]
+    pub clock: ClockPlace,
+    /// Whether the clock of the desktop shows the date under the time.
+    #[serde(default)]
+    pub clock_date: bool,
     #[serde(default)]
     pub accent: String,
     pub background: Background,
@@ -228,6 +243,8 @@ impl Default for General {
             language: Language::It,
             create_shortcut: true,
             desktop_icon_size: DesktopIconSize::Large,
+            clock: ClockPlace::Off,
+            clock_date: false,
             accent: String::new(),
             background: Background {
                 mode: BackgroundMode::Gradient,

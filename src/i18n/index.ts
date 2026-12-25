@@ -57,6 +57,24 @@ export function t(key: string, params: Record<string, string | number> = {}): st
 }
 
 /**
+ * Formats the time of day according to the current locale.
+ */
+export function formatTime(value: number) {
+  return new Intl.DateTimeFormat(current.value, { timeStyle: 'short' }).format(value);
+}
+
+/**
+ * Formats the day of the week, the day and the month according to the current locale.
+ */
+export function formatDay(value: number, style: 'long' | 'short') {
+  return new Intl.DateTimeFormat(current.value, {
+    weekday: style,
+    day: 'numeric',
+    month: style,
+  }).format(value);
+}
+
+/**
  * Formats a date according to the current locale.
  */
 export function formatDate(value: string | number) {

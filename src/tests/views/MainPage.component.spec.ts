@@ -20,6 +20,8 @@ const general = {
   language: 'it',
   createShortcut: false,
   desktopIconSize: 'large',
+  clock: 'off',
+  clockDate: false,
   accent: '',
   background: {
     mode: 'gradient',

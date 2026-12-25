@@ -39,6 +39,8 @@ $progress_height: 0.375rem;
 // Top bar ***************************
 $header_search_width: 15rem;
 $header_search_action: 1.75rem;
+$header_clock_width: 5.5rem;
+$header_clock_min: 5rem;
 
 // App frame ***************************
 $app_tab_min_width: 10rem;
@@ -49,6 +51,7 @@ $catalog_height: 28rem;
 
 // Desktop ***************************
 $desktop_cell_min: 7.5rem;
+$desktop_clock_size: clamp(3.5rem, 8vw, 5rem);
 $desktop_icon_size: 4.5rem;
 $desktop_icon_sizes: (
   small 3rem 5.5rem,

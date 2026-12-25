@@ -81,6 +81,8 @@ refused. `general` holds:
 
 - `theme`, `language`, `createShortcut`, and `accent`: `#RRGGBB`, or empty to keep the accent of
   the theme.
+- `desktopIconSize`: `small`, `medium`, `large`, `xlarge`; `clock`: `off`, `desktop`, `header`;
+  `clockDate`: whether the clock of the desktop shows the date too.
 - `background.mode`: `image` or `gradient`; `background.image`: one of the local
   `/wallpapers/*.svg` files, listed once in the backend and offered by the interface.
 - `background.blur`: 0–30; `intensity`: 0–100; `color`: hexadecimal `#RRGGBB`.

@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import HeaderBar from '@/components/HeaderBar.vue';
 import { request } from '@/api/client';
 import { setLocale } from '@/i18n';
+import { useSettingsStore } from '@/apps/nas-system-settings/store';
+import type { GeneralSettings } from '@/apps/nas-system-settings/types/general';
 
 vi.mock('@/api/client', () => ({ request: vi.fn() }));
 
@@ -63,6 +65,19 @@ describe('top bar', () => {
     const wrapper = open({ appOpen: true });
     await wrapper.get('[data-testid="header_desktop"]').trigger('click');
     expect(wrapper.emitted('showDesktop')).toHaveLength(1);
+    wrapper.unmount();
+  });
+
+  it('shows the date and the time only when the general settings put them there', () => {
+    const settings = useSettingsStore();
+    settings.general = { clock: 'desktop' } as GeneralSettings;
+    const without = open();
+    expect(without.find('[data-testid="header_clock"]').exists()).toBe(false);
+    without.unmount();
+
+    settings.general = { clock: 'header' } as GeneralSettings;
+    const wrapper = open();
+    expect(wrapper.get('[data-testid="header_clock"]').text()).toMatch(/^\d{2}:\d{2}.*\d/);
     wrapper.unmount();
   });
 

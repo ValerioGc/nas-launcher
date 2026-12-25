@@ -5,8 +5,13 @@ import { ref, watch, toRaw, computed, onBeforeUnmount, onMounted } from 'vue';
 import { useSettingsStore } from '@/apps/nas-system-settings/store';
 import { backgroundStyle, WALLPAPERS } from '@/apps/nas-system-settings/background';
 import { THEMES, themeOf, type ThemeKind } from '@/apps/nas-system-settings/themes';
-import type { DesktopIconSize, GeneralSettings } from '@/apps/nas-system-settings/types/general';
+import type {
+  ClockPlace,
+  DesktopIconSize,
+  GeneralSettings,
+} from '@/apps/nas-system-settings/types/general';
 
+import CommonSwitch from '@/components/commons/CommonSwitch.vue';
 import SettingsTabLayout from '../SettingsTabLayout.vue';
 
 const settings = useSettingsStore();
@@ -69,6 +74,13 @@ watch(
 );
 
 onBeforeUnmount(() => void save());
+
+// The clock has one place at most, so turning one on turns the other off.
+function showClock(place: ClockPlace, shown: boolean) {
+  if (draft.value) {
+    draft.value.clock = shown ? place : 'off';
+  }
+}
 
 const preview = computed(() => (draft.value ? backgroundStyle(draft.value.background) : {}));
 
@@ -189,6 +201,31 @@ onMounted(() => {
               </span>
               <span>{{ t(`iconSize_${value}`) }}</span>
             </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="settings_field settings_full choice_group">
+          <legend>{{ t('clock') }}</legend>
+          <div class="clock_choices">
+            <CommonSwitch
+              :model-value="draft.clock === 'desktop'"
+              :label="t('clockDesktop')"
+              testid="settings_clock_desktop"
+              @update:model-value="showClock('desktop', $event)"
+            />
+            <CommonSwitch
+              v-model="draft.clockDate"
+              class="clock_detail"
+              :label="t('clockDate')"
+              :disabled="draft.clock !== 'desktop'"
+              testid="settings_clock_date"
+            />
+            <CommonSwitch
+              :model-value="draft.clock === 'header'"
+              :label="t('clockHeader')"
+              testid="settings_clock_header"
+              @update:model-value="showClock('header', $event)"
+            />
           </div>
         </fieldset>
 
@@ -408,6 +445,16 @@ onMounted(() => {
     margin-bottom: $space_2;
     padding: 0;
   }
+}
+
+.clock_choices {
+  @extend %stack;
+  align-items: flex-start;
+  gap: $space_3;
+}
+
+.clock_detail {
+  margin-left: $space_8 + $space_3;
 }
 
 .choice_cards {

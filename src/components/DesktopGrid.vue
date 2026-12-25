@@ -8,6 +8,7 @@ import { t } from '@/i18n';
 import type { DesktopItem } from '@/types/types';
 
 import CommonSpinner from '@/components/commons/CommonSpinner.vue';
+import DesktopClock from '@/components/desktop/DesktopClock.vue';
 import GridItem from '@/components/desktop/GridItem.vue';
 import ShortcutContextMenu from '@/components/desktop/ShortcutContextMenu.vue';
 
@@ -113,6 +114,11 @@ onBeforeUnmount(stop);
 
 <template>
   <div class="desktop_surface">
+    <DesktopClock
+      v-if="settings.general?.clock === 'desktop'"
+      :show-date="settings.general.clockDate"
+    />
+
     <p v-if="apps.errorMessage" role="alert">{{ apps.errorMessage }}</p>
     <CommonSpinner
       v-if="apps.loading && !apps.desktopItems.length"

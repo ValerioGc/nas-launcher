@@ -6089,6 +6089,11 @@
           }
         }
       },
+      "ClockPlace": {
+        "type": "string",
+        "description": "Where the launcher shows the clock, in one place at most.",
+        "enum": ["off", "desktop", "header"]
+      },
       "Closed": {
         "type": "object",
         "required": ["stopped"],
@@ -6592,6 +6597,13 @@
           "desktopIconSize": {
             "$ref": "#/components/schemas/DesktopIconSize"
           },
+          "clock": {
+            "$ref": "#/components/schemas/ClockPlace"
+          },
+          "clockDate": {
+            "type": "boolean",
+            "description": "Whether the clock of the desktop shows the date under the time."
+          },
           "accent": {
             "type": "string"
           },
@@ -6620,6 +6632,12 @@
           },
           "desktopIconSize": {
             "$ref": "#/components/schemas/DesktopIconSize"
+          },
+          "clock": {
+            "$ref": "#/components/schemas/ClockPlace"
+          },
+          "clockDate": {
+            "type": "boolean"
           },
           "accent": {
             "type": "string"

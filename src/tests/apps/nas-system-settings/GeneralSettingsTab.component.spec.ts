@@ -16,6 +16,8 @@ const settings: GeneralSettings = {
   language: 'it',
   createShortcut: false,
   desktopIconSize: 'large',
+  clock: 'off',
+  clockDate: false,
   accent: '',
   background: {
     mode: 'gradient',
@@ -79,6 +81,40 @@ describe('general preferences', () => {
     wrapper.unmount();
     vi.useRealTimers();
     setLocale('it');
+  });
+
+  it('shows the clock in one place at a time, with the date only on the desktop', async () => {
+    const store = useSettingsStore();
+    store.general = structuredClone(settings);
+    vi.mocked(request).mockImplementation(async (_path, options) =>
+      JSON.parse(String(options?.body)),
+    );
+    const wrapper = mount(GeneralSettingsTab);
+    const input = (name: string) =>
+      wrapper.get<HTMLInputElement>(`[data-testid="settings_clock_${name}_input"]`);
+    const checked = () => ['desktop', 'date', 'header'].map((name) => input(name).element.checked);
+
+    expect(checked()).toEqual([false, false, false]);
+    expect(input('date').element.disabled).toBe(true);
+
+    await input('desktop').setValue(true);
+    expect(input('date').element.disabled).toBe(false);
+    await input('date').setValue(true);
+    expect(checked()).toEqual([true, true, false]);
+
+    await input('header').setValue(true);
+    expect(checked()).toEqual([false, true, true]);
+    expect(input('date').element.disabled).toBe(true);
+
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(store.general).toMatchObject({ clock: 'header', clockDate: true });
+
+    await input('header').setValue(false);
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(store.general?.clock).toBe('off');
+    wrapper.unmount();
   });
 
   it('offers the themes of the type chosen and keeps one for each type', async () => {

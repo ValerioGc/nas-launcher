@@ -1921,6 +1921,11 @@ export interface components {
       /** Format: int64 */
       changed: number;
     };
+    /**
+     * @description Where the launcher shows the clock, in one place at most.
+     * @enum {string}
+     */
+    ClockPlace: 'off' | 'desktop' | 'header';
     Closed: {
       /** @description The applications stopped. */
       stopped: string[];
@@ -2095,6 +2100,9 @@ export interface components {
       language: components['schemas']['Language'];
       createShortcut: boolean;
       desktopIconSize?: components['schemas']['DesktopIconSize'];
+      clock?: components['schemas']['ClockPlace'];
+      /** @description Whether the clock of the desktop shows the date under the time. */
+      clockDate?: boolean;
       accent?: string;
       background: components['schemas']['Background'];
     };
@@ -2105,6 +2113,8 @@ export interface components {
       language: components['schemas']['Language'];
       createShortcut: boolean;
       desktopIconSize?: components['schemas']['DesktopIconSize'];
+      clock?: components['schemas']['ClockPlace'];
+      clockDate?: boolean;
       accent?: string;
       background: components['schemas']['Background'];
     };

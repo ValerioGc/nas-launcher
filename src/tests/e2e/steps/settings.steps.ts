@@ -21,6 +21,9 @@ When('I change the general settings and the widget refresh', async ({ page, requ
       answer.request().method() === 'PUT' &&
       answer.request().postDataJSON()?.background?.direction === 90,
   );
+  await page.getByTestId('settings_clock_desktop').click();
+  await expect(page.getByTestId('header_clock')).toHaveCount(0);
+  await page.getByTestId('settings_clock_header').click();
   await page.getByTestId('settings_background_pattern').selectOption('rings');
   await page.getByText('A destra', { exact: true }).click();
   const saved = await saving;
@@ -30,6 +33,8 @@ When('I change the general settings and the widget refresh', async ({ page, requ
   const general = saved.request().postDataJSON();
   expect(general.background.pattern).toBe('rings');
   expect(general.themes.dark).toBe('midnight');
+  expect(general.clock).toBe('header');
+  await expect(page.getByTestId('header_clock')).toBeVisible();
 
   await page.getByRole('button', { name: 'Alimentazione', exact: true }).click();
   const rulesOn = page.getByTestId('power_enabled_input');
@@ -120,6 +125,8 @@ Then(
           language: 'it',
           createShortcut: false,
           desktopIconSize: 'large',
+          clock: 'off',
+          clockDate: false,
           background: { ...general.background, pattern: 'multiple' },
         },
       });
