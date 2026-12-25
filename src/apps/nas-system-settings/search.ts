@@ -51,6 +51,7 @@ export const settingsEntries: SettingsEntry[] = [
   { section: 'updates', label: 'updates' },
   { section: 'updates', label: 'systemUpdates' },
   { section: 'updates', label: 'launcherUpdates' },
+  { section: 'updates', label: 'automaticCheck' },
   { section: 'recovery', label: 'recovery' },
   { section: 'recovery', label: 'configTransfer' },
   { section: 'recovery', label: 'factoryReset' },

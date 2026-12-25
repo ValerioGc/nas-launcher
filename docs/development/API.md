@@ -750,3 +750,20 @@ the job goes on in `nas-os-apt@refresh.service` or `nas-os-apt@upgrade.service`,
 register of operations. A refresh that ends well saves its time in `checkedAt`, `null` until the
 first one. One job at a time: a second one answers **409**. A package apt does not
 offer as an upgrade answers **400**.
+
+## Automatic check of the updates
+
+`GET`/`PUT /settings/update-check` hold when the NAS looks for updates on its own:
+
+```json
+{ "onStart": true, "periodic": true, "frequency": "daily" }
+```
+
+`frequency` is `hourly`, `daily` or `weekly`, counted from the last automatic check, which is kept
+across restarts. Both checks are off until they are chosen, except that they start on while a mail
+application is installed. One round, in `nas_system_settings/automatic_check.rs`, waits for the
+forge to be reachable, asks the repositories of the components and of the applications, refreshes
+the package index and never installs anything. It leaves a single `updatesAvailable` notification
+(`count`, `security`, `areas` with one or more of `nas`, `system` or `systemSecurity`, and `apps`),
+written again only for a version not told yet or after a restart. The applications are left out
+while the App Manager checks them periodically, since that check has its own notification.

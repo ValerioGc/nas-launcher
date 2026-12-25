@@ -36,4 +36,6 @@ versions and its own GET/POST `/api/launcher/updates` for the launcher software.
 system packages, with their own selection and API, in a table of bounded height whose rows scroll.
 Both sections check from a refresh icon with its name as tooltip and show `checkedAt`, the time of
 the last check kept by the backend in the `updates` section of the settings. The token line says in
-words whether a repository token is configured, with what that means as tooltip.
+words whether a repository token is configured, with what that means as tooltip. The last card,
+`components/AutomaticCheck.vue`, turns on the check at the start of the NAS and the periodic one
+(`/api/settings/update-check`).

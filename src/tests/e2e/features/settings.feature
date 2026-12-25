@@ -25,6 +25,12 @@ Feature: Settings application
     And I import the exported file
     Then the launcher receives the configuration it exported
 
+  Scenario: The notification of the updates opens the section where they are installed
+    Given the mock backend is available
+    When I turn on the check of the updates at the start of the NAS
+    And the check finds updates to install
+    Then the notification opens the updates section of the settings
+
   Scenario: The package list of the system updates scrolls under its fixed header
     Given the mock backend is available
     And the system has many packages to update

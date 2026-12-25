@@ -5,6 +5,8 @@ import { expect, type Page } from '@playwright/test';
 import { createBdd } from 'playwright-bdd';
 const { Given, When, Then } = createBdd();
 
+let updateNotice = '';
+
 When('I change the general settings and the widget refresh', async ({ page, request }) => {
   const toast = await handleNotificationToasts(page);
   await openConsole(page);
@@ -232,6 +234,50 @@ When('I import the exported file', async ({ page }) => {
 Then('the launcher receives the configuration it exported', async ({ page }) => {
   await expect.poll(() => importedConfig.get(page)).toEqual(exportedConfig.get(page));
   expect(JSON.stringify(exportedConfig.get(page))).not.toContain('nasName');
+});
+
+When('I turn on the check of the updates at the start of the NAS', async ({ page, request }) => {
+  await handleNotificationToasts(page);
+  await openConsole(page);
+  await page.getByTestId('header_menu_toggle').click();
+  await page.getByTestId('app_menu_settings').click();
+  await page.getByRole('button', { name: 'Aggiornamenti', exact: true }).click();
+  const card = page.getByTestId('automatic_check');
+  await expect(card.getByTestId('updates_frequency')).toBeDisabled();
+  await card.getByTestId('updates_on_start').click();
+  const saved = async () => (await request.get('/api/settings/update-check')).json();
+  await expect.poll(async () => (await saved()).onStart).toBe(true);
+  await expect(card.getByTestId('updates_on_start_input')).toBeEnabled();
+  await card.getByTestId('updates_on_start').click();
+  await expect.poll(async () => (await saved()).onStart).toBe(false);
+  await page.getByRole('button', { name: 'Generali', exact: true }).click();
+  await expect(card).toHaveCount(0);
+});
+
+When('the check finds updates to install', async ({ request }) => {
+  const recorded = await request.post('/api/notifications', {
+    data: {
+      source: 'nas-system-settings',
+      title: 'Updates to install (3)',
+      message: 'Updates can be installed.',
+      tone: 'info',
+      key: 'updatesAvailable',
+      params: { count: '3', security: '1', areas: 'nas,systemSecurity' },
+    },
+  });
+  expect(recorded.ok()).toBe(true);
+  updateNotice = (await recorded.json()).id;
+});
+
+Then('the notification opens the updates section of the settings', async ({ page, request }) => {
+  await page.getByTestId('header_menu_toggle').click();
+  await page.getByTestId('app_menu_app_nas-notification-manager').click();
+  await page
+    .getByTestId(`notification_${updateNotice}`)
+    .getByTestId(`notice_link_${updateNotice}`)
+    .click();
+  await expect(page.getByTestId('automatic_check')).toBeVisible();
+  await request.delete(`/api/notifications/${updateNotice}`);
 });
 
 Given('the system has many packages to update', async ({ page }) => {

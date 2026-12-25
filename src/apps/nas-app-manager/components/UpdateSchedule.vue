@@ -2,13 +2,12 @@
 
 import { watch } from 'vue';
 import { t } from '@/i18n';
-import type { ManagerSettings, UpdateFrequency } from '@/apps/nas-app-manager/types';
+import type { ManagerSettings } from '@/apps/nas-app-manager/types';
 
 import CommonIcon from '@/components/commons/CommonIcon.vue';
 import CommonSwitch from '@/components/commons/CommonSwitch.vue';
+import PeriodicCheck from '@/apps/nas-app-manager/components/PeriodicCheck.vue';
 import refreshIcon from '@/assets/icons/system/refresh.svg';
-
-const FREQUENCIES: UpdateFrequency[] = ['hourly', 'daily', 'weekly'];
 
 const settings = defineModel<ManagerSettings>({ required: true });
 
@@ -35,24 +34,12 @@ watch(
 
     <fieldset class="update_group">
       <legend>{{ t('periodicCheck') }}</legend>
-      <div class="update_periodic">
-        <CommonSwitch
-          v-model="settings.autoCheck"
-          :label="t('autoCheckUpdates')"
-          testid="app_manager_auto_check"
-        />
-        <select
-          v-model="settings.frequency"
-          name="update_frequency"
-          :aria-label="t('checkFrequency')"
-          :disabled="!settings.autoCheck"
-          data-testid="app_manager_frequency"
-        >
-          <option v-for="value in FREQUENCIES" :key="value" :value="value">
-            {{ t(`frequency_${value}`) }}
-          </option>
-        </select>
-      </div>
+      <PeriodicCheck
+        v-model:enabled="settings.autoCheck"
+        v-model:frequency="settings.frequency"
+        :label="t('autoCheckUpdates')"
+        testid="app_manager"
+      />
       <p class="muted">{{ t('autoCheckNote') }}</p>
     </fieldset>
 
@@ -94,12 +81,6 @@ watch(
     margin: 0;
     font-size: $text_label;
   }
-}
-
-.update_periodic {
-  @extend %fx_between_center;
-  flex-wrap: wrap;
-  gap: $space_3;
 }
 
 </style>

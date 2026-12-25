@@ -12,6 +12,7 @@ import CommonIcon from '@/components/commons/CommonIcon.vue';
 import CommonSwitch from '@/components/commons/CommonSwitch.vue';
 import CommonTable from '@/components/commons/CommonTable.vue';
 import refreshIcon from '@/assets/icons/system/refresh.svg';
+import AutomaticCheck from '../AutomaticCheck.vue';
 import LauncherUpdates from '../LauncherUpdates.vue';
 import SettingsTabLayout from '../SettingsTabLayout.vue';
 import SettingsStatus from '../SettingsStatus.vue';
@@ -160,6 +161,8 @@ usePolling(
         {{ t('systemUpToDate') }}
       </p>
     </section>
+
+    <AutomaticCheck />
   </SettingsTabLayout>
 </template>
 

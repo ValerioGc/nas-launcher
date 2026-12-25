@@ -69,6 +69,11 @@ export default {
   noticeValue_terminal: 'del terminale',
   noticeValue_apps: 'del gestore applicazioni',
   noticeValue_catalogue: 'del catalogo applicazioni',
+  noticeValue_automaticCheck: 'del controllo automatico degli aggiornamenti',
+  noticeArea_nas: 'componenti del NAS',
+  noticeArea_system: 'pacchetti di sistema',
+  noticeArea_systemSecurity: 'pacchetti di sistema (anche di sicurezza)',
+  noticeArea_apps: 'applicazioni',
   notice_searchWatchesNear_title: 'Ricerca dell’app File vicina al limite',
   notice_searchWatchesNear_message:
     'Cartelle monitorate dall’app File {watched} su un limite di {limit}. Oltre il limite, la ricerca nelle cartelle aggiuntive si aggiorna ogni 10 minuti.',
@@ -139,6 +144,10 @@ export default {
   notice_nasUpdatesAvailable_title: 'Aggiornamenti del NAS disponibili',
   notice_nasUpdatesAvailable_message:
     'Nuove versioni installabili dalla sezione Aggiornamenti delle Impostazioni.',
+  notice_updatesAvailable_title: 'Aggiornamenti da installare ({count})',
+  notice_updatesAvailable_message:
+    'Nuove versioni disponibili per {areas}. L’installazione si esegue dalla {link} e, per le applicazioni, dal Gestore applicazioni.',
+  notice_updatesAvailable_link: 'sezione Aggiornamenti delle Impostazioni',
   notice_componentUpdateAvailable_title: 'Aggiornamento del NAS disponibile',
   notice_componentUpdateAvailable_message:
     'Nuova versione del {component} disponibile ({version}). L’aggiornamento si esegue dalla sezione Aggiornamenti delle Impostazioni.',

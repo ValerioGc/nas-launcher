@@ -2,8 +2,8 @@
 //! the account. Network, NAS name, account and tokens stay out, DEVELOPMENT.md lists the rest.
 
 use super::{
-    access, power::schedule, Access, Background, ClockFormat, ClockPlace, ClockPosition,
-    DesktopIconSize, General, Language, Power, Theme, Themes,
+    access, power::schedule, Access, AutomaticCheck, Background, ClockFormat, ClockPlace,
+    ClockPosition, DesktopIconSize, General, Language, Power, Theme, Themes,
 };
 use crate::{
     apps::services::{
@@ -129,6 +129,9 @@ pub struct Config {
     pub access: Access,
     pub access_rules: Vec<access::NewRule>,
     pub power: Power,
+    /// Missing from the files exported before it existed, which leave the one of the NAS.
+    #[serde(default)]
+    pub automatic_check: Option<AutomaticCheck>,
     pub widgets: WidgetSettings,
     /// Optional desktop settings omitted by version 1 exports, preserving the current desktop.
     #[serde(default)]
@@ -216,6 +219,7 @@ pub async fn export(db: &SqlitePool, apps: &[String]) -> Result<Config, ApiFailu
             })
             .collect(),
         power: super::load_power(db).await?,
+        automatic_check: Some(super::load_automatic_check(db).await?),
         widgets: widgets::load(db).await?,
         desktop: Some(
             desktop::list(db)
@@ -373,6 +377,9 @@ async fn write(
     settings::write(&mut *transaction, Section::General, &checked.general).await?;
     settings::write(&mut *transaction, Section::Access, &config.access).await?;
     settings::write(&mut *transaction, Section::Power, &config.power).await?;
+    if let Some(settings) = &config.automatic_check {
+        settings::write(&mut *transaction, Section::AutomaticCheck, settings).await?;
+    }
     settings::write(&mut *transaction, Section::Widgets, &config.widgets).await?;
     sqlx::query("DELETE FROM access_rules")
         .execute(&mut *transaction)

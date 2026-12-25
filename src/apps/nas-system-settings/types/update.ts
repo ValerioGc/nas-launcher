@@ -1,3 +1,12 @@
+import type { UpdateFrequency } from '@/apps/nas-app-manager/types';
+
+/** When the NAS looks for updates on its own. */
+export interface AutomaticCheck {
+  onStart: boolean;
+  periodic: boolean;
+  frequency: UpdateFrequency;
+}
+
 /**
  * A Debian package with a newer version available.
  */

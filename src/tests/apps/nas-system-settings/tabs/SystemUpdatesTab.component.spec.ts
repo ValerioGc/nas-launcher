@@ -18,7 +18,9 @@ function answer(...states: SystemUpdates[]) {
 }
 
 function mountTab() {
-  return mount(SystemUpdatesTab, { global: { stubs: { LauncherUpdates: true } } });
+  return mount(SystemUpdatesTab, {
+    global: { stubs: { AutomaticCheck: true, LauncherUpdates: true } },
+  });
 }
 
 beforeEach(() => {

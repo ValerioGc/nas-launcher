@@ -81,6 +81,13 @@ export function formatDay(value: number, style: 'long' | 'short') {
 }
 
 /**
+ * Joins the items of a list according to the current locale, such as "one, two and three".
+ */
+export function formatList(items: string[]) {
+  return new Intl.ListFormat(current.value, { type: 'conjunction' }).format(items);
+}
+
+/**
  * Formats a date according to the current locale.
  */
 export function formatDate(value: string | number) {

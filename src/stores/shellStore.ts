@@ -151,6 +151,8 @@ export const useShellStore = defineStore('shell', () => {
       void stopping.then(() => open(id, options));
       return;
     }
+    // Cleared first, so an open application sees again the query it was last opened with.
+    launchQuery.value = '';
     launchQuery.value = options.query ?? '';
     if (options.location !== undefined) {
       locations.value = { ...locations.value, [id]: options.location };

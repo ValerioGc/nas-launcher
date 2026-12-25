@@ -4,7 +4,7 @@ use nas_os_axum::{
         cipher,
         nas_system_settings::updates::{self, Component},
     },
-    services::{database, session::SessionData},
+    services::{database, session::Session},
     widgets::services::tasks::{self, Task, TaskState},
 };
 use sqlx::SqlitePool;
@@ -141,8 +141,8 @@ async fn updates_the_engine_alone_without_restarting_the_nas() {
         .calls("systemctl start --no-block nas-os-update.service")
         .len();
 
-    let mut session = SessionData::default();
-    let found = updates::check(&db, &mut session).await.expect("checked");
+    let session = Session::default();
+    let found = updates::check(&db, &session).await.expect("checked");
     let available: Vec<_> = found
         .components
         .iter()
@@ -150,7 +150,7 @@ async fn updates_the_engine_alone_without_restarting_the_nas() {
         .collect();
     assert_eq!(available, [(Component::Cipher, "0.2.0".to_owned())]);
 
-    let task = updates::install_updates(&db, &mut session)
+    let task = updates::install_updates(&db, &mut *session.0.write().await)
         .await
         .expect("started");
     assert_eq!(finished(&db, &task).await.state, TaskState::Done);
@@ -166,7 +166,7 @@ async fn updates_the_engine_alone_without_restarting_the_nas() {
 
     let unit = "nas-os-cipher@update.service";
     machine.fail_unit(unit, Some("the previous one is back"));
-    let task = updates::install_updates(&db, &mut session)
+    let task = updates::install_updates(&db, &mut *session.0.write().await)
         .await
         .expect("started");
     let failed = finished(&db, &task).await;
@@ -179,11 +179,13 @@ async fn updates_the_engine_alone_without_restarting_the_nas() {
     machine.fail_unit(unit, None);
 
     installed(machine, Some("0.2.0"));
-    let after = updates::state(&db, &session).await;
+    let after = updates::state(&db, &*session.0.read().await).await;
     assert!(after
         .components
         .iter()
         .all(|update| update.available_version.is_none()));
-    assert!(updates::install_updates(&db, &mut session).await.is_err());
+    assert!(updates::install_updates(&db, &mut *session.0.write().await)
+        .await
+        .is_err());
     installed(machine, None);
 }

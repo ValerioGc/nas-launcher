@@ -24,9 +24,10 @@ pub enum Section {
     Discovery,
     Network,
     Updates,
+    AutomaticCheck,
 }
 impl Section {
-    pub const ALL: [Section; 12] = [
+    pub const ALL: [Section; 13] = [
         Section::General,
         Section::Notifications,
         Section::Access,
@@ -39,6 +40,7 @@ impl Section {
         Section::Discovery,
         Section::Network,
         Section::Updates,
+        Section::AutomaticCheck,
     ];
 
     pub fn id(self) -> &'static str {
@@ -55,6 +57,7 @@ impl Section {
             Section::Discovery => "discovery",
             Section::Network => "network",
             Section::Updates => "updates",
+            Section::AutomaticCheck => "automaticCheck",
         }
     }
 

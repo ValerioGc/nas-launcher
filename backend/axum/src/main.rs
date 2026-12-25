@@ -3,13 +3,15 @@ use std::{net::SocketAddr, process::ExitCode};
 use nas_os_axum::{
     apps::services::{
         antivirus, nas_app_manager,
-        nas_system_settings::{access, discovery, network, power::schedule, updates},
+        nas_system_settings::{
+            access, automatic_check, discovery, network, power::schedule, updates,
+        },
     },
     http::app_channel,
     services::{
-        background, database, grants, health_watch, mail_events, manifest, network_watch,
-        notifications, packages::catalogue, performance, provisioning, setup, shares, storage,
-        sync_ports, system_watch, watchdog,
+        background, database, grants, health_watch, manifest, network_watch, notifications,
+        packages::catalogue, performance, provisioning, setup, shares, storage, sync_ports,
+        system_watch, watchdog,
     },
     widgets::services::tasks,
     AppState,
@@ -164,7 +166,7 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
     antivirus::resume(db.clone()).await;
     let antivirus_scheduler = tokio::spawn(antivirus::scheduler::run(db.clone()));
     let scheduler = tokio::spawn(schedule::run(db.clone()));
-    tokio::spawn(mail_events::watch(db.clone(), state.session.clone()));
+    tokio::spawn(automatic_check::watch(db.clone(), state.session.clone()));
     tokio::spawn(health_watch::run(db.clone()));
     tokio::spawn(network_watch::run(db.clone()));
     tokio::spawn(system_watch::run(db.clone()));

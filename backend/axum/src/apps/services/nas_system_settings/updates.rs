@@ -12,7 +12,7 @@ use crate::{
         database, mail_events,
         notifications::{self, Notice, Tone},
         packages::{catalogue::Provider, credentials, forge},
-        session::SessionData,
+        session::{Session, SessionData},
         settings::{self, Section},
     },
     utils::{self, now_ms, Mode},
@@ -175,6 +175,8 @@ pub struct Checks {
     pub components: Option<i64>,
     /// The package index of the system.
     pub packages: Option<i64>,
+    /// The last automatic check, which reads both.
+    pub automatic: Option<i64>,
 }
 
 pub async fn checks(db: &SqlitePool) -> Checks {
@@ -271,8 +273,11 @@ fn available_notice(component: Component, version: &str, current: Option<&str>) 
     .with("current", current)
 }
 
+/// The newer release of each component, with the version installed when it is known.
+pub type NewReleases = BTreeMap<Component, (String, Option<String>)>;
+
 /// The one notification of the newer releases of the components, whatever their number.
-pub fn updates_notice(found: &BTreeMap<Component, (String, Option<String>)>) -> Notice {
+pub fn updates_notice(found: &NewReleases) -> Notice {
     let components = found
         .iter()
         .map(|(component, (version, _))| format!("{} {version}", component.id()))
@@ -293,7 +298,7 @@ pub fn is_update(latest: &str, current: Option<&str>) -> bool {
 }
 
 /// Queries available releases for installed components. The launcher repository is required.
-pub async fn check(db: &SqlitePool, session: &mut SessionData) -> Result<NasUpdates, ApiFailure> {
+pub async fn find() -> Result<NewReleases, ApiFailure> {
     if Component::Launcher.repository().is_empty() {
         return Err(ApiFailure::unavailable(
             "No repository is configured for the launcher.",
@@ -323,26 +328,38 @@ pub async fn check(db: &SqlitePool, session: &mut SessionData) -> Result<NasUpda
             Err(reason) => eprintln!("no update read for the {}: {reason}", component.id()),
         }
     }
+    Ok(found)
+}
 
-    let known = std::mem::take(&mut session.apps.available_updates);
+/// Offers the releases a check found and mails those not known yet. Says whether there were some.
+pub async fn keep(db: &SqlitePool, session: &Session, found: &NewReleases) -> bool {
+    let releases = found
+        .iter()
+        .map(|(component, (version, _))| (*component, version.clone()))
+        .collect();
+    let known = std::mem::replace(
+        &mut session.0.write().await.apps.available_updates,
+        releases,
+    );
     let mut fresh = false;
-    for (component, (version, current)) in &found {
-        // Announces only newly detected versions across periodic update checks.
+    for (component, (version, current)) in found {
         if known.get(component) != Some(version) {
             fresh = true;
             mail_events::forward(&available_notice(*component, version, current.as_deref()));
         }
-        session
-            .apps
-            .available_updates
-            .insert(*component, version.clone());
     }
-    if fresh {
+    record_check(db, |checks| &mut checks.components).await;
+    fresh
+}
+
+/// The check asked from the settings. The session is held only once the repositories answered.
+pub async fn check(db: &SqlitePool, session: &Session) -> Result<NasUpdates, ApiFailure> {
+    let found = find().await?;
+    if keep(db, session, &found).await {
         let notice = updates_notice(&found);
         notifications::announce(db, "nas-system-settings", Tone::Info, notice).await;
     }
-    record_check(db, |checks| &mut checks.components).await;
-    Ok(state(db, session).await)
+    Ok(state(db, &*session.0.read().await).await)
 }
 
 /// Downloads every available update and hands them over to the unit that installs them together.

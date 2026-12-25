@@ -2,6 +2,7 @@ import type { SignInPolicy, WidgetSettings } from '@/types/types';
 import type { AccessRuleKind, AccessSettings } from './access';
 import type { GeneralSettings } from './general';
 import type { PowerSettings } from './power';
+import type { AutomaticCheck } from './update';
 
 /**
  * An allowed address as the configuration carries it.
@@ -34,6 +35,7 @@ export interface LauncherConfig {
   access: AccessSettings;
   accessRules: ConfigRule[];
   power: PowerSettings;
+  automaticCheck?: AutomaticCheck | null;
   widgets: WidgetSettings;
   desktop?: ConfigShortcut[] | null;
   apps?: Record<string, unknown>;

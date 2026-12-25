@@ -135,6 +135,12 @@ export default {
   sunday: 'Domenica',
   launcherUpdates: 'Aggiornamenti del NAS',
   systemUpdates: 'Aggiornamenti di sistema',
+  automaticCheck: 'Controllo automatico',
+  automaticCheckNote:
+    'Ricerca degli aggiornamenti con una notifica unica quando ce ne sono da installare.',
+  checkOnStart: 'Controllo all’avvio del NAS',
+  automaticCheckApps:
+    'Il controllo riguarda i componenti del NAS, i pacchetti di sistema e le applicazioni. Con il controllo periodico del Gestore applicazioni attivo, le applicazioni hanno una notifica separata.',
   nasComponent_launcher: 'Launcher e interfaccia',
   nasComponent_gateway: 'Gateway',
   nasComponent_wizard: 'Wizard',

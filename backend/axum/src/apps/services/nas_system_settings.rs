@@ -1,4 +1,5 @@
 pub mod access;
+pub mod automatic_check;
 pub mod config;
 pub mod discovery;
 pub mod network;
@@ -329,6 +330,9 @@ pub async fn load_access(db: &SqlitePool) -> Result<Access, ApiFailure> {
     settings::read(db, Section::Access).await
 }
 
+pub use automatic_check::{
+    load as load_automatic_check, save as save_automatic_check, AutomaticCheck,
+};
 pub use discovery::{
     load as load_discovery, save as save_discovery, status as discovery_status, Discovery,
     DiscoveryStatus,

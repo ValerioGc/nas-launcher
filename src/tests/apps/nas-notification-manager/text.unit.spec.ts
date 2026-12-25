@@ -4,6 +4,7 @@ import {
   hasLog,
   noticeMessage,
   noticeParts,
+  noticeTitle,
   recoverableProcess,
 } from '@/apps/nas-notification-manager/text';
 import { useAppsStore } from '@/stores/appsStore';
@@ -104,6 +105,20 @@ describe('the text of a notification', () => {
     expect(noticeParts(old)?.target).toEqual({
       app: 'nas-security-center',
       location: '?section=antivirus',
+    });
+  });
+
+  it('says where the updates are and opens their section of the settings', () => {
+    setLocale('it');
+    const updates = (areas: string) =>
+      notice({ key: 'updatesAvailable', params: { count: '7', security: '2', areas } });
+    expect(noticeTitle(updates('system'))).toBe('Aggiornamenti da installare (7)');
+    expect(noticeMessage(updates('nas,systemSecurity,apps'))).toBe(
+      'Nuove versioni disponibili per componenti del NAS, pacchetti di sistema (anche di sicurezza) e applicazioni. L’installazione si esegue dalla sezione Aggiornamenti delle Impostazioni e, per le applicazioni, dal Gestore applicazioni.',
+    );
+    expect(noticeParts(updates('system'))?.target).toEqual({
+      app: 'nas-system-settings',
+      query: 'updates',
     });
   });
 

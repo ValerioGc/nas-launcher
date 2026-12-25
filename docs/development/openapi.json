@@ -4483,6 +4483,88 @@
         }
       }
     },
+    "/api/settings/update-check": {
+      "get": {
+        "operationId": "getSettingsUpdateCheck",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomaticCheck"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request was refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The launcher or the machine could not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "putSettingsUpdateCheck",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutomaticCheck"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomaticCheck"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request was refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The launcher or the machine could not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/system/updates": {
       "get": {
         "summary": "The Debian upgrades available and the job in progress",
@@ -6033,6 +6115,25 @@
         },
         "additionalProperties": false
       },
+      "AutomaticCheck": {
+        "type": "object",
+        "description": "When the NAS looks for updates on its own.",
+        "required": ["onStart", "periodic", "frequency"],
+        "properties": {
+          "onStart": {
+            "type": "boolean",
+            "description": "Once at every start of the NAS."
+          },
+          "periodic": {
+            "type": "boolean"
+          },
+          "frequency": {
+            "$ref": "#/components/schemas/Frequency",
+            "description": "How often the periodic check runs, counted from the last automatic one."
+          }
+        },
+        "additionalProperties": false
+      },
       "BackendStatus": {
         "type": "object",
         "required": ["service", "version", "online", "system_apps"],
@@ -6499,6 +6600,17 @@
           },
           "power": {
             "$ref": "#/components/schemas/Power"
+          },
+          "automaticCheck": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AutomaticCheck",
+                "description": "Missing from the files exported before it existed, which leave the one of the NAS."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "widgets": {
             "$ref": "#/components/schemas/WidgetSettings"

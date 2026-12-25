@@ -1448,6 +1448,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/settings/update-check': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['getSettingsUpdateCheck'];
+    put: operations['putSettingsUpdateCheck'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/system/updates': {
     parameters: {
       query?: never;
@@ -1892,6 +1908,14 @@ export interface components {
       'nas-notification-manager'?: components['schemas']['NotificationSettings'] | null;
       'nas-system-terminal'?: components['schemas']['TerminalSettings'] | null;
     };
+    /** @description When the NAS looks for updates on its own. */
+    AutomaticCheck: {
+      /** @description Once at every start of the NAS. */
+      onStart: boolean;
+      periodic: boolean;
+      /** @description How often the periodic check runs, counted from the last automatic one. */
+      frequency: components['schemas']['Frequency'];
+    };
     BackendStatus: {
       service: string;
       version: string;
@@ -2071,6 +2095,7 @@ export interface components {
       access: components['schemas']['Access'];
       accessRules: components['schemas']['NewRule'][];
       power: components['schemas']['Power'];
+      automaticCheck?: components['schemas']['AutomaticCheck'] | null;
       widgets: components['schemas']['WidgetSettings'];
       /** @description Optional desktop settings omitted by version 1 exports, preserving the current desktop. */
       desktop?: components['schemas']['DesktopEntry'][] | null;
@@ -7136,6 +7161,86 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['Power'];
+        };
+      };
+      /** @description The request was refused */
+      '4XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description The launcher or the machine could not answer */
+      '5XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getSettingsUpdateCheck: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AutomaticCheck'];
+        };
+      };
+      /** @description The request was refused */
+      '4XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description The launcher or the machine could not answer */
+      '5XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  putSettingsUpdateCheck: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AutomaticCheck'];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AutomaticCheck'];
         };
       };
       /** @description The request was refused */

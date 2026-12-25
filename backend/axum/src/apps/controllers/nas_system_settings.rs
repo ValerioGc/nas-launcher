@@ -8,7 +8,7 @@ use crate::{
     apps::services::nas_system_settings::{
         self,
         system_updates::{self, Job, SystemUpdates},
-        Access, Discovery, DiscoveryStatus, General, NasUpdates, Power,
+        Access, AutomaticCheck, Discovery, DiscoveryStatus, General, NasUpdates, Power,
     },
     http::error::ApiFailure,
     http::extract::ValidJson,
@@ -67,6 +67,14 @@ section!(
     load_power,
     save_power,
     Power
+);
+section!(
+    "/settings/update-check",
+    automatic_check,
+    save_automatic_check,
+    load_automatic_check,
+    save_automatic_check,
+    AutomaticCheck
 );
 
 /// Whether NAS Finder can reach the NAS, read from the machine without changing it
@@ -145,10 +153,7 @@ async fn check_launcher_update(
     State(s): State<Session>,
     State(db): State<SqlitePool>,
 ) -> Result<Json<NasUpdates>, ApiFailure> {
-    let mut session = s.0.write().await;
-    nas_system_settings::updates::check(&db, &mut session)
-        .await
-        .map(Json)
+    nas_system_settings::updates::check(&db, &s).await.map(Json)
 }
 #[derive(Serialize, ToSchema)]
 struct UpdateStarted {
@@ -180,6 +185,7 @@ pub fn routes() -> OpenApiRouter<AppState> {
         .routes(routes!(discovery, save_discovery))
         .routes(routes!(discovery_status))
         .routes(routes!(power, save_power))
+        .routes(routes!(automatic_check, save_automatic_check))
         .routes(routes!(updates, apply_updates))
         .routes(routes!(refresh_updates))
         .routes(routes!(launcher_update, apply_launcher_update))

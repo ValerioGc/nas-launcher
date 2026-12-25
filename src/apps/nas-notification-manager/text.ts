@@ -1,16 +1,19 @@
-import { formatDate, t } from '@/i18n';
+import { formatDate, formatList, t } from '@/i18n';
 import { appLabel } from '@/apps/registry';
 import { useAppsStore } from '@/stores/appsStore';
 import type { AppNotification } from './types';
 
 /**
  * A value to fill in, a time when its name ends in `At`, the name of an installed application for
- * a traced unit, a word the catalogue translates, such as an action or a step, or else the value
- * as it came.
+ * a traced unit, the list of the areas with updates, a word the catalogue translates, such as an
+ * action or a step, or else the value as it came.
  */
 function localized(name: string, value: string) {
   if (name.endsWith('At') && Number.isFinite(Number(value))) {
     return formatDate(Number(value));
+  }
+  if (name === 'areas') {
+    return formatList(value.split(',').map((area) => t(`noticeArea_${area}`)));
   }
   const app = name === 'unit' ? useAppsStore().installed.find((item) => item.id === value) : null;
   if (app) {
@@ -23,18 +26,20 @@ function localized(name: string, value: string) {
 
 /**
  * The place a notification names in its message, which its words `{link}` open, an application
- * and the query string of the page it opens on. Known by key only, so that what an application
+ * and the query string of the page it opens on, or the section of the settings. Known by key only, so that what an application
  * writes in a notification never decides what the shell opens.
  */
 const NOTICE_LINKS: Record<string, NoticeTarget> = {
   discoveryOff: { app: 'nas-security-center', location: '?section=access' },
   antivirusOutdated: { app: 'nas-security-center', location: '?section=antivirus' },
+  updatesAvailable: { app: 'nas-system-settings', query: 'updates' },
 };
 
 /** Where the link of a notification leads. */
 export interface NoticeTarget {
   app: string;
-  location: string;
+  location?: string;
+  query?: string;
 }
 
 /** A message split around the words that open the place it names. */

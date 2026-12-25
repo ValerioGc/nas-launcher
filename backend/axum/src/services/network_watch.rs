@@ -100,6 +100,11 @@ async fn reaches_forge() -> Result<(), String> {
     }
 }
 
+/// Whether the forge of the updates can be reached now.
+pub async fn online() -> bool {
+    reaches_forge().await.is_ok()
+}
+
 /// One round, with the details that explain it.
 async fn probe() -> (Link, String) {
     let ipv4 = tokio::fs::read_to_string("/proc/net/route")

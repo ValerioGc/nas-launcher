@@ -18,7 +18,7 @@ const parts = computed(() => noticeParts(props.item));
 function open() {
   const target = parts.value?.target;
   if (target) {
-    useShellStore().open(target.app, { location: target.location });
+    useShellStore().open(target.app, { location: target.location, query: target.query });
     emit('open');
   }
 }

@@ -6,18 +6,14 @@
 //! The receiving application applies its own delivery settings.
 
 use crate::{
-    apps::services::nas_system_settings::{
-        system_updates::{self, Level, Package},
-        updates,
-    },
+    apps::services::nas_system_settings::system_updates::{Level, Package},
     http::proxy,
     services::{
         lifecycle::{self, Action},
         manifest::{self, Manifest},
-        notifications::{self, Notice, Tone},
-        session::Session,
+        notifications::Notice,
     },
-    utils::{self, now_ms, Mode},
+    utils::now_ms,
 };
 use axum::{
     body::{Body, Bytes},
@@ -27,19 +23,10 @@ use axum::{
 use http_body_util::BodyExt;
 use hyper_util::rt::TokioIo;
 use serde::{Deserialize, Serialize};
-use sqlx::SqlitePool;
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    time::Duration,
-};
+use std::{collections::BTreeMap, time::Duration};
 
 pub const CAPABILITY: &str = "mail-events";
 const DELIVERY_TIMEOUT: Duration = Duration::from_secs(30);
-const REFRESH_TIMEOUT: Duration = Duration::from_secs(10 * 60);
-/// The package index is asked again after a failure, such as at boot before the network is ready.
-const REFRESH_TRIES: u32 = 3;
-const REFRESH_AGAIN: Duration = Duration::from_secs(5 * 60);
-const WATCH_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 
 #[derive(Serialize)]
 struct Event<'a> {
@@ -265,62 +252,6 @@ pub fn upgrades_list(packages: &[Package]) -> String {
         })
         .collect::<Vec<_>>()
         .join("\n")
-}
-
-async fn refresh_index() {
-    for attempt in 1..=REFRESH_TRIES {
-        let refreshed =
-            utils::systemctl(&["start", "nas-os-apt@refresh.service"], REFRESH_TIMEOUT).await;
-        let Err(reason) = refreshed else {
-            return;
-        };
-        eprintln!("the package index was not refreshed: {reason}");
-        if attempt < REFRESH_TRIES {
-            tokio::time::sleep(REFRESH_AGAIN).await;
-        }
-    }
-}
-
-/// Refreshes the index, and announces the upgrades not announced yet. Returns what it found.
-async fn check_system(db: &SqlitePool, announced: BTreeSet<String>) -> BTreeSet<String> {
-    refresh_index().await;
-    let packages = match system_updates::upgradable().await {
-        Ok(packages) => packages,
-        Err(failure) => {
-            eprintln!("system upgrades not read: {}", failure.1);
-            return announced;
-        }
-    };
-    let found: BTreeSet<String> = packages
-        .iter()
-        .map(|package| format!("{} {}", package.id, package.version))
-        .collect();
-    if !found.is_subset(&announced) {
-        let notice = upgrades_notice(&packages);
-        forward(&notice.clone().with("packages", upgrades_list(&packages)));
-        notifications::announce(db, "nas-system-settings", Tone::Info, notice).await;
-    }
-    found
-}
-
-/// While a mail application is installed, looks every few hours for a launcher update and for
-/// system upgrades, so their mails do not wait for someone to open the settings.
-pub async fn watch(db: SqlitePool, session: Session) {
-    let mut announced = BTreeSet::new();
-    loop {
-        if receiver(&manifest::all().await).is_some() {
-            if utils::is_real(Mode::Packages) {
-                let mut data = session.0.write().await;
-                if let Err(failure) = updates::check(&db, &mut data).await {
-                    eprintln!("automatic launcher update check failed: {}", failure.1);
-                }
-            }
-            if utils::is_real(Mode::Apt) {
-                announced = check_system(&db, announced).await;
-            }
-        }
-        tokio::time::sleep(WATCH_EVERY).await;
-    }
 }
 
 #[cfg(test)]

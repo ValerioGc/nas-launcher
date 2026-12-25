@@ -69,6 +69,11 @@ export default {
   noticeValue_terminal: 'terminal',
   noticeValue_apps: 'application manager',
   noticeValue_catalogue: 'application catalogue',
+  noticeValue_automaticCheck: 'automatic update check',
+  noticeArea_nas: 'NAS components',
+  noticeArea_system: 'system packages',
+  noticeArea_systemSecurity: 'system packages (security included)',
+  noticeArea_apps: 'applications',
   notice_searchWatchesNear_title: 'Files search near its limit',
   notice_searchWatchesNear_message:
     'Folders watched by Files {watched} out of a limit of {limit}. Past the limit, the search in the extra folders updates every 10 minutes.',
@@ -139,6 +144,10 @@ export default {
   notice_nasUpdatesAvailable_title: 'NAS updates available',
   notice_nasUpdatesAvailable_message:
     'New versions can be installed from the Updates section of the Settings.',
+  notice_updatesAvailable_title: 'Updates to install ({count})',
+  notice_updatesAvailable_message:
+    'New versions available for {areas}. The installation runs from the {link} and, for the applications, from the Application manager.',
+  notice_updatesAvailable_link: 'Updates section of the Settings',
   notice_componentUpdateAvailable_title: 'NAS update available',
   notice_componentUpdateAvailable_message:
     'New version of the {component} available ({version}). The update runs from the Updates section of the Settings.',

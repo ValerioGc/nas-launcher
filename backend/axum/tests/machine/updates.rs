@@ -1,7 +1,10 @@
 use crate::support::{Checksum, Machine, Release};
 use nas_os_axum::{
     apps::services::nas_system_settings::updates::{self, Component},
-    services::{database, session::SessionData},
+    services::{
+        database,
+        session::{Session, SessionData},
+    },
     widgets::services::tasks,
 };
 use std::time::Duration;
@@ -32,9 +35,9 @@ async fn checks_downloads_and_hands_the_update_of_the_nas_over() {
         "tests/nas-wizard",
         release("nas-wizard", "0.1.0", Checksum::Right),
     );
-    let mut session = SessionData::default();
+    let session = Session::default();
 
-    let found = updates::check(&db, &mut session).await.expect("checked");
+    let found = updates::check(&db, &session).await.expect("checked");
     let available = |component: Component| {
         found
             .components
@@ -46,13 +49,13 @@ async fn checks_downloads_and_hands_the_update_of_the_nas_over() {
     assert_eq!(available(Component::Gateway).as_deref(), Some("0.2.0"));
     assert_eq!(available(Component::Wizard), None);
     assert_eq!(found.components.len(), 3);
-    let before = updates::state(&db, &session).await;
+    let before = updates::state(&db, &*session.0.read().await).await;
     assert_eq!(before.components.len(), 3);
     assert!(!before.updating);
     assert_eq!(before.checked_at, found.checked_at);
     assert!(found.checked_at.is_some());
 
-    let task = updates::install_updates(&db, &mut session)
+    let task = updates::install_updates(&db, &mut *session.0.write().await)
         .await
         .expect("started");
     let mut state = None;
@@ -82,9 +85,9 @@ async fn checks_downloads_and_hands_the_update_of_the_nas_over() {
     let check = machine.root.join("enabled/nas-os-update-verify.service");
     std::fs::create_dir_all(check.parent().expect("folder")).expect("enabled units");
     std::fs::write(&check, "").expect("check enabled");
-    assert!(updates::state(&db, &session).await.updating);
+    assert!(updates::state(&db, &*session.0.read().await).await.updating);
     std::fs::remove_file(&check).expect("check disabled");
-    assert!(!updates::state(&db, &session).await.updating);
+    assert!(!updates::state(&db, &*session.0.read().await).await.updating);
 
     machine.publish(
         "tests/nas-gateway",
