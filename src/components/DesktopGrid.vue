@@ -117,6 +117,7 @@ onBeforeUnmount(stop);
     <DesktopClock
       v-if="settings.general?.clock === 'desktop'"
       :show-date="settings.general.clockDate"
+      :position="settings.general.clockPosition"
     />
 
     <p v-if="apps.errorMessage" role="alert">{{ apps.errorMessage }}</p>
@@ -160,6 +161,8 @@ onBeforeUnmount(stop);
 
 .desktop_surface {
   @extend %full_wh;
+  display: flex;
+  flex-direction: column;
   overflow: auto;
   padding: $space_5;
 }
@@ -167,6 +170,7 @@ onBeforeUnmount(stop);
 .desktop_grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--desktop-cell), 1fr));
+  flex-shrink: 0;
   gap: $space_3;
   margin-bottom: $space_5;
   align-items: start;

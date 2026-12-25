@@ -18,6 +18,8 @@ const settings: GeneralSettings = {
   desktopIconSize: 'large',
   clock: 'off',
   clockDate: false,
+  clockPosition: 'top',
+  clockFormat: 'h24',
   accent: '',
   background: {
     mode: 'gradient',
@@ -83,7 +85,7 @@ describe('general preferences', () => {
     setLocale('it');
   });
 
-  it('shows the clock in one place at a time, with the date only on the desktop', async () => {
+  it('shows the clock in one place at a time, with date and position only on the desktop', async () => {
     const store = useSettingsStore();
     store.general = structuredClone(settings);
     vi.mocked(request).mockImplementation(async (_path, options) =>
@@ -95,20 +97,35 @@ describe('general preferences', () => {
     const checked = () => ['desktop', 'date', 'header'].map((name) => input(name).element.checked);
 
     expect(checked()).toEqual([false, false, false]);
-    expect(input('date').element.disabled).toBe(true);
+    const group = (name: string) =>
+      wrapper.get<HTMLButtonElement>(`[data-testid="settings_clock_${name}"]`).element
+        .parentElement as HTMLFieldSetElement;
+    const disabled = () => [
+      input('date').element.disabled,
+      group('position_top').disabled,
+      group('format_h24').disabled,
+    ];
+    expect(disabled()).toEqual([true, true, true]);
 
     await input('desktop').setValue(true);
-    expect(input('date').element.disabled).toBe(false);
+    expect(disabled()).toEqual([false, false, false]);
+    await wrapper.get('[data-testid="settings_clock_position_bottomRight"]').trigger('click');
+    await wrapper.get('[data-testid="settings_clock_format_h12"]').trigger('click');
     await input('date').setValue(true);
     expect(checked()).toEqual([true, true, false]);
 
     await input('header').setValue(true);
     expect(checked()).toEqual([false, true, true]);
-    expect(input('date').element.disabled).toBe(true);
+    expect(disabled()).toEqual([true, true, false]);
 
     await wrapper.get('form').trigger('submit');
     await flushPromises();
-    expect(store.general).toMatchObject({ clock: 'header', clockDate: true });
+    expect(store.general).toMatchObject({
+      clock: 'header',
+      clockDate: true,
+      clockPosition: 'bottomRight',
+      clockFormat: 'h12',
+    });
 
     await input('header').setValue(false);
     await wrapper.get('form').trigger('submit');

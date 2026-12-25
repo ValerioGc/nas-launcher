@@ -1,11 +1,15 @@
 import { mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import DesktopClock from '@/components/desktop/DesktopClock.vue';
 import HeaderClock from '@/components/header/HeaderClock.vue';
 import { setLocale } from '@/i18n';
+import { useSettingsStore } from '@/apps/nas-system-settings/store';
+import type { GeneralSettings } from '@/apps/nas-system-settings/types/general';
 
 beforeEach(() => {
+  setActivePinia(createPinia());
   vi.useFakeTimers();
   vi.setSystemTime(new Date(2026, 0, 5, 23, 58, 58));
   setLocale('it');
@@ -30,7 +34,22 @@ describe('clock', () => {
 
     setLocale('en');
     await nextTick();
-    expect(texts()).toEqual([expect.stringMatching(/^12:00\sAM$/), 'Tuesday, January 6']);
+    expect(texts()).toEqual(['00:00', 'Tuesday, January 6']);
+    wrapper.unmount();
+  });
+
+  it.each([
+    ['it', 'h24', 9, '09:05'],
+    ['it', 'h12', 9, '9:05 AM'],
+    ['it', 'h12', 0, '12:05 AM'],
+    ['en', 'h24', 0, '00:05'],
+    ['en', 'h12', 13, '1:05 PM'],
+  ] as const)('writes the time in %s on %s at %i', (language, clockFormat, hour, expected) => {
+    vi.setSystemTime(new Date(2026, 0, 5, hour, 5));
+    setLocale(language);
+    useSettingsStore().general = { clockFormat } as GeneralSettings;
+    const wrapper = mount(DesktopClock);
+    expect(wrapper.text().replace(/\s/g, ' ')).toBe(expected);
     wrapper.unmount();
   });
 

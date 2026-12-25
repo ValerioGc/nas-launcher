@@ -2,8 +2,8 @@
 //! the account. Network, NAS name, account and tokens stay out, DEVELOPMENT.md lists the rest.
 
 use super::{
-    access, power::schedule, Access, Background, ClockPlace, DesktopIconSize, General, Language,
-    Power, Theme, Themes,
+    access, power::schedule, Access, Background, ClockFormat, ClockPlace, ClockPosition,
+    DesktopIconSize, General, Language, Power, Theme, Themes,
 };
 use crate::{
     apps::services::{
@@ -54,6 +54,10 @@ pub struct GeneralConfig {
     pub clock: ClockPlace,
     #[serde(default)]
     pub clock_date: bool,
+    #[serde(default)]
+    pub clock_position: ClockPosition,
+    #[serde(default)]
+    pub clock_format: ClockFormat,
     #[serde(default)]
     pub accent: String,
     pub background: Background,
@@ -196,6 +200,8 @@ pub async fn export(db: &SqlitePool, apps: &[String]) -> Result<Config, ApiFailu
             desktop_icon_size: general.desktop_icon_size,
             clock: general.clock,
             clock_date: general.clock_date,
+            clock_position: general.clock_position,
+            clock_format: general.clock_format,
             accent: general.accent,
             background: general.background,
         },
@@ -300,6 +306,8 @@ fn validate(config: &Config, name: String) -> Result<Checked, ApiFailure> {
         desktop_icon_size: config.general.desktop_icon_size,
         clock: config.general.clock,
         clock_date: config.general.clock_date,
+        clock_position: config.general.clock_position,
+        clock_format: config.general.clock_format,
         accent: config.general.accent.clone(),
         background: config.general.background.clone(),
     };

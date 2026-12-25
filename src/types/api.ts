@@ -1921,11 +1921,18 @@ export interface components {
       /** Format: int64 */
       changed: number;
     };
+    /** @enum {string} */
+    ClockFormat: 'h24' | 'h12';
     /**
      * @description Where the launcher shows the clock, in one place at most.
      * @enum {string}
      */
     ClockPlace: 'off' | 'desktop' | 'header';
+    /**
+     * @description Where the desktop shows its clock.
+     * @enum {string}
+     */
+    ClockPosition: 'top' | 'bottomRight';
     Closed: {
       /** @description The applications stopped. */
       stopped: string[];
@@ -2103,6 +2110,8 @@ export interface components {
       clock?: components['schemas']['ClockPlace'];
       /** @description Whether the clock of the desktop shows the date under the time. */
       clockDate?: boolean;
+      clockPosition?: components['schemas']['ClockPosition'];
+      clockFormat?: components['schemas']['ClockFormat'];
       accent?: string;
       background: components['schemas']['Background'];
     };
@@ -2115,6 +2124,8 @@ export interface components {
       desktopIconSize?: components['schemas']['DesktopIconSize'];
       clock?: components['schemas']['ClockPlace'];
       clockDate?: boolean;
+      clockPosition?: components['schemas']['ClockPosition'];
+      clockFormat?: components['schemas']['ClockFormat'];
       accent?: string;
       background: components['schemas']['Background'];
     };

@@ -23,7 +23,9 @@ When('I change the general settings and the widget refresh', async ({ page, requ
   );
   await page.getByTestId('settings_clock_desktop').click();
   await expect(page.getByTestId('header_clock')).toHaveCount(0);
+  await page.getByTestId('settings_clock_position_bottomRight').click();
   await page.getByTestId('settings_clock_header').click();
+  await page.getByTestId('settings_clock_format_h12').click();
   await page.getByTestId('settings_background_pattern').selectOption('rings');
   await page.getByText('A destra', { exact: true }).click();
   const saved = await saving;
@@ -34,7 +36,8 @@ When('I change the general settings and the widget refresh', async ({ page, requ
   expect(general.background.pattern).toBe('rings');
   expect(general.themes.dark).toBe('midnight');
   expect(general.clock).toBe('header');
-  await expect(page.getByTestId('header_clock')).toBeVisible();
+  expect(general.clockPosition).toBe('bottomRight');
+  await expect(page.getByTestId('header_clock')).toContainText(/[AP]M/);
 
   await page.getByRole('button', { name: 'Alimentazione', exact: true }).click();
   const rulesOn = page.getByTestId('power_enabled_input');
@@ -127,6 +130,8 @@ Then(
           desktopIconSize: 'large',
           clock: 'off',
           clockDate: false,
+          clockPosition: 'top',
+          clockFormat: 'h24',
           background: { ...general.background, pattern: 'multiple' },
         },
       });

@@ -1,15 +1,20 @@
 <script setup lang="ts">
 
 import { useClock } from '@/composables/useClock';
+import type { ClockPosition } from '@/apps/nas-system-settings/types/general';
 
-const props = defineProps<{ showDate?: boolean }>();
+const props = defineProps<{ showDate?: boolean; position?: ClockPosition }>();
 
 const { time, day } = useClock('long');
 
 </script>
 
 <template>
-  <div class="desktop_clock" data-testid="desktop_clock">
+  <div
+    class="desktop_clock"
+    :class="{ desktop_clock_bottom: props.position === 'bottomRight' }"
+    data-testid="desktop_clock"
+  >
     <p class="desktop_clock_time">{{ time }}</p>
     <p v-if="props.showDate" class="desktop_clock_day" data-testid="desktop_clock_day">
       {{ day }}
@@ -31,6 +36,13 @@ const { time, day } = useClock('long');
   p {
     margin: 0;
   }
+}
+
+// After the icons, at the end of the free space.
+.desktop_clock_bottom {
+  order: 1;
+  margin-block: auto 0;
+  text-align: right;
 }
 
 .desktop_clock_time {

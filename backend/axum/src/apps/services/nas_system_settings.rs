@@ -97,6 +97,23 @@ pub enum ClockPlace {
     Header,
 }
 
+/// Where the desktop shows its clock.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum ClockPosition {
+    #[default]
+    Top,
+    BottomRight,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum ClockFormat {
+    #[default]
+    H24,
+    H12,
+}
+
 #[derive(Clone, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct Background {
@@ -158,6 +175,10 @@ pub struct General {
     /// Whether the clock of the desktop shows the date under the time.
     #[serde(default)]
     pub clock_date: bool,
+    #[serde(default)]
+    pub clock_position: ClockPosition,
+    #[serde(default)]
+    pub clock_format: ClockFormat,
     #[serde(default)]
     pub accent: String,
     pub background: Background,
@@ -245,6 +266,8 @@ impl Default for General {
             desktop_icon_size: DesktopIconSize::Large,
             clock: ClockPlace::Off,
             clock_date: false,
+            clock_position: ClockPosition::Top,
+            clock_format: ClockFormat::H24,
             accent: String::new(),
             background: Background {
                 mode: BackgroundMode::Gradient,

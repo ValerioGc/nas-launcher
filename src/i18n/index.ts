@@ -1,4 +1,5 @@
 import { readonly, ref } from 'vue';
+import type { ClockFormat } from '@/apps/nas-system-settings/types/general';
 import type { Locale } from '@/types/types';
 
 import launcherIt from './launcher/it';
@@ -57,10 +58,15 @@ export function t(key: string, params: Record<string, string | number> = {}): st
 }
 
 /**
- * Formats the time of day according to the current locale.
+ * Formats the time of day according to the current locale, on 24 or 12 hours.
  */
-export function formatTime(value: number) {
-  return new Intl.DateTimeFormat(current.value, { timeStyle: 'short' }).format(value);
+export function formatTime(value: number, format: ClockFormat) {
+  const cycle = format === 'h12' ? 'h12' : 'h23';
+  return new Intl.DateTimeFormat(current.value, {
+    hour: cycle === 'h12' ? 'numeric' : '2-digit',
+    minute: '2-digit',
+    hourCycle: cycle,
+  }).format(value);
 }
 
 /**

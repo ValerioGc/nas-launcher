@@ -6,17 +6,28 @@ import { useSettingsStore } from '@/apps/nas-system-settings/store';
 import { backgroundStyle, WALLPAPERS } from '@/apps/nas-system-settings/background';
 import { THEMES, themeOf, type ThemeKind } from '@/apps/nas-system-settings/themes';
 import type {
+  ClockFormat,
   ClockPlace,
+  ClockPosition,
   DesktopIconSize,
   GeneralSettings,
 } from '@/apps/nas-system-settings/types/general';
 
+import CommonSegmented from '@/components/commons/CommonSegmented.vue';
 import CommonSwitch from '@/components/commons/CommonSwitch.vue';
 import SettingsTabLayout from '../SettingsTabLayout.vue';
 
 const settings = useSettingsStore();
 const draft = ref<GeneralSettings | null>(null);
 const ICON_SIZES: DesktopIconSize[] = ['small', 'medium', 'large', 'xlarge'];
+const CLOCK_POSITIONS: { value: ClockPosition; label: string }[] = [
+  { value: 'top', label: 'clockTop' },
+  { value: 'bottomRight', label: 'clockBottomRight' },
+];
+const CLOCK_FORMATS: { value: ClockFormat; label: string }[] = [
+  { value: 'h24', label: 'clockH24' },
+  { value: 'h12', label: 'clockH12' },
+];
 const patterns = ['halo', 'multiple', 'rings', 'dots', 'grid', 'stripes', 'linear'] as const;
 
 const DIRECTIONS = [0, 45, 90, 135, 180, 225, 270, 315] as const;
@@ -220,12 +231,32 @@ onMounted(() => {
               :disabled="draft.clock !== 'desktop'"
               testid="settings_clock_date"
             />
+            <div class="clock_detail clock_option">
+              <span class="clock_option_label">{{ t('clockPosition') }}</span>
+              <CommonSegmented
+                v-model="draft.clockPosition"
+                :options="CLOCK_POSITIONS"
+                :label="t('clockPosition')"
+                :disabled="draft.clock !== 'desktop'"
+                testid="settings_clock_position"
+              />
+            </div>
             <CommonSwitch
               :model-value="draft.clock === 'header'"
               :label="t('clockHeader')"
               testid="settings_clock_header"
               @update:model-value="showClock('header', $event)"
             />
+            <div class="clock_option">
+              <span class="clock_option_label">{{ t('clockFormat') }}</span>
+              <CommonSegmented
+                v-model="draft.clockFormat"
+                :options="CLOCK_FORMATS"
+                :label="t('clockFormat')"
+                :disabled="draft.clock === 'off'"
+                testid="settings_clock_format"
+              />
+            </div>
           </div>
         </fieldset>
 
@@ -455,6 +486,17 @@ onMounted(() => {
 
 .clock_detail {
   margin-left: $space_8 + $space_3;
+}
+
+.clock_option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space_2 $space_3;
+}
+
+.clock_option_label {
+  font-size: $text_label;
 }
 
 .choice_cards {

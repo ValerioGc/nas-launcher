@@ -22,6 +22,8 @@ async fn configured() -> SqlitePool {
     general.desktop_icon_size = DesktopIconSize::Small;
     general.clock = ClockPlace::Desktop;
     general.clock_date = true;
+    general.clock_position = ClockPosition::BottomRight;
+    general.clock_format = ClockFormat::H12;
     save_general(&db, general).await.expect("general");
     access::add(
         &db,
@@ -102,6 +104,8 @@ async fn an_import_replaces_the_settings_and_keeps_the_name_of_the_nas() {
     assert_eq!(general.desktop_icon_size, DesktopIconSize::Small);
     assert_eq!(general.clock, ClockPlace::Desktop);
     assert!(general.clock_date);
+    assert_eq!(general.clock_position, ClockPosition::BottomRight);
+    assert_eq!(general.clock_format, ClockFormat::H12);
     let rules = access::list(&db).await.expect("rules");
     assert_eq!(
         rules
@@ -140,6 +144,8 @@ async fn a_theme_is_named_like_its_file_and_an_older_save_takes_the_defaults() {
     assert_eq!(older.desktop_icon_size, DesktopIconSize::Large);
     assert_eq!(older.clock, ClockPlace::Off);
     assert!(!older.clock_date);
+    assert_eq!(older.clock_position, ClockPosition::Top);
+    assert_eq!(older.clock_format, ClockFormat::H24);
 }
 
 #[tokio::test]

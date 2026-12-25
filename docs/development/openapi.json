@@ -6089,10 +6089,19 @@
           }
         }
       },
+      "ClockFormat": {
+        "type": "string",
+        "enum": ["h24", "h12"]
+      },
       "ClockPlace": {
         "type": "string",
         "description": "Where the launcher shows the clock, in one place at most.",
         "enum": ["off", "desktop", "header"]
+      },
+      "ClockPosition": {
+        "type": "string",
+        "description": "Where the desktop shows its clock.",
+        "enum": ["top", "bottomRight"]
       },
       "Closed": {
         "type": "object",
@@ -6604,6 +6613,12 @@
             "type": "boolean",
             "description": "Whether the clock of the desktop shows the date under the time."
           },
+          "clockPosition": {
+            "$ref": "#/components/schemas/ClockPosition"
+          },
+          "clockFormat": {
+            "$ref": "#/components/schemas/ClockFormat"
+          },
           "accent": {
             "type": "string"
           },
@@ -6638,6 +6653,12 @@
           },
           "clockDate": {
             "type": "boolean"
+          },
+          "clockPosition": {
+            "$ref": "#/components/schemas/ClockPosition"
+          },
+          "clockFormat": {
+            "$ref": "#/components/schemas/ClockFormat"
           },
           "accent": {
             "type": "string"

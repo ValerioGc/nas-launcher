@@ -123,8 +123,17 @@ describe('desktop', () => {
     expect(wrapper.find('[data-testid="desktop_clock"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="desktop_clock_day"]').exists()).toBe(false);
 
-    settings.general = { clock: 'desktop', clockDate: true } as GeneralSettings;
+    expect(wrapper.get('[data-testid="desktop_clock"]').classes()).toEqual(['desktop_clock']);
+
+    settings.general = {
+      clock: 'desktop',
+      clockDate: true,
+      clockPosition: 'bottomRight',
+    } as GeneralSettings;
     await flushPromises();
+    expect(wrapper.get('[data-testid="desktop_clock"]').classes()).toContain(
+      'desktop_clock_bottom',
+    );
     expect(wrapper.find('[data-testid="desktop_clock_day"]').exists()).toBe(true);
 
     settings.general = { clock: 'header', clockDate: true } as GeneralSettings;

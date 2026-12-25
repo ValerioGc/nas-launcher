@@ -22,6 +22,8 @@ const general = {
   desktopIconSize: 'large',
   clock: 'off',
   clockDate: false,
+  clockPosition: 'top',
+  clockFormat: 'h24',
   accent: '',
   background: {
     mode: 'gradient',
