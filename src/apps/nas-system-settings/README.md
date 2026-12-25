@@ -25,7 +25,7 @@ rules and the sign-in policy are edited in nas-security-center. Types in `types/
 **What is real and what is not.** Theme, language, accent colour and background are applied by the
 launcher itself. The network section reads, scans and joins for real. The power rules are executed
 by the scheduler in the backend, and the updates are installed by root units. Each of them needs its
-`NAS_*_MODE=real` switch. No SSH rule is applied from here.
+`NAS_*_MODE=real` switch. SSH is managed from nas-security-center.
 
 The Configuration and factory reset tab (`RecoverySettingsTab.vue`, the last one) holds the export and
 import of the configuration (`ConfigTransfer.vue`, `/api/system/config`) and the reset that brings the

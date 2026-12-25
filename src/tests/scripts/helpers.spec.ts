@@ -1864,6 +1864,261 @@ describe('apply-discovery.sh', () => {
   );
 });
 
+describe('apply-ssh.sh', () => {
+  interface Machine {
+    request?: string | null;
+    installed?: boolean;
+    active?: boolean;
+    keys?: number;
+    /** A refusal of nft, apt-get or sshd. */
+    refuses?: 'nft' | 'apt-get' | 'sshd';
+    /** What sshd uses when another file wins over the one of the NAS. */
+    overridden?: boolean;
+    admin?: string | null;
+    config?: string;
+    socket?: boolean;
+    loosePermissions?: boolean;
+  }
+
+  const SSHD = `config=$(cat "$NAS_SSH_CONFIG" 2>/dev/null)
+    [[ $1 == -t ]] && exit 0
+    awk '{ print tolower($1) " " $2 }' <<<"$config"`;
+
+  function ssh(action: string, machine: Machine = {}) {
+    const path = (part: string) => join(temp.path, part);
+    const calls = path('calls');
+    const home = path('home/valerio');
+    const user = execFileSync('id', ['-un'], { encoding: 'utf8' }).trim();
+    const log = (name: string) => `printf '${name} %s\\n' "$*" >> ${JSON.stringify(calls)}`;
+    const refused = (name: string) => (machine.refuses === name ? '\nexit 1' : '');
+    rmSync(calls, { force: true });
+    rmSync(path('ssh'), { force: true });
+    rmSync(path('home'), { recursive: true, force: true });
+    mkdirSync(join(home, '.ssh'), { recursive: true, mode: 0o700 });
+    chmodSync(home, 0o755);
+    if (machine.keys) {
+      writeFileSync(join(home, '.ssh/authorized_keys'), 'key\n'.repeat(machine.keys), {
+        mode: machine.loosePermissions ? 0o666 : 0o600,
+      });
+      chmodSync(join(home, '.ssh/authorized_keys'), machine.loosePermissions ? 0o666 : 0o600);
+    }
+    if (typeof machine.request === 'string') {
+      writeFileSync(path('ssh'), machine.request);
+    }
+    mkdirSync(path('sshd_config.d'), { recursive: true });
+    rmSync(path('sshd_config.d/10-nas-os.conf'), { force: true });
+    if (machine.config !== undefined) {
+      writeFileSync(path('sshd_config.d/10-nas-os.conf'), machine.config);
+    }
+    if (machine.admin === null) {
+      rmSync(path('admin'), { force: true });
+    } else {
+      writeFileSync(path('admin'), `${machine.admin ?? user}\n`);
+    }
+
+    fakeCommand(
+      temp.path,
+      'nft',
+      `${log('nft')}
+      if [[ $1 == -f ]]; then cat > ${JSON.stringify(path('rules'))}; fi${refused('nft')}
+      if [[ $* == "list tables" && -s ${JSON.stringify(path('rules'))} ]]; then echo "table inet nas_ssh"; fi
+      if [[ $* == "list table inet nas_ssh" ]]; then cat ${JSON.stringify(path('rules'))}; fi`,
+    );
+    fakeCommand(
+      temp.path,
+      'getent',
+      `[[ $2 == ${user} || $2 == 1000 ]] && echo "${user}:x:1000:1000:Admin,,,:${home}:/bin/bash" && exit 0
+       [[ $2 == terminale ]] && echo "terminale:x:1001:1001:nas-os terminal:/home/terminale:/bin/bash" && exit 0
+       [[ $2 == servizio ]] && echo "servizio:x:990:990::/:/usr/sbin/nologin" && exit 0
+       exit 2`,
+    );
+    fakeCommand(
+      temp.path,
+      'dpkg-query',
+      machine.installed === false
+        ? `[[ -e ${JSON.stringify(path('installed'))} ]] && printf 'install ok installed'`
+        : `printf 'install ok installed'`,
+    );
+    fakeCommand(
+      temp.path,
+      'apt-get',
+      `${log('apt-get')}${refused('apt-get')}\ntouch ${JSON.stringify(path('installed'))}`,
+    );
+    fakeCommand(
+      temp.path,
+      'sshd',
+      machine.refuses === 'sshd'
+        ? 'exit 1'
+        : machine.overridden
+          ? '[[ $1 == -t ]] || echo "passwordauthentication yes"'
+          : SSHD,
+    );
+    fakeCommand(temp.path, 'ssh-keygen', 'cat "${@: -1}"');
+    fakeCommand(
+      temp.path,
+      'systemctl',
+      `[[ $1 == is-active && $3 == ssh.socket ]] && exit ${machine.socket ? 0 : 1}
+       [[ $1 == is-active ]] && exit ${machine.active === false ? 1 : 0}
+       ${log('systemctl')}`,
+    );
+    const result = run(HELPERS.ssh, {
+      args: [action],
+      env: {
+        PATH: `${temp.path}:${process.env.PATH}`,
+        NAS_SSH_REQUEST: path('ssh'),
+        NAS_SSH_STATUS: path('run/status'),
+        NAS_SSH_CONFIG: path('sshd_config.d/10-nas-os.conf'),
+        NAS_ADMIN_FILE: path('admin'),
+        NAS_TOOLS_RECORD: path('nas-tools'),
+        NAS_SSHD_RUN: path('sshd-run'),
+      },
+    });
+    const read = (part: string) => (existsSync(path(part)) ? readFileSync(path(part), 'utf8') : '');
+    return {
+      ...result,
+      user,
+      calls: read('calls'),
+      rules: read('rules'),
+      config: read('sshd_config.d/10-nas-os.conf'),
+      files: readdirSync(path('sshd_config.d')),
+      status: Object.fromEntries(
+        read('run/status')
+          .split('\n')
+          .filter(Boolean)
+          .map((line) => line.split('=')),
+      ) as Record<string, string>,
+    };
+  }
+
+  const LOCAL = 'ip saddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16 } accept';
+
+  it('opens port 22 to the local network alone, and drops every other new connection', () => {
+    const { code, rules } = ssh('boot', { request: 'on password' });
+
+    expect(code).toBe(0);
+    expect(rules).toContain(LOCAL);
+    expect(rules).toContain('ct state established,related accept');
+    expect(rules).toContain('tcp dport 22 drop');
+    expect(rules.indexOf('drop')).toBeGreaterThan(rules.indexOf('fe80::/10'));
+  });
+
+  it('closes port 22 when the request is off, missing or damaged', () => {
+    for (const request of [
+      'off password',
+      'off keys',
+      null,
+      '',
+      'on',
+      'on password\nextra',
+      'yes',
+    ]) {
+      const { code, rules } = ssh('boot', { request });
+      expect(code, String(request)).toBe(0);
+      expect(rules, String(request)).not.toContain('saddr');
+      expect(rules, String(request)).toContain('tcp dport 22 drop');
+    }
+  });
+
+  it('touches neither the server nor the packages at boot or when it closes', () => {
+    expect(ssh('boot', { request: 'on password' }).calls).not.toMatch(/systemctl|apt-get/);
+    const { calls, status } = ssh('apply', { request: 'off password', config: 'kept' });
+
+    expect(calls).not.toMatch(/systemctl|apt-get/);
+    expect(status).toMatchObject({ port: 'closed', server: 'active', failure: '' });
+  });
+
+  it('lets in only the administrator, never root, and opens the port last', () => {
+    const { code, config, calls, status, user, files } = ssh('apply', { request: 'on password' });
+
+    expect(code).toBe(0);
+    expect(config).toContain(`AllowUsers ${user}\n`);
+    expect(config).toContain('PermitRootLogin no\n');
+    expect(config).toContain('PasswordAuthentication yes\n');
+    expect(files).toEqual(['10-nas-os.conf']);
+    expect(calls.indexOf('nft -f')).toBeGreaterThan(calls.indexOf('reload-or-restart ssh.service'));
+    expect(calls).not.toContain('apt-get');
+    expect(status).toMatchObject({ port: 'open', admin: user, failure: '' });
+  });
+
+  it('installs the server at the first activation, and leaves the port closed when it cannot', () => {
+    const done = ssh('apply', { request: 'on password', installed: false });
+    expect(done.code).toBe(0);
+    expect(done.calls).toContain('install -q -y --no-install-recommends');
+
+    rmSync(join(temp.path, 'installed'));
+    rmSync(join(temp.path, 'rules'));
+    const failed = ssh('apply', { request: 'on password', installed: false, refuses: 'apt-get' });
+    expect(failed.code).not.toBe(0);
+    expect(failed.rules).toBe('');
+    expect(failed.config).toBe('');
+    expect(failed.status).toMatchObject({ server: 'missing', failure: 'install' });
+  });
+
+  it('takes the keys alone only when the administrator has one sshd would accept', () => {
+    const accepted = ssh('apply', { request: 'on keys', keys: 2 });
+    expect(accepted.code).toBe(0);
+    expect(accepted.config).toContain('PasswordAuthentication no\n');
+    expect(accepted.status.keys).toBe('2');
+
+    for (const machine of [{ keys: 0 }, { keys: 1, loosePermissions: true }]) {
+      const refused = ssh('apply', { request: 'on keys', ...machine });
+      expect(refused.code).not.toBe(0);
+      expect(refused.status).toMatchObject({ keys: '0', failure: 'keys' });
+      expect(refused.config).toBe('');
+    }
+  });
+
+  it('puts the previous configuration back when sshd refuses the new one or does not use it', () => {
+    for (const [machine, failure] of [
+      [{ refuses: 'sshd' }, 'config'],
+      [{ overridden: true }, 'override'],
+    ] as const) {
+      const { code, config, calls, status, files } = ssh('apply', {
+        request: 'on password',
+        config: 'AllowUsers before\n',
+        ...machine,
+      });
+      expect(code).not.toBe(0);
+      expect(config).toBe('AllowUsers before\n');
+      expect(files).toEqual(['10-nas-os.conf']);
+      expect(calls).not.toMatch(/reload|nft -f/);
+      expect(status.failure).toBe(failure);
+    }
+  });
+
+  it('says when nft refuses the rules, and the port stays as it was', () => {
+    const { code, status } = ssh('apply', { request: 'off password', refuses: 'nft' });
+
+    expect(code).not.toBe(0);
+    expect(status).toMatchObject({ port: 'unknown', failure: 'filter' });
+  });
+
+  it('never takes the user of the terminal or a service for the administrator', () => {
+    const fallback = ssh('status', { admin: 'terminale' });
+    expect(fallback.status.admin).toBe(fallback.user);
+    expect(ssh('status', { admin: 'servizio' }).status.admin).toBe(fallback.user);
+    expect(ssh('status', { admin: null }).status.admin).toBe(fallback.user);
+  });
+
+  it('leaves SSH as Debian has it when the NAS is removed', () => {
+    ssh('boot', { request: 'off password' });
+    const { code, calls, files } = ssh('remove', { config: 'AllowUsers valerio\n' });
+
+    expect(code).toBe(0);
+    expect(calls).toContain('nft delete table inet nas_ssh');
+    expect(calls).toContain('systemctl try-reload-or-restart ssh.service');
+    expect(files).toEqual([]);
+  });
+
+  it('reloads a server started by its socket without enabling the service', () => {
+    const { code, calls } = ssh('apply', { request: 'on password', socket: true });
+
+    expect(code).toBe(0);
+    expect(calls).toContain('systemctl try-reload-or-restart ssh.service');
+    expect(calls).not.toContain('enable');
+  });
+});
+
 describe('apply-smb-shares.sh', () => {
   function nas({
     samba = true,

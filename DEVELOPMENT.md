@@ -314,6 +314,30 @@ while configuring and empties it at handover. Security Center controls it afterw
 to a `discovery` file beside the database, or removes it, then starts `nas-os-discovery.service`
 through polkit rule 63. `apply-discovery.sh` fills or empties the fixed-port set.
 
+### SSH access
+
+Security Center opens and closes SSH for the user who installed the NAS. The setting is the `ssh`
+file beside the database, `on` or `off` followed by `password` or `keys`. The console tool of the
+wizard writes the same file, so nothing is copied into SQLite. `apply-ssh.sh` reads it as root.
+
+- `nas-os-ssh.service` runs at boot before the network and changes only the firewall. Off, missing
+  or damaged, the `nas_ssh` table drops the new connections to port 22. On, it accepts them from
+  private and link-local addresses. Loopback and open sessions always pass.
+- `nas-os-ssh@apply.service`, started through polkit rule 66, installs `openssh-server` when it is
+  missing, writes `/etc/ssh/sshd_config.d/10-nas-os.conf`, checks it with `sshd -t` and `sshd -T`,
+  reloads the server and opens the port last. A refused file is replaced by the previous one.
+  Closing changes only the firewall.
+- `nas-os-ssh@status.service` writes port, server, user and number of keys in `/run/nas-os-ssh/status`.
+
+The user is the one the wizard recorded in `/var/lib/nas-os-configuration/admin`, then the owner of
+the recorded console tools, then the user with id 1000. `setup/complete` closes SSH. The installer
+of an update that brings this setting saves `on password`, so SSH stays as it was, and leaves
+`ssh-kept` for the notification. The removal and the factory reset delete the table and the file of
+`sshd`, while `openssh-server` stays because it is never recorded among the packages of the NAS.
+
+From a console the setting is applied with `sudo ~/nas-tools/nas-ssh.sh on`. The whole mechanism is
+turned off with `sudo systemctl disable nas-os-ssh.service && sudo nft delete table inet nas_ssh`.
+
 ### Name on the local network
 
 avahi-daemon, installed by the wizard, announces the hostname as `<name>.local`. Saving the name
@@ -711,7 +735,7 @@ Do not duplicate system-owned state such as SSH, journal logs, or disk contents.
 | Power rules                             | SQLite section document                            |
 | `notify_failures`                       | SQLite                                             |
 | Allowed addresses                       | SQLite plus generated nftables set                 |
-| SSH enablement/port                     | Managed from the machine console                   |
+| SSH access                              | `ssh` file beside the database                     |
 | Installed applications                  | SQLite registry and `apps/` package directory      |
 | Installable catalog                     | `/etc/nas-os/catalogue.json`, or SQLite once saved |
 | Release token                           | Encrypted systemd credential                       |

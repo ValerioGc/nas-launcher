@@ -27,6 +27,7 @@ readonly POLKIT_HOSTNAME_TARGET=/etc/polkit-1/rules.d/95-nas-os-hostname.rules
 readonly POLKIT_RESET_TARGET=/etc/polkit-1/rules.d/75-nas-os-reset.rules
 readonly WAKE_UNIT_TARGET=/etc/systemd/system/nas-os-wake.service
 readonly WAKE_SCRIPT_TARGET=/usr/local/lib/nas-os/wake-alarm.sh
+readonly SSH_UNIT_TARGET=/etc/systemd/system/nas-os-ssh.service
 readonly FIREWALL_UNIT_TARGET=/etc/systemd/system/nas-os-firewall.service
 readonly FIREWALL_SCRIPT_TARGET=/usr/local/lib/nas-os/apply-access-rules.sh
 readonly UPDATE_UNIT_TARGET=/etc/systemd/system/nas-os-update.service
@@ -189,6 +190,8 @@ if [[ -d /etc/polkit-1/rules.d ]]; then
     /etc/polkit-1/rules.d/64-nas-os-performance.rules
   run install -m 0644 -o root -g root "$here/files/65-nas-os-processes.rules" \
     "$POLKIT_PROCESSES_TARGET"
+  run install -m 0644 -o root -g root "$here/files/66-nas-os-ssh.rules" \
+    /etc/polkit-1/rules.d/66-nas-os-ssh.rules
   run install -m 0644 -o root -g root "$here/files/70-nas-os-token.rules" "$POLKIT_TOKEN_TARGET"
   run install -m 0644 -o root -g root "$here/files/90-nas-os-storage.rules" \
     "$POLKIT_STORAGE_TARGET"
@@ -236,6 +239,22 @@ else
   echo "   warning: nft is not installed (the wizard installs it first)"
   echo "   the list will hold inside the launcher only, without filtering the rest of the NAS"
 fi
+
+say "SSH access"
+# A missing setting closes SSH, so the first installation of this unit saves the state found. The
+# end of the wizard closes it, and a NAS already configured gets a notification.
+if [[ ! -e $SSH_UNIT_TARGET && ! -e $STATE_DIR/ssh ]] && ! $dry_run; then
+  install -d -m 0710 -o "$SERVICE_USER" -g "$SERVICE_USER" "$STATE_DIR"
+  runuser -u "$SERVICE_USER" -- sh -c 'printf "on password" >"$1/ssh"' _ "$STATE_DIR"
+  if [[ -f $STATE_DIR/launcher.db ]]; then
+    runuser -u "$SERVICE_USER" -- touch "$STATE_DIR/ssh-kept"
+  fi
+  echo "   SSH stays as it is, open to the local network"
+fi
+run install -m 0755 -o root -g root "$here/helpers/apply-ssh.sh" /usr/local/lib/nas-os/apply-ssh.sh
+run install -m 0644 -o root -g root "$here/files/nas-os-ssh.service" "$SSH_UNIT_TARGET"
+run install -m 0644 -o root -g root "$here/files/nas-os-ssh@.service" \
+  '/etc/systemd/system/nas-os-ssh@.service'
 
 say "Application packages"
 run install -d -m 0755 -o root -g root "$CONFIG_DIR"
@@ -373,6 +392,10 @@ run systemctl enable "$SERVICE_NAME"
 run systemctl restart "$SERVICE_NAME"
 # A tracing already on restarts with the new program, one still off stays off.
 run systemctl try-restart nas-os-trace.service
+run systemctl enable nas-os-ssh.service
+if ! run systemctl start nas-os-ssh.service; then
+  echo "   warning: the SSH setting was not applied, port 22 stays open to the local network"
+fi
 run systemctl enable --now nas-os-storage.timer
 run systemctl enable --now nas-os-storage-crypt.socket
 run systemctl start nas-os-storage.service

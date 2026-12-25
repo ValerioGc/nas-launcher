@@ -1367,6 +1367,41 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/settings/ssh': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Whether the administrator of the machine can connect over SSH from the local network */
+    get: operations['getSettingsSsh'];
+    /** Turns SSH on, or changes how sign-ins are accepted. The gateway checks the password first. */
+    put: operations['putSettingsSsh'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/settings/ssh/off': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Turns SSH off. Open sessions stay open. */
+    post: operations['postSettingsSshOff'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/settings/general': {
     parameters: {
       query?: never;
@@ -2803,6 +2838,33 @@ export interface components {
     ShortcutOrder: string | components['schemas']['ShortcutKey'];
     SmartRequest: {
       device: string;
+    };
+    /** @description How sign-ins are accepted once SSH is on. */
+    SshAccess: {
+      keysOnly: boolean;
+    };
+    /**
+     * @description What does not match the setting.
+     * @enum {string}
+     */
+    SshProblem: 'notClosed' | 'notOpened' | 'serverStopped';
+    SshStatus: {
+      /** @description Whether SSH can be managed here, never outside a real NAS */
+      available: boolean;
+      enabled: boolean;
+      keysOnly: boolean;
+      /** @description A change is being applied */
+      busy: boolean;
+      /** @description Whether openssh-server is on the machine, installed at the first activation otherwise */
+      installed: boolean;
+      /** @description The user who installed the NAS, the only one allowed to connect */
+      admin?: string | null;
+      /**
+       * Format: int32
+       * @description Public keys that user can already sign in with
+       */
+      keys: number;
+      problem?: components['schemas']['SshProblem'] | null;
     };
     /** @description The task that follows the installation. */
     Started: {
@@ -6797,6 +6859,138 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description The request was refused */
+      '4XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description The launcher or the machine could not answer */
+      '5XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getSettingsSsh: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SshStatus'];
+        };
+      };
+      /** @description The request was refused */
+      '4XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description The launcher or the machine could not answer */
+      '5XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  putSettingsSsh: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SshAccess'];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SshStatus'];
+        };
+      };
+      /** @description the password was not confirmed by the gateway */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description SSH was not applied, or is not managed here */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The request was refused */
+      '4XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description The launcher or the machine could not answer */
+      '5XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  postSettingsSshOff: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SshStatus'];
+        };
       };
       /** @description The request was refused */
       '4XX': {

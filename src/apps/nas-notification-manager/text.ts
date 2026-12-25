@@ -23,12 +23,18 @@ function localized(name: string, value: string) {
   return translated === key ? value : translated;
 }
 
+const SSH_SECTION: NoticeTarget = { app: 'nas-security-center', location: '?section=ssh' };
+
 /**
  * Where the `{link}` of a notice leads. Known by key only, so a text written by an application
  * never decides what opens.
  */
 const NOTICE_LINKS: Record<string, NoticeTarget> = {
   discoveryOff: { app: 'nas-security-center', location: '?section=access' },
+  sshOn: SSH_SECTION,
+  sshOff: SSH_SECTION,
+  sshKept: SSH_SECTION,
+  sshNotClosed: SSH_SECTION,
   antivirusOutdated: { app: 'nas-security-center', location: '?section=antivirus' },
   updatesAvailable: { app: 'nas-system-settings', query: 'updates' },
 };

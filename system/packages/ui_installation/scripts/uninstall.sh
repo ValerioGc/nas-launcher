@@ -121,6 +121,15 @@ rm -f /etc/systemd/system/nas-os-discovery.service /usr/local/lib/nas-os/apply-d
 rm -f /etc/polkit-1/rules.d/63-nas-os-discovery.rules
 echo "   closed and removed"
 
+say "SSH access"
+stop_unit nas-os-ssh.service disable
+if [[ -x /usr/local/lib/nas-os/apply-ssh.sh ]]; then
+  /usr/local/lib/nas-os/apply-ssh.sh remove || fail 'the filter of port 22 could not be removed'
+fi
+rm -f /etc/systemd/system/nas-os-ssh.service '/etc/systemd/system/nas-os-ssh@.service'
+rm -f /usr/local/lib/nas-os/apply-ssh.sh /etc/polkit-1/rules.d/66-nas-os-ssh.rules
+echo "   SSH works again as Debian has it"
+
 say "Cleanup"
 stop_unit nas-os-cleanup.service stop
 rm -f /etc/systemd/system/nas-os-cleanup.service /etc/polkit-1/rules.d/59-nas-os-cleanup.rules

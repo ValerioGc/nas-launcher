@@ -5,8 +5,8 @@ use axum::{
 };
 use http_body_util::BodyExt;
 use nas_os_axum::{
-    build_router, http::extract::REAUTHENTICATED_HEADER as REAUTHENTICATED, services::database,
-    AppState,
+    apps::services::nas_system_settings::ssh, build_router,
+    http::extract::REAUTHENTICATED_HEADER as REAUTHENTICATED, services::database, AppState,
 };
 use serde_json::{json, Value};
 use tower::ServiceExt;
@@ -250,6 +250,7 @@ async fn notifications_tasks_and_shortcuts_come_and_go() {
 
 #[tokio::test]
 async fn access_rules_failures_locks_and_the_token_are_checked() {
+    let _operations = crate::support::ROOT_OPERATIONS.lock().await;
     let api = Api::new().await;
     let (status, rules) = api
         .call(
@@ -383,4 +384,79 @@ async fn exports_and_imports_the_configuration_once_the_password_is_confirmed() 
         )
         .await;
     assert!(status.is_client_error());
+}
+
+#[tokio::test]
+async fn ssh_opens_only_after_the_password_and_closes_without_it() {
+    let _operations = crate::support::ROOT_OPERATIONS.lock().await;
+    let machine = Machine::get();
+    let api = Api::new().await;
+    let unit = "nas-os-ssh@apply.service";
+    let path = "/api/settings/ssh";
+    let keys = json!({ "keysOnly": true });
+    let applied = || machine.calls(&format!("systemctl start {unit}")).len();
+    // Left by the installer of an update.
+    let kept = database::beside("ssh-kept").expect("state directory");
+    std::fs::write(&kept, "").expect("marker");
+    let db = database::open_in_memory().await.expect("database");
+    ssh::report_saved(db.clone()).await;
+    assert!(!kept.exists());
+    let notices: Vec<(String,)> = sqlx::query_as("SELECT key FROM notifications")
+        .fetch_all(&db)
+        .await
+        .expect("notifications");
+    assert!(notices.contains(&("sshKept".to_owned(),)), "{notices:?}");
+
+    let (setup, _) = api
+        .call(
+            Method::POST,
+            "/api/setup/complete",
+            Some(json!({ "language": "it", "theme": "dark" })),
+        )
+        .await;
+    assert!(setup.is_success());
+    let setting = database::beside("ssh").expect("state directory");
+    assert_eq!(
+        std::fs::read_to_string(&setting).expect("setting"),
+        "off password"
+    );
+    let before = applied();
+
+    let current = api.get(path).await;
+    assert_eq!(
+        (&current["available"], &current["enabled"]),
+        (&json!(true), &json!(false))
+    );
+
+    let (refused, _) = api.call(Method::PUT, path, Some(keys.clone())).await;
+    assert_eq!(refused, StatusCode::FORBIDDEN);
+    assert_eq!(applied(), before);
+
+    machine.fail_unit(unit, Some("no network"));
+    let (failed, _) = api
+        .call_as(Some("owner"), Method::PUT, path, Some(keys.clone()))
+        .await;
+    machine.fail_unit(unit, None);
+    assert_eq!(failed, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(api.get(path).await["enabled"], json!(false));
+
+    let (opened, status) = api
+        .call_as(Some("owner"), Method::PUT, path, Some(keys))
+        .await;
+    assert!(opened.is_success(), "{status}");
+    assert_eq!(
+        (&status["enabled"], &status["keysOnly"]),
+        (&json!(true), &json!(true))
+    );
+    assert_eq!(
+        std::fs::read_to_string(&setting).expect("setting"),
+        "on keys"
+    );
+
+    let (closed, status) = api.call(Method::POST, "/api/settings/ssh/off", None).await;
+    assert!(closed.is_success(), "{status}");
+    assert_eq!(
+        (&status["enabled"], &status["keysOnly"]),
+        (&json!(false), &json!(true))
+    );
 }

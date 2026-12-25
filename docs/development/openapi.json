@@ -4117,6 +4117,134 @@
         }
       }
     },
+    "/api/settings/ssh": {
+      "get": {
+        "summary": "Whether the administrator of the machine can connect over SSH from the local network",
+        "operationId": "getSettingsSsh",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SshStatus"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request was refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The launcher or the machine could not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Turns SSH on, or changes how sign-ins are accepted. The gateway checks the password first.",
+        "operationId": "putSettingsSsh",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SshAccess"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SshStatus"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "the password was not confirmed by the gateway"
+          },
+          "4XX": {
+            "description": "The request was refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SSH was not applied, or is not managed here"
+          },
+          "5XX": {
+            "description": "The launcher or the machine could not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings/ssh/off": {
+      "post": {
+        "summary": "Turns SSH off. Open sessions stay open.",
+        "operationId": "postSettingsSshOff",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SshStatus"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request was refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The launcher or the machine could not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/settings/general": {
       "get": {
         "operationId": "getSettingsGeneral",
@@ -8601,6 +8729,66 @@
           }
         },
         "additionalProperties": false
+      },
+      "SshAccess": {
+        "type": "object",
+        "description": "How sign-ins are accepted once SSH is on.",
+        "required": ["keysOnly"],
+        "properties": {
+          "keysOnly": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SshProblem": {
+        "type": "string",
+        "description": "What does not match the setting.",
+        "enum": ["notClosed", "notOpened", "serverStopped"]
+      },
+      "SshStatus": {
+        "type": "object",
+        "required": ["available", "enabled", "keysOnly", "busy", "installed", "keys"],
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "Whether SSH can be managed here, never outside a real NAS"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "keysOnly": {
+            "type": "boolean"
+          },
+          "busy": {
+            "type": "boolean",
+            "description": "A change is being applied"
+          },
+          "installed": {
+            "type": "boolean",
+            "description": "Whether openssh-server is on the machine, installed at the first activation otherwise"
+          },
+          "admin": {
+            "type": ["string", "null"],
+            "description": "The user who installed the NAS, the only one allowed to connect"
+          },
+          "keys": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Public keys that user can already sign in with",
+            "minimum": 0
+          },
+          "problem": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SshProblem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
       },
       "Started": {
         "type": "object",

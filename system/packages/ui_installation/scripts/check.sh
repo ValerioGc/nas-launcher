@@ -124,6 +124,16 @@ else
   no "nft missing (the wizard installs it with the system packages), the list does not become a filter"
 fi
 
+printf '\n== SSH access\n'
+if [[ -f /etc/systemd/system/nas-os-ssh.service && -f '/etc/systemd/system/nas-os-ssh@.service' &&
+  -x /usr/local/lib/nas-os/apply-ssh.sh ]]; then
+  ok "SSH units installed"
+else
+  no "SSH units missing, the security center cannot open or close SSH"
+fi
+systemctl is-enabled --quiet nas-os-ssh.service 2>/dev/null && ok "SSH setting applied at boot" || no "nas-os-ssh.service is off, SSH stays open to the local network after a restart"
+[[ -f /etc/polkit-1/rules.d/66-nas-os-ssh.rules ]] && ok "SSH polkit rule installed" || no "SSH polkit rule missing, the security center cannot open or close SSH"
+
 printf '\n== Application packages\n'
 if [[ $(setting NAS_PACKAGES_MODE) == real ]]; then
   ok "package mode: real"

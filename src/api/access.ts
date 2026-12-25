@@ -1,9 +1,14 @@
 import { request } from '@/api/client';
 import { ANTIVIRUS_CALLS } from '@/api/antivirus';
 import { CIPHER_CALLS } from '@/api/cipher';
-import { saveSignInPolicy, signInPolicy } from '@/api/gateway';
+import {
+  CONFIRMATION_HEADER,
+  confirmPassword,
+  saveSignInPolicy,
+  signInPolicy,
+} from '@/api/gateway';
 import { CERTIFICATE_CALLS } from '@/api/securityCertificates';
-import { DEVICE_CALLS } from '@/api/securityDevices';
+import { DEVICE_CALLS, password } from '@/api/securityDevices';
 import type { AppNotification } from '@/apps/nas-notification-manager/types';
 import type { AccessRequest, RefusedSignIn } from '@/types/types';
 
@@ -13,6 +18,8 @@ import type { AccessRequest, RefusedSignIn } from '@/types/types';
 
 const RULE_ID = /^\d{1,20}$/;
 const TEXT_LIMIT = 64;
+/** The first activation of SSH installs a Debian package. */
+const SSH_TIMEOUT = 630000;
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -54,6 +61,29 @@ function saveDiscovery(payload: unknown): Call | null {
   }
   const body = JSON.stringify({ enabled: payload.enabled });
   return () => request('/settings/discovery', { method: 'PUT', body });
+}
+
+function sshChange(method: string, body: unknown, headers?: Record<string, string>): RequestInit {
+  return {
+    method,
+    body: JSON.stringify(body),
+    headers,
+    signal: AbortSignal.timeout(SSH_TIMEOUT),
+  };
+}
+
+function enableSsh(payload: unknown): Call | null {
+  if (!record(payload) || typeof payload.keysOnly !== 'boolean' || !password(payload.password)) {
+    return null;
+  }
+  const { keysOnly, password: given } = payload;
+  return async () => {
+    const code = await confirmPassword(given);
+    return request(
+      '/settings/ssh',
+      sshChange('PUT', { keysOnly }, { [CONFIRMATION_HEADER]: code }),
+    );
+  };
 }
 
 function addRule(payload: unknown): Call | null {
@@ -98,6 +128,9 @@ const CALLS: Record<AccessRequest, (payload: unknown) => Call | null> = {
   'access-settings': () => () => request('/settings/access'),
   'discovery-settings': () => () => request('/settings/discovery'),
   'discovery-status': () => () => request('/settings/discovery/status'),
+  'ssh-status': () => () => request('/settings/ssh', { signal: AbortSignal.timeout(30000) }),
+  'enable-ssh': enableSsh,
+  'disable-ssh': () => () => request('/settings/ssh/off', sshChange('POST', {})),
   'access-rules': () => () => request('/access/rules'),
   'sign-in-policy': () => () => signInPolicy(),
   'refused-sign-ins': () => refusedSignIns,

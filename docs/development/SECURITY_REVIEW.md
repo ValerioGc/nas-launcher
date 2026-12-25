@@ -85,7 +85,18 @@ without installing them.
   because it listens there. The generated ruleset was reviewed by reading it and by the tests,
   **not loaded by `nft`** on this machine.
 - The power rules really do power off and reboot, through logind, with a polkit rule limited to
-  those two actions. SSH is not exposed by the launcher: it is administered from the console.
+  those two actions.
+- SSH is closed at the end of the setup. The launcher asks two root units to apply it or to say how
+  it stands, and never touches `sshd` itself. Turning it on, or accepting passwords again, needs the
+  password of the account confirmed by the gateway. The helper lets in only the user who installed
+  the NAS, never root, and only from private and link-local addresses, also without the base
+  firewall. Keys are counted and never uploaded, because whoever took over the launcher would get a
+  shell with them. The process of the launcher can still write the request file, so taking it over
+  is enough to open port 22 to the local network, not to sign in.
+- A missing or damaged SSH setting closes port 22. If `nft` refuses the rule the port stays open to
+  the local network and a notification says so. The rules were tried with real connections in
+  isolated network namespaces. The activation with `sshd` and the closing at boot were covered by
+  tests only and still need an installed NAS.
 - `npm audit` reports no vulnerability; `cargo audit` runs weekly in `audit.yml` on both
   lockfiles. No other advisory was checked and no network attack was run.
 - The gateway is the one web listener on the network, on ports 80 and 443. It serves only files inside the

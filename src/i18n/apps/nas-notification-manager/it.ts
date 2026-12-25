@@ -102,6 +102,21 @@ export default {
   notice_discoveryOff_message:
     'Al termine della prima configurazione il NAS non è più rilevabile da NAS Finder. L’impostazione si modifica da {link}.',
   notice_discoveryOff_link: 'Centro sicurezza, sezione Accesso',
+  notice_sshOn_title: 'Accesso SSH attivato',
+  notice_sshOn_message:
+    'L’utente {user} può collegarsi via SSH dalla rete locale. L’accesso si gestisce da {link}.',
+  notice_sshOn_link: 'Centro sicurezza, sezione Accesso SSH',
+  notice_sshOff_title: 'Accesso SSH disattivato',
+  notice_sshOff_message: 'Le connessioni SSH al NAS sono rifiutate. L’accesso si attiva da {link}.',
+  notice_sshOff_link: 'Centro sicurezza, sezione Accesso SSH',
+  notice_sshKept_title: 'Accesso SSH attivo',
+  notice_sshKept_message:
+    'Il NAS accetta connessioni SSH dalla rete locale, come prima dell’aggiornamento. L’accesso si disattiva da {link}.',
+  notice_sshKept_link: 'Centro sicurezza, sezione Accesso SSH',
+  notice_sshNotClosed_title: 'Accesso SSH non chiuso',
+  notice_sshNotClosed_message:
+    'SSH risulta disattivato, ma il NAS accetta ancora connessioni dalla rete locale. Lo stato è indicato in {link}.',
+  notice_sshNotClosed_link: 'Centro sicurezza, sezione Accesso SSH',
   notice_accessRulesFailed_title: 'Regole di accesso non applicate',
   notice_accessRulesFailed_message:
     'Indirizzi ammessi salvati ma non ancora applicati al filtro di rete ({reason}).',

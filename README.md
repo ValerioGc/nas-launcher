@@ -80,8 +80,8 @@ only on `127.0.0.1`. Dedicated root units perform privileged operations, authori
 polkit rules. Every root helper revalidates its input. See the
 [security review](docs/development/SECURITY_REVIEW.md).
 
-Installation enables a firewall denying unspecified inbound and outbound traffic. Private-network
-SSH remains available. The terminal user is distinct from both `nas-os` and the Debian
+Installation enables a firewall denying unspecified inbound and outbound traffic. SSH
+is closed after the setup and opens to the private network from Security Center. The terminal user is distinct from both `nas-os` and the Debian
 administrator `nas`. Storage services discover and mount supported data partitions without
 formatting them. nas-file-manager exposes only the wizard user's dedicated area, excluding system
 partitions and pre-existing files outside that area. See the

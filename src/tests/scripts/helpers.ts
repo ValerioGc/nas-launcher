@@ -26,6 +26,7 @@ export const HELPERS = {
   shares: join(BACKEND, 'services/shares/apply-smb-shares.sh'),
   syncPorts: join(BACKEND, 'services/sync_ports/apply-sync-ports.sh'),
   discovery: join(BACKEND, 'apps/services/nas_system_settings/discovery/apply-discovery.sh'),
+  ssh: join(BACKEND, 'apps/services/nas_system_settings/ssh/apply-ssh.sh'),
   cipher: join(BACKEND, 'apps/services/cipher/install-cipher.sh'),
   performance: join(BACKEND, 'services/performance/performance-control.sh'),
 };

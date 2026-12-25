@@ -1,0 +1,14 @@
+/*
+ * Allows the nas-os service user to start nas-os-ssh@apply.service and nas-os-ssh@status.service,
+ * which open or close SSH as the Security Center asks and say how it stands.
+ */
+polkit.addRule(function (action, subject) {
+  if (
+    action.id === 'org.freedesktop.systemd1.manage-units' &&
+    subject.user === 'nas-os' &&
+    /^nas-os-ssh@(apply|status)\.service$/.test(action.lookup('unit') || '') &&
+    action.lookup('verb') === 'start'
+  ) {
+    return polkit.Result.YES;
+  }
+});

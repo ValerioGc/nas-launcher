@@ -5,6 +5,7 @@ pub mod discovery;
 pub mod network;
 pub mod power;
 pub mod reset;
+pub mod ssh;
 pub mod system_updates;
 pub mod updates;
 

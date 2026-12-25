@@ -4,7 +4,7 @@ use nas_os_axum::{
     apps::services::{
         antivirus, nas_app_manager,
         nas_system_settings::{
-            access, automatic_check, discovery, network, power::schedule, updates,
+            access, automatic_check, discovery, network, power::schedule, ssh, updates,
         },
     },
     http::app_channel,
@@ -156,6 +156,7 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
     tokio::spawn(network::keep_disabled(db.clone()));
     access::apply_saved(&db).await;
     discovery::apply_saved(&db).await;
+    tokio::spawn(ssh::report_saved(db.clone()));
     updates::report_previous(&db).await;
     setup::report_security(&db).await;
     storage::crypt::report_spare_keys(&db).await;

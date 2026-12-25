@@ -97,8 +97,14 @@ does not show them.
 Schedule: `{ enabled, rules: [{ day, time: "HH:MM", action, active }] }`, at most 32 rules.
 `action`: `start`, `shutdown`, `restart`. The rules are executed by the scheduler in the backend.
 
-Access: `{ notifyFailures }`. SSH and its port are not here:
-they are configured on the machine. The allowed addresses **are** here, on `/access/rules`.
+Access: `{ notifyFailures }`. The allowed addresses are on `/access/rules`.
+
+SSH: `GET /settings/ssh` says how SSH stands on the machine, `PUT /settings/ssh` with `{ keysOnly }`
+turns it on or changes how sign-ins are accepted, `POST /settings/ssh/off` turns it off. The `PUT`
+needs the password confirmed by the gateway and answers 403 without it. The first activation
+installs `openssh-server`, so the answer can take minutes, and `busy` is true meanwhile. A refusal
+of the helper is a 503 whose error is one of `ssh_admin`, `ssh_keys`, `ssh_install`, `ssh_config`,
+`ssh_override`, `ssh_server` and `ssh_filter`. Outside a real NAS `available` is false.
 
 The widgets share `/settings/widgets`: the interval is changed from the gear of the widget and
 holds for both the processes and the operations.

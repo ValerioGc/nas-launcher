@@ -102,6 +102,22 @@ export default {
   notice_discoveryOff_message:
     'After the first configuration NAS Finder can no longer find the NAS. The setting can be changed in {link}.',
   notice_discoveryOff_link: 'Security Center, Access section',
+  notice_sshOn_title: 'SSH access enabled',
+  notice_sshOn_message:
+    'The user {user} can connect over SSH from the local network. The access is managed in {link}.',
+  notice_sshOn_link: 'Security Center, SSH access section',
+  notice_sshOff_title: 'SSH access disabled',
+  notice_sshOff_message:
+    'SSH connections to the NAS are refused. The access can be enabled in {link}.',
+  notice_sshOff_link: 'Security Center, SSH access section',
+  notice_sshKept_title: 'SSH access enabled',
+  notice_sshKept_message:
+    'The NAS accepts SSH connections from the local network, as before the update. The access can be disabled in {link}.',
+  notice_sshKept_link: 'Security Center, SSH access section',
+  notice_sshNotClosed_title: 'SSH access not closed',
+  notice_sshNotClosed_message:
+    'SSH is disabled, but the NAS still accepts connections from the local network. The state is shown in {link}.',
+  notice_sshNotClosed_link: 'Security Center, SSH access section',
   notice_accessRulesFailed_title: 'Access rules not applied',
   notice_accessRulesFailed_message:
     'Allowed addresses saved but not yet applied to the network filter ({reason}).',

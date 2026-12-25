@@ -1,10 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { accessCall } from '@/api/access';
 import { request } from '@/api/client';
-import { saveSignInPolicy, signInPolicy } from '@/api/gateway';
+import { confirmPassword, saveSignInPolicy, signInPolicy } from '@/api/gateway';
 
 vi.mock('@/api/client', () => ({ request: vi.fn() }));
-vi.mock('@/api/gateway', () => ({ signInPolicy: vi.fn(), saveSignInPolicy: vi.fn() }));
+vi.mock('@/api/gateway', () => ({
+  CONFIRMATION_HEADER: 'X-NAS-Confirmation',
+  confirmPassword: vi.fn(),
+  signInPolicy: vi.fn(),
+  saveSignInPolicy: vi.fn(),
+}));
 
 beforeEach(() => {
   vi.mocked(request).mockReset().mockResolvedValue(undefined);
@@ -60,12 +65,51 @@ describe('what the security center may ask', () => {
     expect(saveSignInPolicy).toHaveBeenCalledWith({ enabled: false, attempts: 3, lockMinutes: 10 });
   });
 
+  it('turns SSH on only with the password of the account, and off without it', async () => {
+    vi.mocked(confirmPassword).mockResolvedValueOnce('code-1');
+    await accessCall('ssh-status', undefined)?.();
+    await accessCall('enable-ssh', { keysOnly: true, password: 'secret', port: 2222 })?.();
+    await accessCall('disable-ssh', { password: 'secret' })?.();
+
+    expect(confirmPassword).toHaveBeenCalledExactlyOnceWith('secret');
+    expect(request).toHaveBeenNthCalledWith(
+      1,
+      '/settings/ssh',
+      expect.objectContaining({ signal: expect.any(AbortSignal) as unknown }),
+    );
+    expect(request).toHaveBeenNthCalledWith(
+      2,
+      '/settings/ssh',
+      expect.objectContaining({
+        method: 'PUT',
+        body: JSON.stringify({ keysOnly: true }),
+        headers: { 'X-NAS-Confirmation': 'code-1' },
+      }),
+    );
+    expect(request).toHaveBeenNthCalledWith(
+      3,
+      '/settings/ssh/off',
+      expect.objectContaining({ method: 'POST', body: '{}' }),
+    );
+
+    vi.mocked(request).mockClear();
+    vi.mocked(confirmPassword).mockRejectedValueOnce(new Error('wrong password'));
+    await expect(
+      accessCall('enable-ssh', { keysOnly: false, password: 'wrong' })?.(),
+    ).rejects.toThrow('wrong password');
+    expect(request).not.toHaveBeenCalled();
+  });
+
   it('refuses what is not a request the launcher takes', () => {
     for (const [type, payload] of [
       ['save-access-settings', { notifyFailures: 'yes' }],
       ['save-access-settings', null],
       ['save-discovery-settings', { enabled: 'on' }],
       ['save-discovery-settings', [true]],
+      ['enable-ssh', { keysOnly: 'no', password: 'secret' }],
+      ['enable-ssh', { keysOnly: false }],
+      ['enable-ssh', { keysOnly: false, password: '' }],
+      ['enable-ssh', null],
       ['add-access-rule', { kind: 'host', value: '10.0.0.1', label: '' }],
       ['add-access-rule', { kind: 'ip', value: 'x'.repeat(65), label: '' }],
       ['add-access-rule', { kind: 'ip', value: '10.0.0.1' }],

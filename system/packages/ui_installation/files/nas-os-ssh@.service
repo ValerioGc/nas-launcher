@@ -1,0 +1,18 @@
+# Applies the SSH setting (apply) or says how SSH stands (status), started by the launcher. The
+# first activation installs openssh-server, and apt needs root, the network and the maintainer
+# scripts.
+
+[Unit]
+Description=SSH access of the NAS, %i
+Documentation=https://github.com/ValerioGc/nas-launcher
+After=nas-os-base-firewall.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flock /run/nas-os-ssh/lock /usr/local/lib/nas-os/apply-ssh.sh %i
+RuntimeDirectory=nas-os-ssh
+RuntimeDirectoryPreserve=yes
+TimeoutStartSec=10min
+# Counts the keys of the user, never writes into the homes.
+ProtectHome=read-only
+PrivateTmp=yes

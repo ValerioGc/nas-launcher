@@ -64,6 +64,11 @@ describe('install.sh', () => {
     expect(output).toContain('/etc/polkit-1/rules.d/30-nas-os-firewall.rules');
     expect(output).toContain('/usr/local/lib/nas-os/wake-alarm.sh');
     expect(output).toContain('/usr/local/lib/nas-os/apply-access-rules.sh');
+    expect(output).toContain('/usr/local/lib/nas-os/apply-ssh.sh');
+    expect(output).toContain('/etc/systemd/system/nas-os-ssh.service');
+    expect(output).toContain('/etc/systemd/system/nas-os-ssh@.service');
+    expect(output).toContain('/etc/polkit-1/rules.d/66-nas-os-ssh.rules');
+    expect(output).toContain('systemctl enable nas-os-ssh.service');
     expect(output).toContain('/etc/systemd/system/nas-os-update.service');
     expect(output).toContain('/etc/polkit-1/rules.d/40-nas-os-update.rules');
     expect(output).toContain('/usr/local/lib/nas-os/install-launcher-update.sh');
@@ -115,7 +120,7 @@ describe('install.sh', () => {
     expect(line).toContain('0750');
   });
 
-  it('enables the launcher, the storage refresh and the socket of the encryption', () => {
+  it('enables the launcher, the SSH setting, the storage refresh and the socket of the encryption', () => {
     const enabled = dryRun([binary])
       .stdout.split('\n')
       .filter((line) => line.includes('systemctl enable'))
@@ -123,9 +128,44 @@ describe('install.sh', () => {
 
     expect(enabled).toEqual([
       '[dry run] systemctl enable nas-os',
+      '[dry run] systemctl enable nas-os-ssh.service',
       '[dry run] systemctl enable --now nas-os-storage.timer',
       '[dry run] systemctl enable --now nas-os-storage-crypt.socket',
     ]);
+  });
+
+  it('keeps SSH open the first time only, and tells an update from a new NAS', () => {
+    const source = readFileSync(join(SYSTEM, 'install.sh'), 'utf8');
+    const start = source.indexOf('if [[ ! -e $SSH_UNIT_TARGET');
+    const block = source.slice(start, source.indexOf('\nfi\n', start) + 4);
+    fakeCommand(temp.path, 'install', 'mkdir -p "${@: -1}"');
+    fakeCommand(temp.path, 'runuser', 'shift 3; exec "$@"');
+    const nas = (name: string, files: string[]) => {
+      const state = join(temp.path, name);
+      mkdirSync(state);
+      for (const file of files) {
+        writeFileSync(join(state, file), '');
+      }
+      const script = join(temp.path, 'block.sh');
+      writeFileSync(script, `set -euo pipefail\ndry_run=false\n${block}`);
+      const { code } = run(script, {
+        env: {
+          PATH: `${temp.path}:${process.env.PATH}`,
+          SSH_UNIT_TARGET: join(state, 'unit'),
+          STATE_DIR: state,
+          SERVICE_USER: 'nas-os',
+        },
+      });
+      expect(code).toBe(0);
+      return Object.fromEntries(
+        readdirSync(state).map((file) => [file, readFileSync(join(state, file), 'utf8')]),
+      );
+    };
+
+    expect(nas('new', [])).toEqual({ ssh: 'on password' });
+    expect(nas('updated', ['launcher.db'])).toMatchObject({ ssh: 'on password', 'ssh-kept': '' });
+    expect(nas('managed', ['launcher.db', 'unit'])).toEqual({ 'launcher.db': '', unit: '' });
+    expect(nas('kept', ['launcher.db', 'ssh'])).toEqual({ 'launcher.db': '', ssh: '' });
   });
 
   it('never touches the database', () => {

@@ -1,0 +1,38 @@
+# Opens or closes port 22 at boot, before the network, as the saved setting says. Turned off with
+# sudo systemctl disable nas-os-ssh.service && sudo nft delete table inet nas_ssh
+
+[Unit]
+Description=SSH access of the NAS
+Documentation=https://github.com/ValerioGc/nas-launcher
+DefaultDependencies=no
+RequiresMountsFor=/var/lib/nas-os
+After=local-fs.target nftables.service nas-os-base-firewall.service
+Before=network-pre.target shutdown.target
+Wants=network-pre.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/nas-os/apply-ssh.sh boot
+TimeoutStartSec=30s
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+# Reads the setting in the folder of nas-os and writes its own table over netlink.
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_NET_ADMIN
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=sysinit.target

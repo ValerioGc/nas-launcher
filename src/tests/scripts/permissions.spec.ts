@@ -64,6 +64,7 @@ describe('what the installation grants', () => {
   const cipher = code('files/61-nas-os-cipher.rules');
   const syncPorts = code('files/62-nas-os-sync-ports.rules');
   const discovery = code('files/63-nas-os-discovery.rules');
+  const ssh = code('files/66-nas-os-ssh.rules');
   const performance = code('files/64-nas-os-performance.rules');
   const processes = code('files/65-nas-os-processes.rules');
   const rules = [
@@ -81,6 +82,7 @@ describe('what the installation grants', () => {
     cipher,
     syncPorts,
     discovery,
+    ssh,
     performance,
     processes,
   ];
@@ -197,6 +199,22 @@ describe('what the installation grants', () => {
     expect(unit).toContain('CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_NET_ADMIN');
     expect(unit).toContain('ReadOnlyPaths=/var/lib/nas-os');
     expect(unit).not.toContain('[Install]');
+  });
+
+  it('lets the launcher only apply SSH and ask how it stands', () => {
+    expect(ssh).toContain('/^nas-os-ssh@(apply|status)\\.service$/');
+    expect(ssh).toContain("action.lookup('verb') === 'start'");
+    expect(code('files/nas-os-ssh@.service')).not.toContain('[Install]');
+  });
+
+  it('decides on port 22 before the network and never holds the boot', () => {
+    const unit = code('files/nas-os-ssh.service');
+    expect(unit).toContain('ExecStart=/usr/local/lib/nas-os/apply-ssh.sh boot');
+    expect(unit).toMatch(/^After=.*nftables\.service.*nas-os-base-firewall\.service$/m);
+    expect(unit).toMatch(/^Before=network-pre\.target/m);
+    expect(unit).toContain('WantedBy=sysinit.target');
+    expect(unit).toContain('TimeoutStartSec=30s');
+    expect(unit).not.toMatch(/^(Requires|RequiredBy|BindsTo|FailureAction|OnFailure)=/m);
   });
 
   it('never grants anything but a YES', () => {

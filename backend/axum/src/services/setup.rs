@@ -3,7 +3,7 @@
 
 use crate::{
     apps::services::nas_system_settings::{
-        apply_hostname, discovery, machine_name, General, Language, Theme,
+        apply_hostname, discovery, machine_name, ssh, General, Language, Theme,
     },
     http::error::ApiFailure,
     services::{
@@ -107,6 +107,7 @@ pub async fn complete(
         .await
         .map_err(|_| unavailable())?;
     discovery::announce_off(db).await;
+    ssh::close_after_setup(db).await;
     // The wizard may have encrypted disks with their automatic key alone.
     crate::services::storage::crypt::report_spare_keys(db).await;
 

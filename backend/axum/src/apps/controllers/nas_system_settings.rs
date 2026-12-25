@@ -3,6 +3,7 @@ pub mod config;
 pub mod network;
 pub mod power;
 pub mod reset;
+pub mod ssh;
 
 use crate::{
     apps::services::nas_system_settings::{
@@ -180,6 +181,7 @@ pub fn routes() -> OpenApiRouter<AppState> {
         .merge(power::routes())
         .merge(config::routes())
         .merge(reset::routes())
+        .merge(ssh::routes())
         .routes(routes!(general, save_general))
         .routes(routes!(access, save_access))
         .routes(routes!(discovery, save_discovery))
