@@ -1,6 +1,10 @@
-//! Handler state, extracted independently as a session, a SQLite pool or the access rules.
+//! Handler state, extracted independently as a session, a SQLite pool, the access rules
+//! or the cloud disks.
 
-use crate::{apps::services::nas_system_settings::access::AccessRules, services::session::Session};
+use crate::{
+    apps::services::nas_system_settings::access::AccessRules,
+    services::{cloud::Cloud, session::Session},
+};
 use axum::extract::FromRef;
 use sqlx::SqlitePool;
 
@@ -9,14 +13,16 @@ pub struct AppState {
     pub session: Session,
     pub db: SqlitePool,
     pub access: AccessRules,
+    pub cloud: Cloud,
 }
 
 impl AppState {
     pub fn new(db: SqlitePool) -> Self {
         Self {
             session: Session::default(),
-            db,
             access: AccessRules::default(),
+            cloud: Cloud::new(db.clone()),
+            db,
         }
     }
 }
@@ -36,5 +42,11 @@ impl FromRef<AppState> for AccessRules {
 impl FromRef<AppState> for SqlitePool {
     fn from_ref(state: &AppState) -> Self {
         state.db.clone()
+    }
+}
+
+impl FromRef<AppState> for Cloud {
+    fn from_ref(state: &AppState) -> Self {
+        state.cloud.clone()
     }
 }

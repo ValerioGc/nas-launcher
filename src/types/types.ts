@@ -242,6 +242,9 @@ export type DiskRequest =
   | 'disk-crypt'
   | 'smb-disks'
   | 'smb-disk'
+  | 'cloud-disks'
+  | 'cloud-disk'
+  | 'cloud-usage'
   | 'eject-disk'
   | 'mount-disk'
   | 'disk-locks'
@@ -444,4 +447,5 @@ export interface DiskPayload {
   device?: unknown;
   uuid?: unknown;
   locked?: unknown;
+  id?: unknown;
 }

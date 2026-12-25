@@ -4,7 +4,7 @@ import type { DiskPayload, DiskRequest } from '@/types/types';
 /**
  * What the disk manager may ask about the disks through the shell. It lists them, ejects an
  * external one, mounts a data volume, marks one as not removable, formats a data disk and opens,
- * closes and keys an encrypted volume.
+ * closes and keys an encrypted volume. It also connects the network and cloud disks.
  * The application never reaches the launcher itself, and what it sends is checked here again
  * before anything is asked.
  */
@@ -24,6 +24,16 @@ const NETWORK_OPERATIONS = new Set([
   'networkDisconnect',
   'networkForget',
 ]);
+const CLOUD_OPERATIONS = new Set([
+  'cloudConnect',
+  'cloudReconnect',
+  'cloudCancel',
+  'cloudChange',
+  'cloudForget',
+]);
+const CLOUD_DISK = /^c-[\da-f]{12}$/;
+/** The fields that travel only over an encrypted connection. */
+const SECRETS = ['password', 'current', 'clientSecret'];
 const CRYPT_OPERATIONS = new Set([
   'format',
   'unlock',
@@ -72,13 +82,12 @@ function withSecrets(operations: Set<string>, path: string) {
       (value) =>
         value === null ||
         value === undefined ||
-        typeof value === 'string' ||
-        typeof value === 'boolean',
+        ['string', 'boolean', 'number'].includes(typeof value),
     );
     if (typeof fields.op !== 'string' || !operations.has(fields.op) || !flat) {
       return null;
     }
-    if (['password', 'current'].some((key) => typeof fields[key] === 'string') && !secure()) {
+    if (SECRETS.some((key) => typeof fields[key] === 'string') && !secure()) {
       return () => Promise.reject(new Error('Open the NAS over HTTPS to type a disk password'));
     }
     return async () => {
@@ -124,6 +133,12 @@ function lock({ uuid, locked }: DiskPayload): Call | null {
     : null;
 }
 
+function cloudUsage({ id }: DiskPayload): Call | null {
+  return typeof id === 'string' && CLOUD_DISK.test(id)
+    ? () => request<unknown>(`/storage/cloud/${id}/usage`)
+    : null;
+}
+
 const CALLS: Record<DiskRequest, (payload: DiskPayload) => Call | null> = {
   'disk-inventory': inventory,
   'disk-encryption': () => () => request<boolean>('/storage/encryption'),
@@ -131,6 +146,9 @@ const CALLS: Record<DiskRequest, (payload: DiskPayload) => Call | null> = {
   'disk-crypt': withSecrets(CRYPT_OPERATIONS, '/storage/encryption'),
   'smb-disks': () => () => request<unknown>('/storage/network'),
   'smb-disk': withSecrets(NETWORK_OPERATIONS, '/storage/network'),
+  'cloud-disks': () => () => request<unknown>('/storage/cloud'),
+  'cloud-disk': withSecrets(CLOUD_OPERATIONS, '/storage/cloud'),
+  'cloud-usage': cloudUsage,
   'eject-disk': onDevice('/storage/disks/eject', EJECT_WAIT_MS),
   'mount-disk': onDevice('/storage/disks/mount', MOUNT_WAIT_MS),
   'disk-locks': () => () => request<string[]>('/storage/locks'),

@@ -2,6 +2,8 @@
 //! Reads expose the same state as the public API. Notification and operation writes
 //! are restricted to the authenticated application's identity and owned records.
 
+mod cloud;
+
 use crate::{
     apps::{
         controllers::{nas_app_manager, nas_notification_manager, nas_system_settings::network},
@@ -369,6 +371,7 @@ pub fn routes() -> Router<AppState> {
             post(cipher_rule_password),
         )
         .route("/api/cipher/keys/default/key-file", get(cipher_key_file))
+        .merge(cloud::routes())
         .fallback(health::not_found)
 }
 

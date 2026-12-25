@@ -233,6 +233,19 @@ credentials. They mount under `/srv/storage/<id>` with the account of the wizard
 applications as network volumes, and the base firewall lets SMB reach only validated local
 addresses.
 
+Cloud disks, with `NAS_CLOUD_MODE=real`, are folders on Google Drive that the launcher reaches with
+the API of the service (`services/cloud.rs`, `services/cloud/google.rs`). They are never mounted.
+They ship off, and `NAS_CLOUD_MODE=real` in `nas-os.local.env` plus a restart of `nas-os.service`
+turns them on. The code carries no credential. The owner registers a project on Google Cloud and
+enters its client in the disk manager, then authorizes the NAS on the page of Google with a code.
+The `drive.file` scope reaches only what the NAS created. Client and refresh token are sealed by the
+root storage helper as `nas-os.cloud-<id>`, a systemd credential that opens only on that machine,
+handed back by systemd at the next start and never sent to the browser or to an application. The
+database keeps only the name, the folder and the speed limit. Uploads arrive as a stream from the
+application, leave in resumable chunks and are compared with the SHA-256 the service returns. A
+development copy keeps the credentials in the private folder `cloud/` beside the database, and
+`NAS_GOOGLE_ACCOUNTS` and `NAS_GOOGLE_API` move the service to a local one, in debug builds only.
+
 Folder shares start from an application with `permissions.shares` and access to a data disk, which
 sends its whole list through its socket. The launcher validates it and keeps it in
 `smb-shares/<id>`. The root helper checks it again, configures Samba and opens TCP 445 to the local
@@ -749,6 +762,7 @@ End-to-end tests supply their own environment instead.
 | `NAS_STORAGE_MODE=real`       | Disk initialization and mounting  | `nas-os-storage-*` units, polkit 90                                       |
 | `NAS_ENCRYPTION_MODE=real`    | Data-disk encryption              | `nas-os-storage-crypt.socket`, HTTPS                                      |
 | `NAS_NETWORK_DISKS_MODE=real` | SMB network disks                 | `cifs-utils`                                                              |
+| `NAS_CLOUD_MODE=real`         | Cloud disks, off by default       | `nas-os-storage-crypt.socket`, HTTPS                                      |
 | `NAS_PERFORMANCE_MODE=real`   | Performance tracing and watchdog  | `nas-os-performance@.service`, polkit 64                                  |
 | `NAS_LAUNCHER_REPOSITORY`     | Launcher release repository       | `owner/name` identifier                                                   |
 

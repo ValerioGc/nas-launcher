@@ -66,6 +66,41 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/storage/cloud': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The cloud disks and the authorization under way, if any. */
+    get: operations['getStorageCloud'];
+    put?: never;
+    /** Connects, changes or forgets a cloud disk. */
+    post: operations['postStorageCloud'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/storage/cloud/{id}/usage': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The account of a cloud disk and its room. */
+    get: operations['getStorageCloudIdUsage'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/status': {
     parameters: {
       query?: never;
@@ -1937,6 +1972,77 @@ export interface components {
       /** @description The applications stopped. */
       stopped: string[];
     };
+    /** @description A cloud disk as the applications see it. */
+    CloudDisk: {
+      id: string;
+      name: string;
+      provider: components['schemas']['CloudProvider'];
+      /** @description False once the account no longer lets the NAS in. */
+      connected: boolean;
+      /**
+       * Format: int64
+       * @description Longest upload speed in KiB a second.
+       */
+      uploadLimit?: number | null;
+    };
+    CloudDisks: {
+      /** @description Whether this installation connects cloud disks at all. */
+      available: boolean;
+      disks: components['schemas']['CloudDisk'][];
+      pending?: components['schemas']['CloudPending'] | null;
+    };
+    /** @description An authorization under way, with the code the person types on the page of the service. */
+    CloudPending: {
+      /** @description The disk being connected again, missing for a new one. */
+      id?: string | null;
+      name: string;
+      code: string;
+      address: string;
+      /**
+       * Format: int64
+       * @description Unix milliseconds.
+       */
+      expiresAt: number;
+      /** @description Why it stopped, `cloud_denied`, `cloud_expired` or the code of a failure. */
+      error?: string | null;
+    };
+    /** @enum {string} */
+    CloudProvider: 'google-drive';
+    /** @description What the disk manager asks. */
+    CloudRequest:
+      | {
+          name: string;
+          provider: components['schemas']['CloudProvider'];
+          clientId: string;
+          clientSecret: string;
+          /** @enum {string} */
+          op: 'cloudConnect';
+        }
+      | {
+          id: string;
+          clientId?: string | null;
+          clientSecret?: string | null;
+          /** @enum {string} */
+          op: 'cloudReconnect';
+        }
+      | {
+          /** @enum {string} */
+          op: 'cloudCancel';
+        }
+      | {
+          id: string;
+          name: string;
+          /** Format: int64 */
+          uploadLimit?: number | null;
+          /** @enum {string} */
+          op: 'cloudChange';
+        }
+      | {
+          id: string;
+          trashFiles: boolean;
+          /** @enum {string} */
+          op: 'cloudForget';
+        };
     /**
      * @description Independently versioned NAS component, ordered by wizard, gateway, and launcher
      *     installation.
@@ -2869,6 +2975,17 @@ export interface components {
       accepted: boolean;
       task: string;
     };
+    /** @description The account of a disk and its room. */
+    Usage: {
+      account: string;
+      /** Format: int64 */
+      used: number;
+      /**
+       * Format: int64
+       * @description Missing for an account without a limit.
+       */
+      total?: number | null;
+    };
     WatchdogState: {
       /** @description The drop-ins are in place. */
       enabled: boolean;
@@ -3042,6 +3159,126 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['CapabilityProvider'][];
+        };
+      };
+      /** @description The request was refused */
+      '4XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description The launcher or the machine could not answer */
+      '5XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getStorageCloud: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CloudDisks'];
+        };
+      };
+      /** @description The request was refused */
+      '4XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description The launcher or the machine could not answer */
+      '5XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  postStorageCloud: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CloudRequest'];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CloudDisks'];
+        };
+      };
+      /** @description The request was refused */
+      '4XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description The launcher or the machine could not answer */
+      '5XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getStorageCloudIdUsage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Usage'];
         };
       };
       /** @description The request was refused */

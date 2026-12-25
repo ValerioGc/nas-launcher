@@ -171,13 +171,13 @@ say "Original system configuration"
 
 say "Data"
 rm -f -- "$CREDENTIAL"
-# Removes network-share credentials and the tokens of the applications while retaining encrypted
-# data-disk keys.
-rm -f -- "${CREDENTIAL%/*}"/nas-os.smb-* "${CREDENTIAL%/*}"/nas-os.app-token.*
+# Removes the credentials of the network and cloud disks and the tokens of the applications while
+# retaining encrypted data-disk keys.
+rm -f -- "${CREDENTIAL%/*}"/nas-os.smb-* "${CREDENTIAL%/*}"/nas-os.cloud-* "${CREDENTIAL%/*}"/nas-os.app-token.*
 rm -rf -- "$STATE" "${GATEWAY_STATES[@]}" "${APP_STATES[@]}" "$WIZARD_STATE" "$WIZARD_UPDATES"
 rm -rf -- "$ANTIVIRUS_STATE" "${NAS_LOG_DIR:-/var/log/nas-os}" "$RUNTIME"
 rm -f -- "${RUNTIME%/*}/nas-os-antivirus.lock" "${RUNTIME%/*}/nas-os-cleanup.lock"
-echo "   launcher, gateway, applications, token and network disk passwords removed; the data disks are untouched"
+echo "   launcher, gateway, applications, token, network disk passwords and cloud disk credentials removed; the data disks and the files on the cloud are untouched"
 
 say "Configuration of the system"
 # Applied again over the original configuration, as the entry script does before the first

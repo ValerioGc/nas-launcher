@@ -7,8 +7,9 @@ use axum::{
 };
 
 /// Allowed content types for mutation requests.
-const MUTATION_TYPES: [&str; 5] = [
+const MUTATION_TYPES: [&str; 6] = [
     "application/json",
+    "application/octet-stream",
     "image/svg+xml",
     "image/png",
     "image/jpeg",

@@ -19,6 +19,7 @@ fn on_disk(id: &str, name: &str, version: &str) -> Manifest {
         shares: false,
         cleanup: false,
         cipher: false,
+        cloud: None,
         socket: PathBuf::new(),
         exec: String::new(),
     }

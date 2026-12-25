@@ -819,6 +819,9 @@ export function useAppBridge() {
       case 'disk-crypt':
       case 'smb-disks':
       case 'smb-disk':
+      case 'cloud-disks':
+      case 'cloud-disk':
+      case 'cloud-usage':
       case 'eject-disk':
       case 'mount-disk':
       case 'disk-locks':

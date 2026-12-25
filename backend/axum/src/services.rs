@@ -1,6 +1,7 @@
 pub mod background;
 pub mod caches;
 pub mod cleanup;
+pub mod cloud;
 pub mod database;
 pub mod desktop;
 pub mod grants;

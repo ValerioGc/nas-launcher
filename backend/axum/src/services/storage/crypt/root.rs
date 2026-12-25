@@ -8,6 +8,7 @@ use super::{
     RECOVERY_SLOT,
 };
 use crate::services::storage::{
+    cloud::{self, CloudCredential},
     contains_system,
     eject::mountpoints,
     inventory::{self, Device},
@@ -743,12 +744,13 @@ async fn run(request: &Request) -> Result<Answer, String> {
     }
 }
 
-/// Storage-socket request covering encryption and network-disk operations.
+/// Storage-socket request covering encryption, network disks and the credentials of cloud disks.
 #[derive(serde::Deserialize)]
 #[serde(untagged)]
 enum Operation {
     Crypt(Request),
     Network(NetworkRequest),
+    Cloud(CloudCredential),
 }
 
 /// One request on standard input, one answer on standard output.
@@ -761,6 +763,7 @@ pub async fn serve() -> Result<(), String> {
     let result = match serde_json::from_str::<Operation>(line.trim()) {
         Ok(Operation::Crypt(request)) => run(&request).await,
         Ok(Operation::Network(request)) => network::root::run(&request).await,
+        Ok(Operation::Cloud(request)) => cloud::run(&request),
         Err(_) => Err("invalid request".to_owned()),
     };
     let answer = result.unwrap_or_else(|error| Answer {

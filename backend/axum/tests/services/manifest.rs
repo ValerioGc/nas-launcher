@@ -47,6 +47,7 @@ fn offering(id: &str, provides: &[(&str, &str)]) -> Manifest {
         shares: false,
         cleanup: false,
         cipher: false,
+        cloud: None,
         socket: PathBuf::new(),
         exec: String::new(),
     }

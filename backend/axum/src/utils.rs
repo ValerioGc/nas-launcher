@@ -10,6 +10,7 @@ use tokio::process::Command;
 pub enum Mode {
     Apps,
     Apt,
+    Cloud,
     Encryption,
     Firewall,
     Hostname,
@@ -30,6 +31,7 @@ impl Mode {
         match self {
             Self::Apps => "NAS_APPS_MODE",
             Self::Apt => "NAS_APT_MODE",
+            Self::Cloud => "NAS_CLOUD_MODE",
             Self::Encryption => "NAS_ENCRYPTION_MODE",
             Self::Firewall => "NAS_FIREWALL_MODE",
             Self::Hostname => "NAS_HOSTNAME_MODE",

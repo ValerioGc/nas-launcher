@@ -1147,6 +1147,7 @@ describe('factory-reset.sh', () => {
     writeFileSync(path('var/lib/private/nas-os-gateway/gateway.db'), 'accounts');
     writeFileSync(path('etc/credstore.encrypted/nas-os.launcher-token'), 'secret');
     writeFileSync(path('etc/credstore.encrypted/nas-os.smb-n-0123abcd'), 'sealed');
+    writeFileSync(path('etc/credstore.encrypted/nas-os.cloud-c-0123456789ab'), 'sealed');
     writeFileSync(path('etc/credstore.encrypted/nas-os.app-token.nas-text-editor'), 'sealed');
     writeFileSync(path('etc/credstore.encrypted/nas-os.luks-0f3a'), 'sealed');
     for (const file of [
@@ -1264,6 +1265,7 @@ describe('factory-reset.sh', () => {
       'run/nas-os-cleanup.lock',
       'etc/credstore.encrypted/nas-os.launcher-token',
       'etc/credstore.encrypted/nas-os.smb-n-0123abcd',
+      'etc/credstore.encrypted/nas-os.cloud-c-0123456789ab',
       'etc/credstore.encrypted/nas-os.app-token.nas-text-editor',
       'etc/systemd/system/nas-os-terminal@.service.d',
       'etc/systemd/system/nas-app@nas-file-manager.service.d',

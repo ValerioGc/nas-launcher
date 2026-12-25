@@ -150,3 +150,31 @@ describe('what the disk manager may ask about the network disks', () => {
     expect(diskCall('disk-crypt', { request: connect })).toBeNull();
   });
 });
+
+describe('what the disk manager may ask about the cloud disks', () => {
+  it('lists them, reads their room and hands a request over', async () => {
+    await diskCall('cloud-disks', {})?.();
+    expect(request).toHaveBeenCalledWith('/storage/cloud');
+    await diskCall('cloud-usage', { id: 'c-0123456789ab' })?.();
+    expect(request).toHaveBeenCalledWith('/storage/cloud/c-0123456789ab/usage');
+    expect(diskCall('cloud-usage', { id: '../network' })).toBeNull();
+    expect(diskCall('cloud-usage', {})).toBeNull();
+
+    const change = { op: 'cloudChange', id: 'c-0123456789ab', name: 'Drive', uploadLimit: 500 };
+    await diskCall('cloud-disk', { request: change })?.();
+    expect(request).toHaveBeenCalledWith('/storage/cloud', {
+      method: 'POST',
+      body: JSON.stringify(change),
+      signal: expect.any(AbortSignal),
+    });
+    expect(diskCall('cloud-disk', { request: { op: 'networkConnect', id: 'n-1' } })).toBeNull();
+  });
+
+  it('keeps the secret of the client off plain HTTP', async () => {
+    vi.stubGlobal('location', { protocol: 'http:', hostname: 'nas.local' });
+    const connect = { op: 'cloudConnect', name: 'Drive', clientSecret: 'secret' };
+    await expect(diskCall('cloud-disk', { request: connect })?.()).rejects.toThrow('HTTPS');
+    expect(request).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+});

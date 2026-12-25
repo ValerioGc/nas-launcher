@@ -42,6 +42,18 @@ struct DeclaredPermissions {
     /// The encryption engine, see `apps::services::cipher`.
     #[serde(default)]
     cipher: bool,
+    /// The files of the cloud disks, see `services::cloud`.
+    #[serde(default)]
+    cloud: Option<CloudAccess>,
+}
+
+/// What an application does on the cloud disks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CloudAccess {
+    Read,
+    /// Reading, plus uploading and moving to the trash.
+    Write,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -132,6 +144,9 @@ pub struct Manifest {
     /// Allows the encryption engine through `permissions.cipher` and `apps::services::cipher`.
     #[serde(skip)]
     pub cipher: bool,
+    /// Allows the cloud disks through `permissions.cloud` and `services::cloud`.
+    #[serde(skip)]
+    pub cloud: Option<CloudAccess>,
     #[serde(skip)]
     pub socket: PathBuf,
     #[serde(skip)]
@@ -259,6 +274,7 @@ async fn parse(directory: &Path, id: &str) -> Option<Manifest> {
         shares: declared.permissions.shares,
         cleanup: declared.permissions.cleanup,
         cipher: declared.permissions.cipher,
+        cloud: declared.permissions.cloud,
         socket,
         exec: declared.run.exec,
     })

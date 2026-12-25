@@ -110,6 +110,9 @@ export default {
   notice_diskWithoutSpareKey_title: 'Encrypted disk without a password',
   notice_diskWithoutSpareKey_message:
     'The encrypted disk opens only on this NAS. Password and recovery key are set in the Disks app.',
+  notice_cloudDiskUnauthorized_title: 'Cloud disk to connect again',
+  notice_cloudDiskUnauthorized_message:
+    'The service of {name} no longer accepts the NAS. The disk is connected again in the Disks app.',
   notice_developmentMode_title: 'NAS in development mode',
   notice_developmentMode_message:
     'NAS installed without an encrypted system or a TPM 2.0. The data on its disks is readable by whoever obtains them.',

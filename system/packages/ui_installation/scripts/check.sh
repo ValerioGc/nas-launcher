@@ -257,6 +257,11 @@ if [[ $(setting NAS_ENCRYPTION_MODE) == real ]]; then
 else
   ok "encryption mode: off (NAS_ENCRYPTION_MODE=off in nas-os.local.env)"
 fi
+if [[ $(setting NAS_CLOUD_MODE) == real ]]; then
+  ok "cloud disks: on"
+else
+  ok "cloud disks: off (NAS_CLOUD_MODE=real in nas-os.local.env turns them on)"
+fi
 command -v parted >/dev/null && ok "parted available for disk initialization" || no "parted missing, disks cannot be initialized"
 command -v mkfs.ext4 >/dev/null && ok "mkfs.ext4 available for disk initialization" || no "e2fsprogs missing, ext4 volumes cannot be created"
 [[ -f /etc/systemd/system/nas-os-storage.timer ]] && ok "storage refresh timer installed" || no "storage refresh timer missing"

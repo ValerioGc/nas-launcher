@@ -251,6 +251,11 @@ limited to local server addresses in base-firewall sets `nas_smb_servers`/`nas_s
 Samba does not re-share network disks. Network disks are enabled by default;
 `NAS_NETWORK_DISKS_MODE=off` disables them. Full removal deletes their passwords.
 
+The credentials of the cloud disks are sealed through the same socket as `nas-os.cloud-<id>`.
+Cloud disks are off by default. `NAS_CLOUD_MODE=real` in `nas-os.local.env` and
+`systemctl restart nas-os.service` turn them on, and removing the line with another restart turns
+them off. Full removal and factory reset delete the credentials, while the files on the cloud stay.
+
 nas-disk-manager may rename writable ext2/ext3/ext4 volumes through fixed
 `nas-os-storage-rename.service`. Root code revalidates device, filesystem, and data-area ownership
 before `e2label`, rejecting labels used by fstab mounts to avoid breaking the next boot.

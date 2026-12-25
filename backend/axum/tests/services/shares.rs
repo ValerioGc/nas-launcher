@@ -28,6 +28,7 @@ fn manifest(paths: &[&str], shares: bool) -> Manifest {
         shares,
         cleanup: false,
         cipher: false,
+        cloud: None,
         socket: PathBuf::new(),
         exec: String::new(),
     }

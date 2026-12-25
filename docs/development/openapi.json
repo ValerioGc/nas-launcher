@@ -183,6 +183,138 @@
         }
       }
     },
+    "/api/storage/cloud": {
+      "get": {
+        "summary": "The cloud disks and the authorization under way, if any.",
+        "operationId": "getStorageCloud",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CloudDisks"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request was refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The launcher or the machine could not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Connects, changes or forgets a cloud disk.",
+        "operationId": "postStorageCloud",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloudRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CloudDisks"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request was refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The launcher or the machine could not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/storage/cloud/{id}/usage": {
+      "get": {
+        "summary": "The account of a cloud disk and its room.",
+        "operationId": "getStorageCloudIdUsage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Usage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request was refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The launcher or the machine could not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/status": {
       "get": {
         "summary": "Service name and version and the number of system applications",
@@ -6116,6 +6248,186 @@
           }
         }
       },
+      "CloudDisk": {
+        "type": "object",
+        "description": "A cloud disk as the applications see it.",
+        "required": ["id", "name", "provider", "connected"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/CloudProvider"
+          },
+          "connected": {
+            "type": "boolean",
+            "description": "False once the account no longer lets the NAS in."
+          },
+          "uploadLimit": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "Longest upload speed in KiB a second."
+          }
+        }
+      },
+      "CloudDisks": {
+        "type": "object",
+        "required": ["available", "disks"],
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "Whether this installation connects cloud disks at all."
+          },
+          "disks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CloudDisk"
+            }
+          },
+          "pending": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CloudPending"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "CloudPending": {
+        "type": "object",
+        "description": "An authorization under way, with the code the person types on the page of the service.",
+        "required": ["name", "code", "address", "expiresAt"],
+        "properties": {
+          "id": {
+            "type": ["string", "null"],
+            "description": "The disk being connected again, missing for a new one."
+          },
+          "name": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Unix milliseconds."
+          },
+          "error": {
+            "type": ["string", "null"],
+            "description": "Why it stopped, `cloud_denied`, `cloud_expired` or the code of a failure."
+          }
+        }
+      },
+      "CloudProvider": {
+        "type": "string",
+        "enum": ["google-drive"]
+      },
+      "CloudRequest": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "Starts the connection of a new disk with the client the owner registered.",
+            "required": ["name", "provider", "clientId", "clientSecret", "op"],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "provider": {
+                "$ref": "#/components/schemas/CloudProvider"
+              },
+              "clientId": {
+                "type": "string"
+              },
+              "clientSecret": {
+                "type": "string"
+              },
+              "op": {
+                "type": "string",
+                "enum": ["cloudConnect"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Asks for the access to a known disk again, with a new client or the one it has.",
+            "required": ["id", "op"],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "clientId": {
+                "type": ["string", "null"]
+              },
+              "clientSecret": {
+                "type": ["string", "null"]
+              },
+              "op": {
+                "type": "string",
+                "enum": ["cloudReconnect"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Gives up the authorization under way.",
+            "required": ["op"],
+            "properties": {
+              "op": {
+                "type": "string",
+                "enum": ["cloudCancel"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["id", "name", "op"],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "uploadLimit": {
+                "type": ["integer", "null"],
+                "format": "int64"
+              },
+              "op": {
+                "type": "string",
+                "enum": ["cloudChange"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Withdraws the access and forgets the disk, moving its files to the trash of the service\nonly when asked.",
+            "required": ["id", "trashFiles", "op"],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "trashFiles": {
+                "type": "boolean"
+              },
+              "op": {
+                "type": "string",
+                "enum": ["cloudForget"]
+              }
+            }
+          }
+        ],
+        "description": "What the disk manager asks."
+      },
       "Component": {
         "type": "string",
         "description": "Independently versioned NAS component, ordered by wizard, gateway, and launcher\ninstallation.",
@@ -8673,6 +8985,27 @@
           },
           "task": {
             "type": "string"
+          }
+        }
+      },
+      "Usage": {
+        "type": "object",
+        "description": "The account of a disk and its room.",
+        "required": ["account", "used"],
+        "properties": {
+          "account": {
+            "type": "string"
+          },
+          "used": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "total": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "Missing for an account without a limit.",
+            "minimum": 0
           }
         }
       },

@@ -1,6 +1,7 @@
 pub mod app_channel;
 pub mod caches;
 pub mod capabilities;
+pub mod cloud;
 pub mod desktop;
 pub mod health;
 pub mod health_watch;
@@ -19,6 +20,7 @@ pub fn routes() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .merge(caches::routes())
         .merge(capabilities::routes())
+        .merge(cloud::routes())
         .merge(health::routes())
         .merge(mail::routes())
         .merge(performance::routes())

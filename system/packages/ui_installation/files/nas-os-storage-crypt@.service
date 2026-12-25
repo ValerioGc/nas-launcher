@@ -1,4 +1,5 @@
-# Handles data-disk formatting, LUKS2 volume operations, and SMB network disks.
+# Handles data-disk formatting, LUKS2 volume operations, SMB network disks and the credentials of
+# cloud disks.
 # Passwords and keys pass through the socket and a root-only runtime directory.
 # They are excluded from command arguments and journal output.
 

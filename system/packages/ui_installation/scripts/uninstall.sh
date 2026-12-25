@@ -240,7 +240,7 @@ if $purge; then
     existed=$("$RESTORE" --user-existed "$SERVICE_USER")
     if [[ $existed == no ]] && id -u "$SERVICE_USER" >/dev/null 2>&1; then userdel "$SERVICE_USER"; fi
     if getent group nas-os-crypt >/dev/null; then groupdel nas-os-crypt; fi
-    rm -f /etc/credstore.encrypted/nas-os.smb-* /etc/credstore.encrypted/nas-os.app-token.*
+    rm -f /etc/credstore.encrypted/nas-os.smb-* /etc/credstore.encrypted/nas-os.cloud-* /etc/credstore.encrypted/nas-os.app-token.*
     echo "   data and user removed"
   else
     echo "   cancelled, data and user stay"

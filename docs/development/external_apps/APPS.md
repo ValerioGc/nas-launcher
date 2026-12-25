@@ -387,6 +387,30 @@ operations of the launcher, where it can be stopped. The errors carry the code o
 as `wrong_password`, `password_required`, `weak_password`, `target_exists`, `not_active` or
 `too_many_files`.
 
+#### Files on the cloud disks
+
+An application whose manifest declares `"permissions": { "cloud": "read" }` may browse and download
+the files of the cloud disks, and with `"write"` also upload them and move them to the trash of the
+service. The launcher talks to the service, so the application needs no network permission and never
+sees a credential. The disks are folders on an online account, not paths of the machine.
+
+| Route                                      | Use                                                                                                                                          |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/cloud`                           | The disks, each with `id`, `name`, `provider`, `connected` and `uploadLimit`. The list is empty while the feature is off.                    |
+| `GET /api/cloud/{id}/usage`                | `{ account, used, total }`, without `total` for an account that has no limit.                                                                |
+| `GET /api/cloud/{id}/files`                | `?folder=&page=`. `{ files, next }`, the folder of the disk without `folder`. `next` is the `page` of the rest.                              |
+| `GET /api/cloud/{id}/files/{file}/content` | The content of a file, as a stream.                                                                                                          |
+| `POST /api/cloud/{id}/folders`             | `{ parent?, name }`. The folder with that name, made when missing.                                                                           |
+| `POST /api/cloud/{id}/files`               | `?parent=&name=&size=&modified=&note=&replace=` and the content as `application/octet-stream`. `replace` is the file that takes the content. |
+| `DELETE /api/cloud/{id}/files/{file}`      | Moves a file or a folder to the trash of the service.                                                                                        |
+
+A file has `id`, `name`, `folder`, `size`, `modified` in Unix milliseconds and `note`, a text of at
+most 100 bytes the application left with it. A content of another size than declared, or that arrived
+damaged, answers `cloud_incomplete` and never becomes a file. Busy answers of the service are tried
+again by the launcher, so an upload may take long and its request must not have a short time limit.
+The other errors are `cloud_unauthorized`, `cloud_unknown_disk`, `cloud_missing`, `cloud_full`,
+`cloud_limit`, `cloud_offline` and `cloud_refused`.
+
 #### Cleaning the system
 
 An application whose manifest declares `"permissions": { "cleanup": true }` (nas-cleanup-manager)

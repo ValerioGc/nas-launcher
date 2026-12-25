@@ -21,6 +21,7 @@ fn manifest(socket: PathBuf) -> Manifest {
         shares: false,
         cleanup: false,
         cipher: false,
+        cloud: None,
         socket,
         exec: String::new(),
     }

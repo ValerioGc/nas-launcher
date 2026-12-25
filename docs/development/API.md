@@ -222,7 +222,27 @@ A request of `POST /storage/encryption` or `POST /storage/network` that carries 
 key, or gives one back (a format with a password, an unlock with a password, password, recovery key, header backup,
 the automatic key with a password, saving a network disk with its password, trying one) needs
 `x-nas-secure: 1`, which only the gateway sets, on a request that came over TLS or from the monitor
-of the NAS: otherwise **403** `a password or a key travels only over HTTPS`.
+of the NAS: otherwise **403** `a password or a key travels only over HTTPS`. The same holds for a
+request of `POST /storage/cloud` with the secret of the client.
+
+### Cloud disks
+
+`GET /storage/cloud` answers `{ available, disks, pending }`. A disk has `id`, `name`, `provider`,
+`connected` and `uploadLimit` in KiB a second. `pending` is the authorization under way, with the
+`code` to type at `address`, `expiresAt` and `error` once it stopped. No answer carries a
+credential. `POST /storage/cloud` takes one operation and answers the same document.
+
+| Operation        | Fields                                         |
+| ---------------- | ---------------------------------------------- |
+| `cloudConnect`   | `name`, `provider`, `clientId`, `clientSecret` |
+| `cloudReconnect` | `id`, and a new client when it changed         |
+| `cloudCancel`    | none                                           |
+| `cloudChange`    | `id`, `name`, `uploadLimit`                    |
+| `cloudForget`    | `id`, `trashFiles`                             |
+
+`GET /storage/cloud/{id}/usage` answers `{ account, used, total }`. The errors are codes, such as
+`cloud_off`, `cloud_client`, `cloud_api_disabled`, `cloud_unauthorized`, `cloud_offline`,
+`cloud_full`, `cloud_limit`, `cloud_name_taken` or `cloud_vault`.
 
 Every 30 seconds the launcher checks the cards turned off: one that came back while another card
 carries the default route is disconnected again, and one is brought back when the NAS has no

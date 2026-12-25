@@ -231,7 +231,7 @@ pub async fn store(token: &str) -> Result<(), ApiFailure> {
     Ok(())
 }
 
-async fn keep(path: &Path, token: &str) -> std::io::Result<()> {
+pub(crate) async fn keep(path: &Path, token: &str) -> std::io::Result<()> {
     let mut file = tokio::fs::OpenOptions::new()
         .write(true)
         .create(true)

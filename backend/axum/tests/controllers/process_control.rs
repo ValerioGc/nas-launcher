@@ -36,6 +36,7 @@ async fn legacy_telemetry_is_forwarded_to_the_application_without_collecting_sys
         shares: false,
         cleanup: false,
         cipher: false,
+        cloud: None,
         socket: socket.clone(),
         exec: String::new(),
     };

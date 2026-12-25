@@ -183,7 +183,7 @@ async fn encryption_request(
 pub(crate) const SECURE_HEADER: &str = "x-nas-secure";
 
 /// A password or a key travels only over an encrypted connection, never in clear on the network.
-fn secure(headers: &HeaderMap) -> Result<(), ApiFailure> {
+pub(super) fn secure(headers: &HeaderMap) -> Result<(), ApiFailure> {
     if headers.get(SECURE_HEADER).is_some_and(|value| value == "1") {
         Ok(())
     } else {

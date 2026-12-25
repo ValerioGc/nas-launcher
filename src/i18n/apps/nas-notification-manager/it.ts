@@ -110,6 +110,9 @@ export default {
   notice_diskWithoutSpareKey_title: 'Disco cifrato senza password',
   notice_diskWithoutSpareKey_message:
     'Il disco cifrato si apre solo su questo NAS. Password e chiave di recupero si impostano nell’app Dischi.',
+  notice_cloudDiskUnauthorized_title: 'Disco cloud da ricollegare',
+  notice_cloudDiskUnauthorized_message:
+    'Il servizio di {name} non consente più l’accesso del NAS. Il disco si ricollega dall’app Dischi.',
   notice_developmentMode_title: 'NAS in modalità sviluppo',
   notice_developmentMode_message:
     'NAS installato senza sistema cifrato né TPM 2.0. I dati dei dischi sono leggibili da chi ne entra in possesso.',
