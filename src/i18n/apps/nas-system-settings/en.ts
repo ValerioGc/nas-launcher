@@ -84,7 +84,7 @@ export default {
   factoryResetPasswordNote: 'Required to confirm the reset.',
   factoryResetConfirm: 'Reset',
   factoryResetRunning:
-    'Factory reset in progress. The original name and network come back. If this page disconnects, reopen the setup wizard at the previous address.',
+    'Factory reset in progress. The original name and network come back, so the address with the current name stops working. If this page disconnects, the setup wizard opens at the IP address of the NAS.',
   factoryResetRefused:
     'The factory reset did not start and no data was removed. The reason is in the journal of the nas-os-reset.service unit.',
   wrongAccountPassword: 'The password is not correct.',

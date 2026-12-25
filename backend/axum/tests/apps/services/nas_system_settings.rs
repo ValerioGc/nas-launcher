@@ -26,3 +26,15 @@ fn a_hostname_applied_without_errors_is_accepted() {
     assert!(hostname_outcome(Ok(()), None).is_ok());
     assert!(hostname_outcome(Ok(()), Some("")).is_err());
 }
+
+#[test]
+fn the_name_of_the_machine_is_kept_only_when_the_nas_can_have_it() {
+    assert_eq!(machine_name("10\n").as_deref(), Some("10"));
+    assert_eq!(
+        machine_name("nas-valerio\n").as_deref(),
+        Some("nas-valerio")
+    );
+    for name in ["", "\n", "-nas", "nas-", "nas.home", &"n".repeat(64)] {
+        assert_eq!(machine_name(name), None, "{name}");
+    }
+}

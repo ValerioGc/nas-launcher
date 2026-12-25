@@ -85,7 +85,7 @@ export default {
   factoryResetPasswordNote: 'Richiesta per confermare il ripristino.',
   factoryResetConfirm: 'Ripristina',
   factoryResetRunning:
-    'Ripristino di fabbrica in corso. Tornano il nome e la rete originali. Se la pagina si disconnette, riapri la configurazione guidata all’indirizzo di prima.',
+    'Ripristino di fabbrica in corso. Tornano il nome e la rete originali, quindi l’indirizzo con il nome attuale non è più raggiungibile. Se la pagina si disconnette, la configurazione guidata si apre con l’indirizzo IP del NAS.',
   factoryResetRefused:
     'Il ripristino di fabbrica non è partito e nessun dato è stato rimosso. Il motivo è nel journal dell’unità nas-os-reset.service.',
   wrongAccountPassword: 'La password non è corretta.',

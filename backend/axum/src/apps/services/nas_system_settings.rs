@@ -162,6 +162,17 @@ fn default_nas_name() -> String {
     "nas".to_owned()
 }
 
+/// Whether a name can be the hostname of the NAS.
+fn is_nas_name(name: &str) -> bool {
+    name.len() <= 63
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+        && !name.is_empty()
+        && !name.starts_with('-')
+        && !name.ends_with('-')
+}
+
 pub fn is_colour(value: &str) -> bool {
     value.len() == 7 && value.starts_with('#') && value[1..].chars().all(|c| c.is_ascii_hexdigit())
 }
@@ -234,22 +245,7 @@ impl Default for General {
 impl General {
     pub fn validate(&self) -> Result<(), ApiFailure> {
         let b = &self.background;
-        let valid_nas_name = self.nas_name.len() <= 63
-            && self
-                .nas_name
-                .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
-            && self
-                .nas_name
-                .as_bytes()
-                .first()
-                .is_some_and(u8::is_ascii_alphanumeric)
-            && self
-                .nas_name
-                .as_bytes()
-                .last()
-                .is_some_and(u8::is_ascii_alphanumeric);
-        if !valid_nas_name
+        if !is_nas_name(&self.nas_name)
             || b.blur > 30
             || b.intensity > 100
             || b.direction > 360
@@ -321,6 +317,12 @@ pub async fn apply_hostname(name: &str) -> Result<(), ApiFailure> {
         .await
         .ok();
     hostname_outcome(started, written.as_deref())
+}
+
+/// The name the machine has, from the content of `/etc/hostname`, when it can be the one of the NAS.
+pub fn machine_name(hostname: &str) -> Option<String> {
+    let name = hostname.trim();
+    is_nas_name(name).then(|| name.to_owned())
 }
 
 /// The result of the hostname unit, with the reason its helper wrote when there is one.

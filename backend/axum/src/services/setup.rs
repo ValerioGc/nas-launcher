@@ -5,7 +5,9 @@
 //! then installs applications marked for initial installation in the catalogue.
 
 use crate::{
-    apps::services::nas_system_settings::{apply_hostname, discovery, General, Language, Theme},
+    apps::services::nas_system_settings::{
+        apply_hostname, discovery, machine_name, General, Language, Theme,
+    },
     http::error::ApiFailure,
     services::{
         notifications::{self, Notice, Tone},
@@ -90,14 +92,18 @@ pub async fn complete(
     if let Some(name) = input.nas_name {
         let previous = std::mem::replace(&mut general.nas_name, name.trim().to_owned());
         general.validate()?;
-        // A name the machine refuses keeps the previous one and must not stop the setup, which
-        // would leave the NAS without its interface. The notification says why and where to retry.
+        // A name the machine refuses must not stop the setup, which would leave the NAS without its
+        // interface. The settings keep the name the machine still has, since they show its address,
+        // and the notification says why and where to retry.
         if let Err(failure) = apply_hostname(&general.nas_name).await {
             let notice = hostname_notice(&general.nas_name)
                 .detail("hostname", &failure.1, Some("nas-os-hostname.service"))
                 .await;
             notifications::record(db, "nas-system-settings", Tone::Warning, notice).await;
-            general.nas_name = previous;
+            let current = tokio::fs::read_to_string("/etc/hostname")
+                .await
+                .unwrap_or_default();
+            general.nas_name = machine_name(&current).unwrap_or(previous);
         }
     }
     settings::write(db, Section::General, &general).await?;

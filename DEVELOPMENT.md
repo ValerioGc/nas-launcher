@@ -308,7 +308,8 @@ of the NAS runs `apply-hostname.sh`, which sets the hostname and restarts the ga
 certificate, and avahi-daemon, which reads the hostname only when it starts. General settings show
 the resulting address under the field of the name. When the helper fails, the error carries the
 reason it wrote in `hostname.error`. During `setup/complete` a refused name does not stop the setup.
-The previous name stays, and a `hostnameNotApplied` warning holds the reason in its log.
+The machine keeps its name, which the settings take from `/etc/hostname`, and a
+`hostnameNotApplied` warning holds the reason in its log.
 
 At startup, enabled discovery is reapplied after the firewall resets. Disabled discovery does
 nothing so it cannot close the wizard's active responder. `setup/complete` records `discoveryOff`
