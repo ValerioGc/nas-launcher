@@ -28,8 +28,8 @@ const { time, day } = useClock('long');
   @extend %stack;
   gap: $space_2;
   margin-block: $space_4 $space_8;
-  color: var(--desktop-ink, var(--theme-foreground));
-  text-shadow: var(--desktop-ink-shadow, none);
+  color: var(--desktop-clock-ink, var(--theme-foreground));
+  text-shadow: var(--desktop-clock-ink-shadow, none);
   text-align: center;
   user-select: none;
 

@@ -6,7 +6,7 @@ import type { Theme } from '@/types/types';
 
 /**
  * Applies the appearance the user chose: the type of theme, the theme of that type, the accent
- * colour and the ink the desktop labels are written in.
+ * colour and the inks the desktop labels and the clock are written in.
  */
 export function useAppearance(preferred?: Ref<Theme>) {
   const settings = useSettingsStore();
@@ -44,9 +44,15 @@ export function useAppearance(preferred?: Ref<Theme>) {
       const surface =
         getComputedStyle(root).getPropertyValue('--theme-background').trim() ||
         (theme === 'dark' ? '#172027' : '#f5f7f6');
-      const { ink, shadow } = desktopInk(general.background, surface);
-      root.style.setProperty('--desktop-ink', ink);
-      root.style.setProperty('--desktop-ink-shadow', shadow);
+      const { labels, clock } = desktopInk(
+        general.background,
+        surface,
+        general.clockPosition ?? 'top',
+      );
+      root.style.setProperty('--desktop-ink', labels.ink);
+      root.style.setProperty('--desktop-ink-shadow', labels.shadow);
+      root.style.setProperty('--desktop-clock-ink', clock.ink);
+      root.style.setProperty('--desktop-clock-ink-shadow', clock.shadow);
     }
   });
 

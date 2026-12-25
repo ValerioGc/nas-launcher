@@ -115,9 +115,10 @@ describe('system appearance', () => {
   });
 
   it.each([
-    ['#ffffff', DARK_INK],
-    ['#101010', LIGHT_INK],
-  ])('writes the desktop labels in the ink that reads over %s', async (color, ink) => {
+    ['#ffffff', 'top', DARK_INK, DARK_INK],
+    ['#101010', 'top', LIGHT_INK, LIGHT_INK],
+    ['#101010', 'bottomRight', LIGHT_INK, DARK_INK],
+  ])('writes over %s, with the clock at %s', async (color, clockPosition, labels, clock) => {
     setActivePinia(createPinia());
     stubLightSystem();
     const wrapper = mount(AppearanceProbe);
@@ -125,13 +126,17 @@ describe('system appearance', () => {
     vi.mocked(request).mockResolvedValue({
       theme: 'light',
       accent: '',
-      background: { ...background, color },
+      clockPosition,
+      background: { ...background, pattern: 'linear', color },
     });
     await useSettingsStore().load();
     await nextTick();
 
-    expect(document.documentElement.style.getPropertyValue('--desktop-ink')).toBe(ink);
-    expect(document.documentElement.style.getPropertyValue('--desktop-ink-shadow')).not.toBe('');
+    const style = document.documentElement.style;
+    expect(style.getPropertyValue('--desktop-ink')).toBe(labels);
+    expect(style.getPropertyValue('--desktop-ink-shadow')).not.toBe('');
+    expect(style.getPropertyValue('--desktop-clock-ink')).toBe(clock);
+    expect(style.getPropertyValue('--desktop-clock-ink-shadow')).not.toBe('');
     wrapper.unmount();
   });
 });

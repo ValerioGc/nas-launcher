@@ -15,7 +15,8 @@ touching the other applications. The navigation stays visible; the content scrol
 phone the tabs are laid out on two rows and the fields in one column.
 `store.ts` keeps the general preferences the backend confirmed; the forms do not change the applied
 theme before the save. `background.ts` builds the style from bounded values and local images, and
-works out the ink the desktop labels have to be written in for them to stay readable.
+works out the inks of the desktop labels and of the clock from the background under each of them, so
+that they stay readable.
 
 GET/PUT `/api/settings/general` and `/power`, the network on `/api/network`, updates on
 `/api/system/updates` and `/api/launcher/updates`, the account on the routes of the gateway. The access

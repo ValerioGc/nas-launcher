@@ -68,7 +68,8 @@ export function readableInk(background: string): string {
   return contrast(LIGHT_INK, background) >= contrast(DARK_INK, background) ? LIGHT_INK : DARK_INK;
 }
 
+// A halo dense enough to outline the text where the background under it is not uniform.
 export function inkShadow(ink: string): string {
   const halo = ink === LIGHT_INK ? DARK_INK : LIGHT_INK;
-  return `0 1px 2px ${halo}, 0 0 6px ${halo}`;
+  return [2, 2, 5, 8].map((blur) => `0 0 ${blur}px ${halo}`).join(', ');
 }
