@@ -55,7 +55,6 @@ function scheduleRestartPoll() {
   }
 }
 
-/** Waits until the launcher goes offline and answers again before reloading the page. */
 async function followRestart() {
   try {
     await request('/status');
@@ -93,11 +92,7 @@ async function readWork(): Promise<PowerBusy> {
   return { tasks: [], jobs: [] };
 }
 
-/**
- * Asks the user for confirmation before executing a system action. With operations under way the
- * window names them and waits for an explicit confirmation; a job of root prevents it.
- * @param action The system action to ask confirmation for.
- */
+/** Names the operations under way. A job of root prevents the action. */
 async function ask(action: SystemAction): Promise<void> {
   if (busy.value) {
     return;
@@ -130,9 +125,6 @@ async function ask(action: SystemAction): Promise<void> {
   }, 1000);
 }
 
-/**
- * Executes the selected system action after confirmation.
- */
 async function execute(): Promise<void> {
   if (busy.value || !confirmationOpen.value || !selected.value) {
     return;

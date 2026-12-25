@@ -1,12 +1,8 @@
-/**
- * How an operation is going. Only `running` and `paused` can still be asked for anything.
- */
+/** Only `running` and `paused` accept requests. */
 export type TaskState = 'running' | 'paused' | 'done' | 'failed' | 'cancelled';
 
 /**
- * One ongoing operation, as the register keeps it.
- * `progress` is `null` when whoever is working cannot tell how far along it is, and `pausable`
- * and `cancellable` say what its owner agreed to be asked for.
+ * `progress` is `null` when it is unknown, `pausable` and `cancellable` say what the owner accepts.
  */
 export interface UserTask {
   id: string;

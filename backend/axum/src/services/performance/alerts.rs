@@ -1,5 +1,4 @@
-//! The rules that turn the readings into alerts. Plain functions over the history, so that every
-//! threshold is checked without a machine.
+//! The rules that turn the readings into alerts, as plain functions over the history.
 
 use super::settings::{Group, Thresholds};
 use serde::{Deserialize, Serialize};
@@ -69,7 +68,6 @@ impl AlertKind {
         }
     }
 
-    /// The key of the notification the launcher translates.
     pub fn notice(self) -> &'static str {
         match self {
             Self::Requests => "performanceRequests",
@@ -86,8 +84,8 @@ impl AlertKind {
     }
 }
 
-/// A value past its threshold. `value` and `normal` share the unit of the kind, bytes for the
-/// memory, percent for shares and processor, milliseconds for times and minutes for a stop.
+/// `value` and `normal` share the unit of the kind, bytes for the memory, percent for shares and
+/// processor, milliseconds for times and minutes for a stop.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Alert {
     pub unit: String,
@@ -107,7 +105,6 @@ impl Alert {
     }
 }
 
-/// Requests of an application over the window of the threshold.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RequestTotals {
     pub app: String,
@@ -127,8 +124,7 @@ pub fn requests(totals: &[RequestTotals], thresholds: &Thresholds) -> Vec<Alert>
         .collect()
 }
 
-/// Memory that grew hour after hour without ever going down. `hourly` holds the averages of the
-/// last hours, the oldest first.
+/// Memory that grew without ever going down. `hourly` starts from the oldest average.
 pub fn growth(unit: &str, hourly: &[u64], thresholds: &Thresholds) -> Option<Alert> {
     let hours = thresholds.growth_hours as usize;
     if hours < 1 || hourly.len() < hours + 1 {
@@ -205,7 +201,6 @@ pub fn slow_operation(
         .then(|| Alert::new(unit, AlertKind::OperationSlow, duration, normal))
 }
 
-/// An operation still running whose last progress is older than the threshold.
 pub fn stalled(unit: &str, quiet_ms: u64, thresholds: &Thresholds) -> Option<Alert> {
     let limit = u64::from(thresholds.stalled_minutes) * 60_000;
     (quiet_ms >= limit).then(|| Alert::new(unit, AlertKind::OperationStalled, quiet_ms, limit))

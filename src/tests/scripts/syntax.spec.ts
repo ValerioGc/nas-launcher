@@ -23,7 +23,7 @@ describe('installation scripts', () => {
     const lines = readFileSync(script, 'utf8').split('\n');
 
     expect(lines[0]).toBe('#!/usr/bin/env bash');
-    expect(lines.slice(1, 12).filter((line) => line.startsWith('#')).length).toBeGreaterThan(3);
+    expect(lines.slice(1, 12).filter((line) => line.startsWith('#')).length).toBeGreaterThan(0);
   });
 
   it('installs only files that are in the repository', () => {

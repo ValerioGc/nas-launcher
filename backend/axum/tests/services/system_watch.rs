@@ -21,7 +21,6 @@ fn round(problems: &[Problem]) -> Round {
     }
 }
 
-/// The events of the same round seen `times` in a row.
 fn rounds(watch: &mut Watch, problems: &[Problem], times: u32) -> Vec<Event> {
     (0..times)
         .flat_map(|_| watch.observe(round(problems)))

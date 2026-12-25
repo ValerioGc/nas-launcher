@@ -1,5 +1,3 @@
-//! Polling settings for header widgets.
-
 use crate::{
     http::error::ApiFailure,
     services::settings::{self, Section},

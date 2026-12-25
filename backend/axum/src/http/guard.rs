@@ -1,6 +1,5 @@
-//! Enforces saved access rules for direct connections; system firewall rules live in
-//! [`crate::apps::services::nas_system_settings::access`]. Requests without peer information bypass
-//! this guard.
+//! Enforces the saved access rules on direct connections, beside the system firewall. Requests
+//! without peer information pass.
 
 use crate::{
     apps::services::nas_system_settings::access::AccessRules,

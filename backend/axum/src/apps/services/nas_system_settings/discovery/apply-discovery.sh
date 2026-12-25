@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-# Reconciles local NAS Finder discovery on UDP 39877.
-# Reads the marker at /var/lib/nas-os/discovery and updates the nas_discovery set.
-# Only the fixed discovery port is managed.
-# Runs as root through nas-os-discovery.service after changes and at startup.
+# Opens or closes UDP 39877 for NAS Finder as /var/lib/nas-os/discovery says.
+# Runs as root through nas-os-discovery.service, after a change and at startup.
 
 set -euo pipefail
 

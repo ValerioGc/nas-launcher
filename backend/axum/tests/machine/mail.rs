@@ -25,7 +25,6 @@ async fn sends_the_codes_of_the_account_through_the_email_application() {
     assert_eq!(broken.unwrap_err().0, StatusCode::BAD_GATEWAY);
 }
 
-/// One round of the automatic check, on a NAS with updates for the launcher, the system and an app.
 async fn one_round(db: &SqlitePool) -> Vec<(String, BTreeMap<String, String>)> {
     let watching = tokio::spawn(automatic_check::watch(db.clone(), Session::default()));
     for _ in 0..500 {

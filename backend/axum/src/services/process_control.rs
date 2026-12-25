@@ -1,9 +1,6 @@
-//! Validated privileged process control through a dedicated systemd helper.
-//!
-//! The launcher starts `nas-os-process@<verb>-<pid>-<started>.service` through polkit.
-//! The root helper repeats validation and checks the process start time to prevent
-//! PID reuse from targeting another process. Essential services can only restart.
-//! Kernel threads are excluded, and restart requests require a service unit.
+//! Ends a process or restarts its service through `nas-os-process@<verb>-<pid>-<started>.service`.
+//! The root helper repeats the checks, and the start time keeps a reused PID from reaching another
+//! process. Essential services can only restart.
 
 use crate::{
     http::error::ApiFailure,
@@ -26,7 +23,6 @@ pub const ESSENTIAL: [&str; 9] = [
     "ssh.service",
 ];
 
-/// Process-control helper unit excluded from restart targets.
 const HELPER: &str = "nas-os-process@";
 /// The helper waits for a restart to finish, which a slow service makes long.
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(120);
@@ -90,7 +86,6 @@ pub fn is_essential(unit: &str) -> bool {
     ESSENTIAL.iter().any(|pattern| matches(pattern, unit))
 }
 
-/// Extracts the containing service or scope from `/proc/<pid>/cgroup`.
 pub fn unit_in(cgroup: &str) -> Option<String> {
     let path = cgroup.lines().find_map(|line| line.strip_prefix("0::"))?;
     path.split('/')
@@ -98,7 +93,6 @@ pub fn unit_in(cgroup: &str) -> Option<String> {
         .map(str::to_owned)
 }
 
-/// Authorizes an operation using current process metadata, independently of an application.
 fn allowed(seen: &Seen, unit: Option<&str>) -> Allowed {
     if seen.kernel || seen.id == 1 {
         return Allowed {
@@ -112,12 +106,10 @@ fn allowed(seen: &Seen, unit: Option<&str>) -> Allowed {
     }
 }
 
-/// The unit of the helper that does `action` to the process `id` started at `started`.
 pub fn helper_unit(action: Action, id: u32, started: u64) -> String {
     format!("{HELPER}{}-{id}-{started}.service", action.verb())
 }
 
-/// Metadata needed to authorize a privileged process operation.
 struct Seen {
     id: u32,
     name: String,
@@ -138,7 +130,6 @@ fn seen(id: u32, stat: &str) -> Option<Seen> {
     })
 }
 
-/// Checks the request against the process as it is now, then has the helper do it.
 pub async fn act(id: u32, request: ProcessRequest) -> Result<ProcessResult, ApiFailure> {
     let gone = || ApiFailure::missing(format!("process {id} is no longer running"));
     let stat = tokio::fs::read_to_string(format!("/proc/{id}/stat"))

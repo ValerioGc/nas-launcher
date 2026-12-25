@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# Sets the hardware RTC alarm from the launcher state file.
-# Runs as root through nas-os-wake.service because the sysfs alarm requires root.
-# Automatic power-on also requires firmware support and an enabled RTC wake setting.
-# Writing the alarm alone does not enable that firmware setting.
+# Sets the RTC alarm from the state file of the launcher. The firmware has to allow the power-on
+# too.
+# Runs as root through nas-os-wake.service.
 
 set -uo pipefail
 

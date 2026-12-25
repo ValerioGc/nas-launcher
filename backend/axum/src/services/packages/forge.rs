@@ -1,5 +1,5 @@
-//! GitHub/GitLab release checks and bounded streaming downloads.
-//! API base URLs can be overridden to test package installation against a local forge.
+//! Release checks and downloads from GitHub and GitLab, whose API addresses can be replaced in the
+//! tests.
 
 use crate::{
     services::packages::catalogue::Provider,
@@ -38,8 +38,7 @@ pub struct Asset {
     pub url: String,
 }
 
-/// The releases read lately and the forges that stopped the requests, each for one token or for
-/// the requests without one, since a forge counts them apart.
+/// Kept apart for each token, since a forge counts the requests of each one.
 #[derive(Default)]
 pub struct Memory {
     releases: HashMap<String, (Instant, Release)>,
@@ -62,7 +61,6 @@ impl Memory {
         self.stopped.insert(key, until);
     }
 
-    /// How long the requests stay stopped, if they are.
     pub fn stopped(&self, key: &str, now: Instant) -> Option<Duration> {
         self.stopped
             .get(key)
@@ -114,7 +112,6 @@ impl Release {
     }
 }
 
-/// The host and port of the API of the forge, the address the network watch tries to reach.
 pub fn endpoint(provider: Provider) -> Option<(String, u16)> {
     let url = reqwest::Url::parse(&base(provider)).ok()?;
     Some((url.host_str()?.to_owned(), url.port_or_known_default()?))
@@ -139,7 +136,6 @@ fn client() -> Result<reqwest::Client, String> {
         .map_err(|error| format!("cannot build the HTTP client: {error}"))
 }
 
-/// The token, when one is configured. See `packages::credentials`.
 fn authorise(request: reqwest::RequestBuilder, token: Option<&str>) -> reqwest::RequestBuilder {
     match token {
         Some(token) => request.bearer_auth(token),
@@ -171,8 +167,8 @@ struct GithubRelease {
     assets: Vec<GithubAsset>,
 }
 
-/// Without a token the public address of an asset is used, because its downloads are not counted
-/// against the requests to the API. A private repository is downloaded through the API.
+/// Without a token the public address is used, because its downloads do not count against the API.
+/// A private repository needs the API.
 fn github_assets(assets: Vec<GithubAsset>, authorised: bool) -> Vec<Asset> {
     assets
         .into_iter()
@@ -206,7 +202,6 @@ pub async fn latest(
     latest_logged(provider, repository, token, None).await
 }
 
-/// The latest release, taken from a reading of the last minutes when there is one.
 pub async fn latest_recent(
     provider: Provider,
     repository: &str,
@@ -365,8 +360,7 @@ async fn trace(path: Option<&Path>, text: &str) {
     let _ = writer.flush().await;
 }
 
-/// A forge answers 429, or 403 with one of these headers, when it is the request limit that was
-/// reached and not the permissions that are missing.
+/// Tells the request limit (429, or 403 with one of these headers) from missing permissions.
 fn is_limited(status: reqwest::StatusCode, headers: &reqwest::header::HeaderMap) -> bool {
     let exhausted = headers
         .get("x-ratelimit-remaining")
@@ -376,8 +370,7 @@ fn is_limited(status: reqwest::StatusCode, headers: &reqwest::header::HeaderMap)
             && (exhausted || headers.contains_key(reqwest::header::RETRY_AFTER)))
 }
 
-/// Says why a forge refused a request. Whether a token went with it changes what the refusal
-/// means, so the two cases never share a message.
+/// The meaning of a refusal depends on whether a token went with the request.
 fn describe(
     status: reqwest::StatusCode,
     headers: &reqwest::header::HeaderMap,

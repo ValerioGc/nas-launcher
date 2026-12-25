@@ -1,6 +1,5 @@
-//! Authenticated routes for application processes on [`crate::http::app_channel`].
-//! Reads expose the same state as the public API. Notification and operation writes
-//! are restricted to the authenticated application's identity and owned records.
+//! Routes of the application processes on [`crate::http::app_channel`]. An application writes only
+//! its own notifications and operations.
 
 mod cloud;
 
@@ -48,7 +47,6 @@ fn speaks_for(caller: &Caller, source: &str) -> Result<(), ApiFailure> {
     }
 }
 
-/// The operation, if it belongs to the application asking.
 async fn owned(db: &SqlitePool, caller: &Caller, id: &str) -> Result<Task, ApiFailure> {
     let task = tasks::get(db, id).await?;
     speaks_for(caller, &task.source)?;
@@ -64,7 +62,6 @@ async fn notify(
     notifications::create(&db, input).await.map(Json)
 }
 
-/// Registers an operation or replaces one owned by the requesting application.
 async fn register(
     State(db): State<SqlitePool>,
     Extension(caller): Extension<Caller>,
@@ -99,13 +96,11 @@ async fn remove(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Whether the application has work to do without its window.
 #[derive(Debug, Deserialize)]
 struct Background {
     needed: bool,
 }
 
-/// Updates background-work state for the authenticated application.
 async fn declare_background(
     State(db): State<SqlitePool>,
     Extension(caller): Extension<Caller>,
@@ -115,7 +110,6 @@ async fn declare_background(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Per-user inotify watch limit used for watched folders.
 const INOTIFY_WATCHES: &str = "/proc/sys/fs/inotify/max_user_watches";
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
@@ -136,7 +130,6 @@ async fn inotify() -> Result<Json<Inotify>, ApiFailure> {
     Ok(Json(Inotify { max_user_watches }))
 }
 
-/// Reports active sync state and reconciles local-network Syncthing ports.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Sync {
@@ -162,7 +155,6 @@ async fn may_clean(caller: &Caller) -> Result<(), ApiFailure> {
     }
 }
 
-/// An overview, a preview or a cleanup of one item of the fixed list (`services::cleanup`).
 async fn clean(
     Extension(caller): Extension<Caller>,
     ValidJson(input): ValidJson<CleanupRequest>,
@@ -171,7 +163,6 @@ async fn clean(
     cleanup::run(input).await.map(Json)
 }
 
-/// The caches of the NAS, for the application that cleans.
 async fn list_caches(
     Extension(caller): Extension<Caller>,
 ) -> Result<Json<Vec<caches::Cache>>, ApiFailure> {
@@ -223,7 +214,6 @@ async fn cipher_preview(
     cipher::preview(input).await
 }
 
-/// Encrypts or decrypts files, followed as a task of the application.
 async fn cipher_start(
     State(db): State<SqlitePool>,
     Extension(caller): Extension<Caller>,
@@ -249,7 +239,6 @@ async fn cipher_cancel(
     cipher::cancel_job(&caller.0, id).await
 }
 
-/// The key of a rule of the application, created with its own password.
 async fn cipher_create_rule(
     Extension(caller): Extension<Caller>,
     Path(rule): Path<String>,
@@ -295,12 +284,10 @@ async fn cipher_key_file(Extension(caller): Extension<Caller>) -> Result<Answer,
     .await
 }
 
-/// Whether the application can share folders, and who signs in to a protected one.
 async fn sharing() -> Json<Sharing> {
     Json(shares::sharing().await)
 }
 
-/// Replaces the complete share list owned by the authenticated application.
 async fn declare_shares(
     Extension(caller): Extension<Caller>,
     ValidJson(input): ValidJson<Shares>,

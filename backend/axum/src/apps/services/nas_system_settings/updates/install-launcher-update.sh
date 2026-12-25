@@ -1,30 +1,16 @@
 #!/usr/bin/env bash
-# Installs verified NAS releases in wizard, gateway and launcher order, and puts the previous
-# version back when the NAS does not work afterwards.
-# Runs as root through nas-os-update.service, with the archives the launcher staged.
+# Installs the releases staged and verified by the launcher, and puts the previous version back when
+# something that worked before stops working.
+# Runs as root through nas-os-update.service.
 #
-# Before anything changes it records what works on the NAS. That is the launcher, the gateway on
-# HTTP and on HTTPS, the addresses of the network interfaces and the default route, the base
-# firewall and the way out to the internet. It stops the affected services and backs up every file
-# the three installers may write. Each component then runs its own installer. Afterwards all that
-# worked before has to work again. Otherwise the files the new version wrote or added are removed,
-# the backup is extracted, the previous firewall is loaded again and the previous services start.
-# The rollback is checked the same way, and the status says so when it was not enough.
+# Before any change it records what works (launcher, gateway, network, firewall, internet) and backs
+# up every file the installers may write. An update of the launcher restarts the NAS, so
+# nas-os-update-verify.service is enabled first and repeats the check at boot, also after a timeout
+# or a power loss. After the restart only launcher, gateway and firewall decide a rollback, because
+# the rest depends on the network around the NAS.
 #
-# An update of the launcher restarts the NAS. This script writes and enables
-# nas-os-update-verify.service before it installs anything, and that unit repeats the check after
-# the restart. So the NAS is put back also when it breaks only at boot, and when the update was cut
-# short by a timeout or a power loss. The unit and its copy of this script go away once the NAS is
-# checked. After the restart only the launcher, the gateway and the firewall decide a rollback. The
-# addresses, the route and the way out depend on the DHCP server and the network around the NAS too,
-# a rollback cannot bring them back, and they were checked before the restart with the new version
-# already in place.
-#
-#   install-launcher-update.sh            # the update, run by nas-os-update.service
-#   install-launcher-update.sh --verify   # the check after the restart, run by the verify unit
-#
-# The persisted result is reported by the launcher after startup. Nothing here touches the
-# console, SSH, the network configuration of Debian or the units of Debian.
+#   install-launcher-update.sh            # the update
+#   install-launcher-update.sh --verify   # the check after the restart
 
 set -uo pipefail
 shopt -s nullglob
@@ -57,9 +43,8 @@ readonly COMPONENTS=(wizard gateway launcher)
 SELF=$(readlink -f -- "${BASH_SOURCE[0]}")
 readonly SELF
 
-# Every path an installer of the wizard, the gateway or the launcher writes, relative to the root.
-# A pattern matches only what belongs to the NAS, never a file of Debian. The verify unit is left
-# out, it has to outlive the rollback it runs.
+# Every path an installer of the NAS writes, relative to the root, never a file of Debian. The
+# verify unit is left out, because it has to outlive the rollback it runs.
 readonly FILES=(
   usr/local/bin/nas-os-axum usr/local/bin/nas-os-gateway
   usr/local/share/nas-os usr/local/lib/nas-os usr/local/lib/nas-os-gateway
@@ -117,8 +102,8 @@ restorable() {
   if is_planned gateway; then printf '%s\n' "${GATEWAY_STATE[@]}"; fi
 }
 
-# Prints the paths that exist now under the patterns, relative to the root, one per line. A path
-# outside the folders of the NAS is never printed, whatever a pattern turns into.
+# Prints the existing paths under the patterns, one per line, never one outside the folders of the
+# NAS.
 expand() {
   local pattern path
   while IFS= read -r pattern; do
@@ -160,7 +145,6 @@ reaches() {
   fi
 }
 
-# Prints one line for each part of the NAS that works now, sorted.
 working() {
   local port
   port=$(tls_port)
@@ -184,7 +168,6 @@ working() {
   } | LC_ALL=C sort -u
 }
 
-# What worked before the update and has to work now.
 expected() {
   if [[ $scope == all ]]; then
     printf '%s\n' "$baseline"
@@ -206,7 +189,6 @@ describe() {
   esac
 }
 
-# Says what worked before the update and does not work now, or nothing when all of it works.
 lost() {
   local item text=''
   while IFS= read -r item; do
@@ -307,9 +289,8 @@ prune() {
   fi
 }
 
-# Puts the backup back. The archive is read in full first, so a damaged one changes nothing. The
-# units the new version added are stopped, every path the update may have written is removed, so
-# what the new version added goes away too, then the archive is extracted over the root.
+# Puts the backup back. The archive is read in full first, so a damaged one changes nothing, and
+# what the new version added is removed.
 restore() {
   local members path unit
   [[ -f $backup ]] || return 1
@@ -339,8 +320,7 @@ start_enabled() {
   done <<<"$enabled"
 }
 
-# Loads again what the previous files describe, the firewall above all, which the kernel keeps
-# from the new version until it is replaced.
+# The kernel keeps the firewall of the new version until it is loaded again.
 reapply() {
   local loader=$ROOT/usr/local/lib/nas-os-configuration/base-firewall.sh
   systemctl daemon-reload
@@ -549,8 +529,8 @@ if is_planned launcher && [[ $REBOOT == yes ]]; then
   mark installed
   status "restarting ${planned[*]}"
   printf 'NAS updated (%s), checked again after the restart\n' "${planned[*]}"
-  # The restart stops this unit too. From here the verify unit owns the update, so that stop is
-  # the expected end and not a failure that would start the check during the shutdown.
+  # The restart stops this unit too. From here the verify unit owns the update, so that stop is not
+  # a failure.
   trap 'exit 0' TERM INT HUP
   systemctl reboot && exit 0
   printf 'the NAS did not restart, the update is checked now\n' >&2

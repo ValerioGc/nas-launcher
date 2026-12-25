@@ -7,11 +7,9 @@ use sqlx::SqlitePool;
 use std::{collections::BTreeMap, path::Path, path::PathBuf, time::Duration};
 
 const LIMIT: i64 = 100;
-/// The lines of the journal of a unit a diagnostic detail carries.
 const JOURNAL_LINES: &str = "200";
 const JOURNAL_TIMEOUT: Duration = Duration::from_secs(5);
 
-/// Diagnostic log directory shared with the NAS log manager.
 fn log_dir() -> PathBuf {
     crate::utils::log_dir()
 }
@@ -122,9 +120,8 @@ impl Notice {
         self
     }
 
-    /// Writes failure details to a named log and links it from the notification.
-    /// Includes recent unit journal output when available. If logging fails, the
-    /// notification still retains its message.
+    /// Writes the failure with the recent journal of its unit to a log linked from the
+    /// notification. Without the log the notification still keeps its message.
     pub async fn detail(self, name: &str, reason: &str, unit: Option<&str>) -> Self {
         self.detail_in(&log_dir(), name, reason, unit).await
     }
@@ -154,7 +151,6 @@ impl Notice {
     }
 }
 
-/// The last lines of the journal of a unit, or why they cannot be read.
 async fn journal(unit: &str) -> String {
     let output = tokio::process::Command::new("journalctl")
         .args([
@@ -186,8 +182,7 @@ pub struct Notification {
     pub read: bool,
 }
 
-/// The shape every query selects (`id, source, title, message, tone, read, created_at, key,
-/// params, log`) so that building a `Notification` out of a row is written once.
+/// The columns every query selects, in this order.
 pub type Row = (
     i64,
     String,
@@ -219,7 +214,6 @@ pub fn row(entry: Row) -> Notification {
     }
 }
 
-/// Records a notification and returns it.
 pub async fn create(db: &SqlitePool, input: NewNotification) -> Result<Notification, ApiFailure> {
     input.validate()?;
     let at = now_ms();
@@ -250,7 +244,6 @@ pub async fn create(db: &SqlitePool, input: NewNotification) -> Result<Notificat
     })
 }
 
-/// Creates a trace of an event.
 pub async fn record(db: &SqlitePool, source: &str, tone: Tone, notice: Notice) {
     let input = NewNotification {
         title: notice.title,
@@ -269,9 +262,9 @@ pub async fn record(db: &SqlitePool, source: &str, tone: Tone, notice: Notice) {
     }
 }
 
-/// Records a notice that describes a state, such as the updates available. It takes the place of
-/// the earlier notices of its key, and nothing is recorded while an unread one says the same, so
-/// a repeated check neither stacks notifications nor shows a toast again. Says whether it recorded.
+/// Records a notice that describes a state, such as the updates available. It replaces the earlier
+/// ones of its key, and nothing is recorded while an unread one says the same. Says whether it
+/// recorded.
 pub async fn announce(db: &SqlitePool, source: &str, tone: Tone, notice: Notice) -> bool {
     let params = serde_json::to_string(&notice.params).unwrap_or_default();
     let same: Option<(i64,)> = sqlx::query_as(
@@ -297,7 +290,6 @@ pub async fn announce(db: &SqlitePool, source: &str, tone: Tone, notice: Notice)
     true
 }
 
-/// Keeps the table at `LIMIT` rows.
 pub async fn prune(db: &SqlitePool) {
     let deleted = sqlx::query(
         "DELETE FROM notifications

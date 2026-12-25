@@ -15,9 +15,8 @@ function failure(reason: unknown) {
 }
 
 /**
- * The password reset of the sign-in page. The username asks for a code at the verified recovery
- * address, then the code and a new password set it. The gateway answers the first step the same
- * whether the address exists or not, and so does the page.
+ * The gateway answers the first step the same whether the address exists or not, and so does the
+ * page.
  */
 export function usePasswordRecovery() {
   const step = ref<'request' | 'reset' | 'done'>('request');

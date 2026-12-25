@@ -1945,7 +1945,6 @@ export interface components {
       tasks: string[];
       jobs: string[];
     };
-    /** @description One cache, with the application it belongs to. */
     Cache: {
       app?: string;
       id: string;
@@ -2123,7 +2122,6 @@ export interface components {
       /** @description The applications with a token of their own, never the tokens. */
       customTokens: string[];
     };
-    /** @description Privileged share configuration excluding the password. */
     Definition: {
       id: string;
       name: string;
@@ -2573,7 +2571,6 @@ export interface components {
     ProcessResult: {
       appId?: string | null;
     };
-    /** @description A process named in an alert. */
     ProcessUse: {
       /** Format: int32 */
       pid: number;
@@ -2833,10 +2830,7 @@ export interface components {
     Switch: {
       enabled: boolean;
     };
-    /**
-     * @description Whether the system is on LUKS and there is a TPM 2.0, as the wizard found them; `None` when it
-     *     did not say (a development copy, or a NAS installed before it wrote the state).
-     */
+    /** @description LUKS on the system and TPM 2.0 as the wizard found them, `None` when it did not say. */
     SystemSecurity: {
       systemEncrypted?: boolean | null;
       tpm?: boolean | null;
@@ -2955,8 +2949,7 @@ export interface components {
       enabled: boolean;
     };
     /**
-     * @description The tokens to change in one request, a token for each application to set and none for each
-     *     one to remove. The shared token goes with them when it changes at the same time, so that the
+     * @description A token for each application to set, none to remove it. The shared one goes with them, so the
      *     launcher restarts once.
      */
     TokenChanges: {

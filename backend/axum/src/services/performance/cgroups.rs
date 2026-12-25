@@ -1,6 +1,5 @@
-//! Reads the memory and processor time of the units of the NAS from the cgroups of systemd, and the
-//! totals of the machine from `/proc`. Only a few small files a unit, never the list of processes,
-//! except for the processes named in an alert.
+//! Reads the units of the NAS from the cgroups of systemd and the totals of the machine from
+//! `/proc`. The processes are listed only for an alert.
 
 use serde::{Deserialize, Serialize};
 use std::{
@@ -61,7 +60,6 @@ impl Kind {
     }
 }
 
-/// The units traced by name, with the identifier the page shows.
 const FIXED: [(&str, &str, Kind); 11] = [
     ("nas-os.service", "launcher", Kind::Launcher),
     ("nas-os-gateway.service", "gateway", Kind::Gateway),
@@ -92,7 +90,6 @@ pub struct Tracked {
     pub path: PathBuf,
 }
 
-/// The units of the NAS that run now, found under the cgroup root of systemd.
 pub fn tracked(root: &Path) -> Vec<Tracked> {
     let system = root.join("system.slice");
     let mut found: Vec<Tracked> = FIXED
@@ -251,7 +248,6 @@ pub fn machine(proc_root: &Path) -> Option<Machine> {
     })
 }
 
-/// A process named in an alert.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ProcessUse {
@@ -261,7 +257,6 @@ pub struct ProcessUse {
     pub cpu_time_ms: u64,
 }
 
-/// The processes that use the most memory, inside `unit` or on the whole machine.
 pub fn top_processes(proc_root: &Path, unit: Option<&str>, limit: usize) -> Vec<ProcessUse> {
     let Ok(entries) = fs::read_dir(proc_root) else {
         return Vec::new();

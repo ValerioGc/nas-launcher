@@ -1,9 +1,6 @@
-//! Lifecycle management for applications with background work.
-//!
-//! Applications declare `run.background` and report active work through
-//! [`crate::http::app_channel`]. The launcher persists this state, starts active
-//! applications at boot, and keeps them running after their windows close.
-//! Background applications use the reduced priority configured by `services::grants`.
+//! Applications with background work. They declare `run.background`, report their work through
+//! [`crate::http::app_channel`] and keep running after their windows close, at the lower priority
+//! set by `services::grants`. The active ones start again at boot.
 
 use crate::{
     http::error::ApiFailure,
@@ -15,7 +12,6 @@ use crate::{
 };
 use sqlx::SqlitePool;
 
-/// Reported background-work state of an application.
 pub async fn declare(db: &SqlitePool, id: &str, needed: bool) -> Result<(), ApiFailure> {
     let declared = manifest::read(id).await.is_some_and(|app| app.background);
     if !declared {
@@ -32,7 +28,6 @@ pub async fn declare(db: &SqlitePool, id: &str, needed: bool) -> Result<(), ApiF
     }
 }
 
-/// Whether closing the window of an application leaves it running.
 pub async fn keeps_running(db: &SqlitePool, id: &str) -> bool {
     let declared = manifest::read(id).await.is_some_and(|app| app.background);
     declared
@@ -41,7 +36,6 @@ pub async fn keeps_running(db: &SqlitePool, id: &str) -> bool {
             .is_ok_and(|ids| ids.iter().any(|item| item == id))
 }
 
-/// Starts applications with persisted background work sequentially at boot.
 pub async fn start(db: SqlitePool) {
     if !utils::is_real(Mode::Apps) {
         return;

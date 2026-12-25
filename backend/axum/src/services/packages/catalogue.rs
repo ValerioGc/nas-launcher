@@ -1,6 +1,3 @@
-//! The installable applications catalogue.
-//! It defines the structure of the catalogue and provides functions to validate and access it.
-
 use crate::{
     http::error::ApiFailure,
     services::{
@@ -14,7 +11,6 @@ use sqlx::SqlitePool;
 use std::{collections::HashSet, path::PathBuf};
 
 const MAX_APPS: usize = 100;
-/// The catalogue published with this release of the launcher.
 const RELEASED: &str =
     include_str!("../../../../../system/packages/ui_installation/files/catalogue.json");
 
@@ -147,7 +143,6 @@ pub async fn read_config(db: &SqlitePool) -> Catalogue {
     }
 }
 
-/// The catalogue of `apps`, or why it is refused.
 pub fn checked(apps: Vec<CatalogueApp>) -> Result<Catalogue, ApiFailure> {
     if apps.len() > MAX_APPS || !apps.iter().all(CatalogueApp::valid) {
         return Err(ApiFailure::bad("invalid catalogue entry"));
@@ -164,8 +159,7 @@ pub fn checked(apps: Vec<CatalogueApp>) -> Result<Catalogue, ApiFailure> {
     })
 }
 
-/// Adds to `current` the applications of `released` it has never received. `None` when there is
-/// nothing new.
+/// `None` when there is nothing new.
 pub fn with_released(mut current: Catalogue, released: &[CatalogueApp]) -> Option<Catalogue> {
     let mut changed = false;
     for app in released {
@@ -181,9 +175,8 @@ pub fn with_released(mut current: Catalogue, released: &[CatalogueApp]) -> Optio
     changed.then_some(current)
 }
 
-/// Brings the applications a new release offers into a catalogue written before it, since the
-/// installation keeps the catalogue it finds and the saved one takes its place. A catalogue named
-/// by `NAS_CATALOGUE_PATH` is used as it is.
+/// Adds the applications of a new release to a catalogue written before it. The one named by
+/// `NAS_CATALOGUE_PATH` is used as it is.
 pub async fn offer_released(db: &SqlitePool) {
     if utils::is_real(Mode::Packages) && std::env::var_os("NAS_CATALOGUE_PATH").is_none() {
         add_released(db).await;

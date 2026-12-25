@@ -1,9 +1,6 @@
-//! Application caches and trash exposed to the Cleanup app.
-//!
-//! Applications declare a versioned `cache` capability with an internal endpoint.
-//! GET lists cache entries and DELETE clears an entry by ID. Internal endpoints
-//! are accessible only to the launcher, which starts applications when needed.
-//! The list also includes the antivirus clean-file cache and application trash.
+//! Caches and trash shown in the Cleanup app. Applications declare a `cache` capability with an
+//! internal endpoint, where GET lists the entries and DELETE empties one. The clean-file cache of
+//! the antivirus is listed too.
 
 use crate::{
     apps::services::antivirus,
@@ -18,8 +15,8 @@ use serde::{Deserialize, Serialize};
 use sqlx::SqlitePool;
 
 pub const CAPABILITY: &str = "cache";
-/// Trash endpoint provided by nas-file-manager.
-/// GET returns its label and size. DELETE permanently removes its contents.
+/// Endpoint of nas-file-manager, where GET gives label and size and DELETE empties the trash for
+/// good.
 pub const TRASH: &str = "trash";
 /// The application the archive of the antivirus scans is shown under, and its id.
 const ANTIVIRUS: (&str, &str) = ("nas-security-center", "antivirus-scans");
@@ -33,7 +30,6 @@ pub enum Kind {
     Trash,
 }
 
-/// One cache, with the application it belongs to.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Cache {
@@ -47,7 +43,6 @@ pub struct Cache {
     pub kind: Kind,
 }
 
-/// Application trash response.
 #[derive(Deserialize)]
 struct Trash {
     label: String,
@@ -60,12 +55,10 @@ struct Declared {
     caches: Vec<Cache>,
 }
 
-/// The applications that declare caches, with their endpoint.
 pub fn holders(manifests: &[Manifest]) -> Vec<(&Manifest, &str)> {
     holders_of(manifests, CAPABILITY)
 }
 
-/// The applications that declare a capability of this kind, with their internal endpoint.
 pub fn holders_of<'a>(manifests: &'a [Manifest], capability: &str) -> Vec<(&'a Manifest, &'a str)> {
     manifests
         .iter()
@@ -98,7 +91,6 @@ pub fn declared(app: &str, body: &[u8]) -> Vec<Cache> {
         .collect()
 }
 
-/// The archive of the antivirus scans, when it holds something.
 fn antivirus_cache(report: &antivirus::Report) -> Option<Cache> {
     (report.cache_files > 0 || report.cache_bytes > 0).then(|| Cache {
         app: ANTIVIRUS.0.to_owned(),
@@ -132,7 +124,6 @@ pub async fn list() -> Vec<Cache> {
     caches
 }
 
-/// Converts application trash metadata to a cache-list entry.
 pub fn trash_of(app: &str, body: &[u8]) -> Option<Cache> {
     let trash: Trash = serde_json::from_slice(body).ok()?;
     (trash.label.len() <= 120).then(|| Cache {
@@ -145,7 +136,6 @@ pub fn trash_of(app: &str, body: &[u8]) -> Option<Cache> {
     })
 }
 
-/// Empties one cache.
 pub async fn clear(db: &SqlitePool, app: &str, id: &str) -> Result<(), ApiFailure> {
     if !manifest::is_identifier(app) || !manifest::is_identifier(id) {
         return Err(ApiFailure::bad("invalid cache"));

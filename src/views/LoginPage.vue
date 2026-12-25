@@ -39,7 +39,6 @@ const {
   ready: recoveryReady,
 } = recovery;
 
-/** The reset of the password, starting from the username typed for the sign-in. */
 function startRecovery() {
   recovery.restart();
   recoveryUsername.value = username.value.trim();
@@ -57,9 +56,6 @@ const errors = computed(() => validateLogin(username.value, password.value));
 const usernameError = computed(() => (touched.username ? errors.value.username : ''));
 const passwordError = computed(() => (touched.password ? errors.value.password : ''));
 
-/**
- * Attempts to log in the user with the provided username and password.
- */
 async function login() {
   touched.username = true;
   touched.password = true;
@@ -371,7 +367,6 @@ p {
   }
 }
 
-// Background drift animation ****************************
 @keyframes drift {
   from {
     transform: translate3d(-1.5%, -1%, 0) scale(1);
@@ -388,7 +383,6 @@ p {
   }
 }
 
-// Input styles ****************************
 .form_group {
   margin-bottom: 16px;
 
@@ -440,7 +434,6 @@ input {
   }
 }
 
-// Button styles ****************************
 button {
   cursor: pointer;
   font: inherit;
@@ -515,7 +508,6 @@ button {
   }
 }
 
-// Password recovery ****************************
 .recovery h2 {
   margin: 0 0 8px;
   font-size: 18px;
@@ -539,7 +531,6 @@ button {
   text-decoration: underline;
 }
 
-// Validation ****************************
 .field_error {
   margin-block: 8px;
   font-size: 14px;

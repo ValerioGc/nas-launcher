@@ -82,7 +82,6 @@ pub enum Request {
 }
 
 impl Request {
-    /// Requires an encrypted connection when an operation transfers a password or key.
     pub fn carries_secret(&self) -> bool {
         match self {
             Self::Format {
@@ -130,7 +129,6 @@ pub(super) fn valid_uuid(uuid: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
 }
 
-/// Validates secret-file bytes and rejects line breaks, NUL, and control characters.
 pub(super) fn valid_secret(secret: &str) -> bool {
     (MIN_PASSWORD..=MAX_PASSWORD).contains(&secret.chars().count())
         && !secret.chars().any(char::is_control)
@@ -153,7 +151,6 @@ fn secret(value: Option<&String>, what: &str) -> Result<(), String> {
     }
 }
 
-/// The request checked on its own, before anything looks at the machine.
 pub fn validate(request: &Request) -> Result<(), String> {
     let uuid = match request {
         Request::Format {
@@ -242,7 +239,6 @@ fn socket_path() -> PathBuf {
     utils::env_path("NAS_STORAGE_CRYPT_SOCKET", "/run/nas-os-storage-crypt.sock")
 }
 
-/// Operation timeout covering formatting, unmounting, and header backup work.
 fn time_for(request: &Request) -> Duration {
     Duration::from_secs(match request {
         Request::Format { .. } => 15 * 60,
@@ -251,7 +247,6 @@ fn time_for(request: &Request) -> Duration {
     })
 }
 
-/// Sends a request on the socket of the root unit and reads its answer.
 pub(super) async fn send<T: Serialize>(request: &T, timeout: Duration) -> Result<Answer, String> {
     let exchange = async {
         let mut stream = tokio::net::UnixStream::connect(socket_path())
@@ -282,12 +277,10 @@ pub(super) async fn send<T: Serialize>(request: &T, timeout: Duration) -> Result
     }
 }
 
-/// Whether encryption is on for this installation.
 pub fn available() -> bool {
     utils::is_real(Mode::Encryption)
 }
 
-/// Validates and dispatches storage requests, running disk formatting as a background task.
 pub async fn request(db: &SqlitePool, request: Request) -> Result<Answer, ApiFailure> {
     validate(&request).map_err(ApiFailure::bad)?;
     if !available() {
@@ -358,7 +351,6 @@ pub async fn request(db: &SqlitePool, request: Request) -> Result<Answer, ApiFai
 const LOCKED_NEEDS_KEY: &str =
     "the disk holds a locked encrypted volume, so its password or recovery key is needed to erase it";
 
-/// The encrypted volumes of a disk that are closed, with nothing opened from them.
 pub(super) fn locked(disk: &inventory::Device) -> Vec<&inventory::Device> {
     inventory::containers(std::slice::from_ref(disk))
         .into_iter()
@@ -366,8 +358,7 @@ pub(super) fn locked(disk: &inventory::Device) -> Vec<&inventory::Device> {
         .collect()
 }
 
-/// Whether erasing these locked volumes needs a key from the person. Only a volume this NAS knows
-/// to open with its automatic key alone goes without one.
+/// Only a volume known to open with the automatic key alone needs none.
 pub(super) fn needs_key(locked: &[&inventory::Device], keys: &HashMap<String, Keys>) -> bool {
     locked.iter().any(|container| {
         container
@@ -394,8 +385,6 @@ pub(super) fn keys() -> HashMap<String, Keys> {
         .unwrap_or_default()
 }
 
-/// Warns about encrypted volumes whose only available credential is this machine's automatic
-/// key.
 pub async fn report_spare_keys(db: &SqlitePool) {
     let alone = keys()
         .values()

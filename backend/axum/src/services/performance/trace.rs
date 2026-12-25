@@ -1,6 +1,6 @@
-//! The tracing service, `nas-os-axum --trace` in `nas-os-trace.service`. Every 10 seconds it reads
-//! the cgroups of the units, once a minute it writes their averages and peaks, reads the operations
-//! that ended and checks the thresholds. It writes to the journal only events, never the readings.
+//! The tracing service, `nas-os-axum --trace` in `nas-os-trace.service`. It reads the units every
+//! 10 seconds and writes averages and peaks once a minute. The journal gets only events, never the
+//! readings.
 
 use super::{
     alerts::{self, Alert, AlertKind},
@@ -26,9 +26,7 @@ use std::{
 const EVERY: Duration = Duration::from_secs(10);
 const PROBE_TIMEOUT: Duration = Duration::from_secs(5);
 const SHOW_TIMEOUT: Duration = Duration::from_secs(10);
-/// How many processes an alert names.
 const PROCESSES: usize = 5;
-/// Earlier operations of a kind compared with the one that ended.
 const EARLIER: u32 = 10;
 /// The growth of memory is checked every this many minutes, since it moves over hours.
 const GROWTH_EVERY: i64 = 15;
@@ -39,8 +37,7 @@ const TASKS_CURSOR: &str = "tasks";
 /// The start of the first hour not folded yet.
 const HOURS_CURSOR: &str = "hours";
 
-/// Units whose memory and processor make alerts. The machine, the swap and the rest have rules of
-/// their own.
+/// The machine, the swap and the rest have rules of their own.
 fn watched(kind: Kind) -> bool {
     !matches!(kind, Kind::Machine | Kind::Swap | Kind::Other)
 }
@@ -82,7 +79,6 @@ impl Accumulator {
     }
 }
 
-/// Reads the units every 10 seconds and keeps the figures of the minute.
 pub struct Sampler {
     cgroups: PathBuf,
     proc_root: PathBuf,
@@ -167,7 +163,6 @@ impl Sampler {
         self.machine = Some(machine);
     }
 
-    /// The samples of the minute, which starts again empty.
     pub fn take(&mut self) -> Vec<(Sample, UnitState)> {
         let minute = std::mem::take(&mut self.minute);
         self.last.retain(|id, _| minute.contains_key(id));
@@ -193,7 +188,6 @@ impl Sampler {
             .collect()
     }
 
-    /// The systemd unit of every traced identifier, as last read.
     pub fn unit_of(&self, id: &str) -> Option<&str> {
         self.units.get(id).map(String::as_str)
     }
@@ -252,7 +246,6 @@ fn env_address(name: &str, default: &str) -> String {
         .unwrap_or_else(|| default.to_owned())
 }
 
-/// Shows a value of an alert the way the notification and the journal say it.
 pub fn shown(kind: AlertKind, value: u64) -> String {
     match kind {
         AlertKind::MemoryGrowth => format!("{} MB", value / (1024 * 1024)),
@@ -322,7 +315,6 @@ impl Trace {
         self.sampler.read(at_us);
     }
 
-    /// Writes the minute starting at `at` and checks the thresholds.
     pub async fn minute(&mut self, at: i64) -> Result<(), String> {
         let settings = store::settings(&self.store).await;
         if self
@@ -398,8 +390,8 @@ impl Trace {
         Ok(())
     }
 
-    /// Folds every hour that ended and is not folded yet, also those a pause or a restart of the
-    /// service skipped, as long as their minutes are still kept.
+    /// Folds every hour that ended, also those the service missed, as long as their minutes are
+    /// still kept.
     async fn fold_hours(&self, at: i64) -> Result<(), String> {
         let ended = (at + MINUTE_MS) / HOUR_MS * HOUR_MS;
         let mut hour = store::cursor(&self.store, HOURS_CURSOR)
@@ -429,7 +421,6 @@ impl Trace {
             .unwrap_or_default()
     }
 
-    /// The thresholds on memory, processor and requests.
     async fn check(
         &mut self,
         at: i64,
@@ -512,7 +503,6 @@ impl Trace {
         Ok(raised)
     }
 
-    /// The operations that ended since the last minute, and those that stopped moving.
     async fn operations(
         &mut self,
         at: i64,
@@ -639,7 +629,6 @@ impl Trace {
     }
 }
 
-/// The loop of the service, until systemd stops it.
 pub async fn run() -> Result<(), String> {
     let path = store::location().ok_or("no place for the database of the tracing")?;
     let store = store::open(&path).await?;

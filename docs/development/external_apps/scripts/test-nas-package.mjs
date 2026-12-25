@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-// Standalone NAS package checker. Node.js 22.18+, built-in modules only.
-// Full checks execute the packaged application the way the NAS does: on a unix socket handed to
-// it with --listen, never on a port; --archive-only never executes it.
+// Checks a NAS package. The full check runs the application on a unix socket as the NAS does,
+// --archive-only never executes it. Node.js 22.18+, built-in modules only.
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import {
@@ -91,8 +90,7 @@ function paxFields(body) {
   return fields;
 }
 
-// Read USTAR/PAX and GNU long-name records before writing anything. Extraction is
-// deliberately implemented with filesystem calls, never a shell or a tar subprocess.
+// The whole index is read before anything is written, through filesystem calls only.
 function tarEntries(data) {
   const entries = new Map();
   let globalFields = {};
@@ -228,9 +226,7 @@ function validateManifest(root, args) {
   const manifest = JSON.parse(readFileSync(packagedFile(root, 'nas-app.json'), 'utf8'));
   const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
   check(object(manifest), 'Manifest must be a JSON object');
-  // app and run are what the NAS cannot do without: the identity, and the program to execute.
   for (const field of ['app', 'run']) check(object(manifest[field]), `${field} must be an object`);
-  // The rest is optional, exactly as the launcher reads it, and checked when it is declared.
   for (const field of ['ui', 'permissions'])
     check(manifest[field] === undefined || object(manifest[field]), `${field} must be an object`);
   check(manifest.manifest_version === 1, 'Expected manifest_version 1');
@@ -253,8 +249,7 @@ function validateManifest(root, args) {
     'Archive name must carry the manifest version',
   );
   if (args['asset-template'])
-    // Only {version}: the catalogue of the NAS substitutes that and nothing else, so a template
-    // carrying anything more would pass here and fail the real installation.
+    // The catalogue of the NAS replaces only {version}.
     check(
       basename(args.archive) === args['asset-template'].replaceAll('{version}', version),
       'Archive name does not match --asset-template',
@@ -265,8 +260,7 @@ function validateManifest(root, args) {
   }
   const executable = packagedFile(root, manifest.run.exec);
   check(statSync(executable).mode & 0o111, 'run.exec is not executable');
-  // Declaring it is optional (the launcher derives the path from the id whatever the file says)
-  // but declaring a different one is a lie about where the application will be reached.
+  // Optional, but a different path would never be reached.
   check(
     manifest.run.socket === undefined || manifest.run.socket === `/run/nas-os/apps/${id}.sock`,
     'run.socket must be /run/nas-os/apps/<id>.sock, or absent',
@@ -333,11 +327,9 @@ function unpack(args, root) {
   return validateManifest(root, args);
 }
 
-// What the launcher will connect to is a unix socket named after the application; a TCP port is
-// a door around the launcher, so finding one open is a failure and not a detail.
+// The application has to listen only on its unix socket, an open TCP port is a failure.
 function checkListener(pid, socket) {
-  // The whole process group, not just the child: an application is free to hold its socket in a
-  // worker, and a port opened by one would be just as open.
+  // The whole process group, since a worker may hold the socket.
   const group = readdirSync('/proc').filter((entry) => {
     if (!/^\d+$/.test(entry)) return false;
     try {
@@ -435,8 +427,7 @@ function htmlAssets(html) {
   return urls;
 }
 
-// One HTTP request over the unix socket. `fetch` does not speak unix, and the application is not
-// reachable any other way: which is the whole point of the contract.
+// `fetch` does not speak unix sockets.
 function fetchOverSocket(socket, path, timeout) {
   return new Promise((accept, reject) => {
     const call = httpRequest({ socketPath: socket, path, method: 'GET', timeout }, (response) => {
@@ -460,8 +451,7 @@ function fetchOverSocket(socket, path, timeout) {
 async function smokeTest(args, manifest, executable) {
   const cwd = mkdtempSync(join(tmpdir(), 'nas-cwd-'));
   const socket = join(cwd, `${manifest.app.id}.sock`);
-  // A unix socket path is a fixed field in the kernel: on the NAS it is nowhere near the limit,
-  // in a temporary directory it can be, and the error the kernel gives back says only EINVAL.
+  // The kernel limits the length of a socket path and answers only EINVAL.
   check(Buffer.byteLength(socket) <= 107, `Socket path is too long for a unix socket: ${socket}`);
   async function get(path) {
     check(path.startsWith('/'), `Expected an origin-relative URL: ${path}`);
@@ -522,8 +512,7 @@ async function smokeTest(args, manifest, executable) {
     checkListener(child.pid, socket);
     let checkedAssets = 0;
     for (const asset of htmlAssets(ui.body.toString())) {
-      // The application is served at the root of its own origin: an absolute URL somewhere else
-      // is somebody else's business, a relative one has to be in the package.
+      // An absolute URL elsewhere is left alone, a relative one has to be in the package.
       const url = new URL(asset, new URL(args['ui-path'], 'http://application.invalid'));
       if (url.origin !== 'http://application.invalid') continue;
       const result = await get(url.pathname + url.search);

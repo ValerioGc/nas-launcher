@@ -22,9 +22,7 @@ struct Declared {
     permissions: DeclaredPermissions,
 }
 
-/// Permissions requested beyond the application sandbox.
-/// `services::grants` validates paths and network access. `services::system_packages`
-/// validates Debian dependencies.
+/// Permissions beyond the sandbox, checked by `services::grants` and `services::system_packages`.
 #[derive(Debug, Clone, Default, Deserialize)]
 struct DeclaredPermissions {
     #[serde(default)]
@@ -132,19 +130,14 @@ pub struct Manifest {
     /// The Debian packages `permissions.packages` asks for, as written
     #[serde(skip)]
     pub packages: Vec<String>,
-    /// Allows background execution through `run.background` and `services::background`.
     #[serde(skip)]
     pub background: bool,
-    /// Allows local-network shares through `permissions.shares` and `services::shares`.
     #[serde(skip)]
     pub shares: bool,
-    /// Allows system and cache cleanup through `permissions.cleanup` and `services::cleanup`.
     #[serde(skip)]
     pub cleanup: bool,
-    /// Allows the encryption engine through `permissions.cipher` and `apps::services::cipher`.
     #[serde(skip)]
     pub cipher: bool,
-    /// Allows the cloud disks through `permissions.cloud` and `services::cloud`.
     #[serde(skip)]
     pub cloud: Option<CloudAccess>,
     #[serde(skip)]
@@ -154,8 +147,7 @@ pub struct Manifest {
 }
 
 impl Manifest {
-    /// Grants handled by `services::grants`, including paths and network capabilities.
-    /// The `run:background` entry applies reduced priority to background applications.
+    /// The paths and the kinds of traffic asked for, plus `run:background` for the lower priority.
     pub fn grants_asked(&self) -> Vec<String> {
         self.paths
             .iter()
@@ -214,7 +206,6 @@ pub fn socket_of(id: &str) -> PathBuf {
     sockets_directory().join(format!("{id}.sock"))
 }
 
-/// The manifest of a package unpacked in `directory`, before it is put in place.
 pub async fn read_unpacked(directory: &Path, id: &str) -> Option<Manifest> {
     parse(directory, id).await
 }
@@ -323,10 +314,8 @@ pub fn providers(manifests: &[Manifest], capability: &str) -> Vec<Provider> {
 
 /// Manifest identity derived from inode, size, and modification time.
 type Stamp = (u64, u64, i64, i64);
-/// The manifests already read, by their file and the folder of the sockets they were derived with.
 type ReadManifests = std::collections::HashMap<(PathBuf, PathBuf), (Stamp, Option<Manifest>)>;
 
-/// Caches parsed manifests and reloads them after file changes.
 static READ: std::sync::LazyLock<std::sync::Mutex<ReadManifests>> =
     std::sync::LazyLock::new(Default::default);
 
@@ -353,7 +342,6 @@ pub async fn read(id: &str) -> Option<Manifest> {
     read_from(&apps_directory().join(id), id).await
 }
 
-/// The manifest of the package in `directory`, from the cache when its file did not change.
 async fn read_from(directory: &Path, id: &str) -> Option<Manifest> {
     let key = (directory.join("nas-app.json"), sockets_directory());
     let Ok(metadata) = tokio::fs::metadata(&key.0).await else {

@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-#
-# Removes the launcher from the machine. The database in /var/lib/nas-os stays unless --purge asks
-# for it. --purge asks to type 'delete' first, --yes next to it skips the question.
+# Removes the launcher. The database in /var/lib/nas-os stays unless --purge asks for it, after a
+# confirmation that --yes skips.
 #
 #   sudo scripts/uninstall.sh [--purge [--yes]]
 

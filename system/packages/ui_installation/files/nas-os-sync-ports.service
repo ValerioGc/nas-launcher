@@ -1,6 +1,4 @@
-# Applies application sync requests through apply-sync-ports.sh.
-# The helper opens the fixed Syncthing ports in the nas_sync firewall set while
-# sync is active and closes them otherwise. The launcher reconciles them at startup.
+# Opens or closes the ports of Syncthing through apply-sync-ports.sh, started by the launcher.
 
 [Unit]
 Description=Ports of the sync of the NAS on the local network

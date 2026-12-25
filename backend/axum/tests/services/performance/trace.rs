@@ -34,13 +34,11 @@ fn machine(proc_root: &Path, available_kib: u64, busy: u64, all: u64) {
     .expect("stat");
 }
 
-/// A port nothing listens on.
 async fn closed() -> String {
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("port");
     listener.local_addr().expect("address").to_string()
 }
 
-/// A server that answers every request with an empty page.
 async fn answering() -> String {
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("port");
     let address = listener.local_addr().expect("address").to_string();

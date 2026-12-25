@@ -1,10 +1,6 @@
-//! The encryption engine nas-cipher, installed on request from the Security Center.
-//!
-//! The engine runs as its own service and answers on a unix socket in a folder owned by the
-//! launcher. Every change to the machine runs in the root unit `nas-os-cipher@<action>.service`
-//! (installation, update, start, stop and removal). The Security Center reaches the engine through
-//! the public routes, the applications whose manifest asks for `permissions.cipher` through the app
-//! channel. Every operation on files becomes a task of the widget, which can stop it.
+//! The encryption engine nas-cipher, installed on request from the Security Center. It runs as its
+//! own service behind a unix socket. Every change to the machine goes through the root unit
+//! `nas-os-cipher@<action>.service`, and every operation on files becomes a task of the widget.
 
 use crate::{
     apps::services::nas_system_settings::updates::{self, Component},
@@ -138,7 +134,6 @@ pub struct PreviewRequest {
     pub remember: bool,
 }
 
-/// What the engine answered, passed on as it is.
 #[derive(Debug)]
 pub struct Answer {
     pub status: StatusCode,
@@ -161,7 +156,6 @@ impl IntoResponse for Answer {
     }
 }
 
-/// A report of the engine on one operation, the part the launcher reads.
 #[derive(Debug, Deserialize)]
 struct Report {
     id: u64,
@@ -201,7 +195,6 @@ impl Report {
     }
 }
 
-/// The socket of the engine, `NAS_CIPHER_SOCKET` in the tests.
 pub fn socket() -> PathBuf {
     utils::env_path("NAS_CIPHER_SOCKET", "/run/nas-cipher/cipher.sock")
 }
@@ -214,7 +207,6 @@ fn unavailable(reason: &str) -> ApiFailure {
     ApiFailure::unavailable(format!("the encryption engine {reason}"))
 }
 
-/// One request to the engine on its socket.
 async fn exchange(method: Method, path: &str, body: Bytes) -> Result<Answer, ApiFailure> {
     let stream = proxy::connect(&socket())
         .await
@@ -316,7 +308,6 @@ async fn settle(result: &Result<(), String>) {
     operation.error = result.as_ref().err().cloned();
 }
 
-/// Runs one action of the root helper, and gives its reason when it fails.
 async fn run(action: &str) -> Result<(), String> {
     let started = SystemTime::now();
     let unit = format!("nas-os-cipher@{action}.service");
@@ -347,7 +338,6 @@ async fn act(phase: &str, action: &str) -> Result<(), ApiFailure> {
     result.map_err(ApiFailure::unavailable)
 }
 
-/// Downloads the latest release and installs it as a task, the engine turned on at the end.
 pub async fn install(db: &SqlitePool) -> Result<String, ApiFailure> {
     if Component::Cipher.installed().await.is_some() {
         return Err(ApiFailure::bad(
@@ -410,7 +400,6 @@ pub async fn install(db: &SqlitePool) -> Result<String, ApiFailure> {
     Ok(INSTALL_TASK.to_owned())
 }
 
-/// Starts the engine now and at boot, or stops it and keeps it off.
 pub async fn toggle(enabled: bool) -> Result<(), ApiFailure> {
     if Component::Cipher.installed().await.is_none() {
         return Err(ApiFailure::bad("the encryption engine is not installed"));
@@ -440,7 +429,6 @@ pub async fn update_installed() -> Result<(), String> {
     result
 }
 
-/// Passes a request on to the engine as it is.
 pub async fn forward(method: Method, path: &str, body: Bytes) -> Result<Answer, ApiFailure> {
     exchange(method, path, body).await
 }
@@ -466,8 +454,7 @@ pub async fn change_password(input: PasswordChange) -> Result<Answer, ApiFailure
     forward(Method::POST, "/keys/default/password", encoded(&input)?).await
 }
 
-/// Forgets the remembered passwords, as at the end of a session. An engine that does not answer
-/// has nothing to forget.
+/// An engine that does not answer has nothing to forget.
 pub async fn forget() {
     let _ = exchange(Method::DELETE, "/remembered", Bytes::new()).await;
 }
@@ -488,7 +475,6 @@ fn plain_name(name: &str, max: usize) -> bool {
             .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
 }
 
-/// The key of a rule of an application, kept apart from the rules of the others.
 pub fn rule_key(app: &str, rule: &str) -> Result<String, ApiFailure> {
     let name = format!("{app}-{rule}");
     if !plain_name(rule, MAX_RULE) || name.len() + "rule-".len() > MAX_KEY_NAME {
@@ -497,7 +483,6 @@ pub fn rule_key(app: &str, rule: &str) -> Result<String, ApiFailure> {
     Ok(name)
 }
 
-/// A rule key named in full, as the Security Center sends it.
 fn listed_key(key: &str) -> Result<&str, ApiFailure> {
     if plain_name(key, MAX_KEY_NAME - "rule-".len()) {
         Ok(key)
@@ -516,7 +501,6 @@ pub fn owner_of<'a>(key: &str, apps: &'a [(String, String)]) -> Option<&'a (Stri
         .max_by_key(|(id, _)| id.len())
 }
 
-/// The keys of the rules in the engine, each with the application that made it.
 pub async fn rule_keys(apps: &[(String, String)]) -> Result<Vec<RuleKey>, ApiFailure> {
     let answer = exchange(Method::GET, "/status", Bytes::new()).await?;
     if !answer.status.is_success() {
@@ -542,14 +526,12 @@ pub async fn rule_keys(apps: &[(String, String)]) -> Result<Vec<RuleKey>, ApiFai
         .collect())
 }
 
-/// Removes a rule key from the Security Center, once its password is confirmed.
 pub async fn remove_rule_key(key: &str, input: PasswordRequest) -> Result<Answer, ApiFailure> {
     secret(&input.password)?;
     let path = format!("/rules/{}", listed_key(key)?);
     forward(Method::DELETE, &path, encoded(&input)?).await
 }
 
-/// Changes the password of a rule key of an application.
 pub async fn change_rule_password(
     app: &str,
     rule: &str,
@@ -593,7 +575,6 @@ fn path(value: &str) -> Result<(), ApiFailure> {
     Ok(())
 }
 
-/// Whether each file is encrypted, and who can open it.
 pub async fn inspect(input: InspectRequest) -> Result<Answer, ApiFailure> {
     if input.paths.len() > MAX_INSPECTED {
         return Err(ApiFailure::bad("too many paths"));
@@ -635,7 +616,6 @@ fn scoped(app: &str, mut request: Value) -> Result<Value, ApiFailure> {
     Ok(request)
 }
 
-/// Starts an operation on files for an application and follows it as a task of the widget.
 pub async fn start_job(db: &SqlitePool, app: &str, request: Value) -> Result<Answer, ApiFailure> {
     let body = encoded(&scoped(app, request)?)?;
     let answer = forward(Method::POST, "/jobs", body).await?;
@@ -681,7 +661,6 @@ fn owns(app: &str, id: u64) -> Result<(), ApiFailure> {
     }
 }
 
-/// The report of an operation the application started.
 pub async fn job(app: &str, id: u64) -> Result<Answer, ApiFailure> {
     owns(app, id)?;
     forward(Method::GET, &format!("/jobs/{id}"), Bytes::new()).await
@@ -704,7 +683,6 @@ async fn report(id: u64) -> Result<Report, String> {
         .map_err(|_| "the encryption engine gave a report that cannot be read".to_owned())
 }
 
-/// The final state of a finished operation and what the widget says of it.
 fn outcome(report: &Report) -> (TaskState, String) {
     match report.failures.first() {
         _ if report.state == "cancelled" => (TaskState::Cancelled, report.detail()),

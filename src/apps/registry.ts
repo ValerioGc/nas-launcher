@@ -9,7 +9,6 @@ import globalSettingsLogo from './nas-system-settings/logo.svg';
 import notificationManagerLogo from './nas-notification-manager/logo.svg';
 import defaultLogo from './default_logo.svg';
 
-// Lazy-load internal components with a spinner while they are being fetched.
 function lazy(loader: AsyncComponentLoader): Component {
   return defineAsyncComponent({
     loader,
@@ -18,12 +17,8 @@ function lazy(loader: AsyncComponentLoader): Component {
   });
 }
 
-/**
- * Application reachable via a dedicated button
- */
 export const SETTINGS_APP_ID = 'nas-system-settings';
 
-// Internal applications registry
 export const internalApps: Record<string, AppEntry> = {
   'nas-app-manager': {
     label: 'appManager',
@@ -63,11 +58,7 @@ export const internalApps: Record<string, AppEntry> = {
   },
 };
 
-/**
- * Where an installed application is served: `/apps/<id>/`, on the address the launcher was opened
- * at. The gateway forwards it to the unix socket of its process, so whatever reaches the NAS
- * reaches its applications, with nothing to configure on the network.
- */
+/** The gateway forwards `/apps/<id>/` to the unix socket of the application. */
 export function externalUrl(id: string): string {
   return `/apps/${encodeURIComponent(id)}/`;
 }
@@ -78,10 +69,7 @@ const externalLabels: Record<string, string> = {
   'nas-system-monitor': 'systemMonitor',
 };
 
-/**
- * An unknown id in the registry is an application installed at runtime.
- * It lives outside the launcher, in its own process, and opens in an iframe.
- */
+/** An id unknown to the registry is an application installed at runtime, opened in an iframe. */
 function externalApp(id: string): AppEntry {
   return {
     label: externalLabels[id] ?? id,
@@ -91,24 +79,15 @@ function externalApp(id: string): AppEntry {
   };
 }
 
-/**
- * The single point where an id becomes something the shell knows how to open, internal or external
- */
 export function resolveApp(id: string): AppEntry {
   return (Object.hasOwn(internalApps, id) ? internalApps[id] : undefined) ?? externalApp(id);
 }
 
-/**
- * The icon the shell draws
- */
 export function appIcon(id: string, packaged?: string): string {
   return packaged || resolveApp(id).icon;
 }
 
-/**
- * Gets the localized description of an application of the launcher, retaining the backend one for
- * the applications it does not know.
- */
+/** Falls back to the backend text for an application the launcher does not know. */
 export function appInfo(id: string, fallback: string): string {
   const entry = Object.hasOwn(internalApps, id) ? internalApps[id] : undefined;
   if (!entry) {
@@ -120,9 +99,6 @@ export function appInfo(id: string, fallback: string): string {
   return translated === key ? fallback : translated;
 }
 
-/**
- * Gets the localized name known by the launcher, retaining the backend name when no label exists.
- */
 export function appLabel(id: string, fallback: string): string {
   const { label = id } = resolveApp(id);
   const translated = t(label);

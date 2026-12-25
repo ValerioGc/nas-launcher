@@ -1,7 +1,5 @@
-//! Privileged encryption requests served by `nas-os-axum --storage-crypt`.
-//! Reads a storage-socket request from standard input, revalidates it against the
-//! current machine, and writes a result to standard output. Reconciliation uses
-//! this helper to open eligible containers and publish available key metadata.
+//! Storage requests served by `nas-os-axum --storage-crypt` as root, read from standard input and
+//! checked again on the machine.
 
 use super::{
     held_path, status_path, validate, Answer, Keys, Request, AUTOMATIC_SLOT, PASSWORD_SLOT,
@@ -30,12 +28,10 @@ fn log_path() -> PathBuf {
     crate::utils::log_dir().join("storage-crypt.log")
 }
 
-/// The encrypted credential of the automatic key of a container.
 fn credential(uuid: &str) -> PathBuf {
     credstore().join(credential_name(uuid))
 }
 
-/// Systemd encrypted-credential directory.
 pub(in crate::services::storage) fn credstore() -> PathBuf {
     crate::utils::env_path("NAS_CREDSTORE", "/etc/credstore.encrypted")
 }
@@ -110,7 +106,6 @@ pub(in crate::services::storage) fn random(length: usize) -> Result<Vec<u8>, Str
     Ok(bytes)
 }
 
-/// Recovery key containing 32 random bytes encoded as grouped hexadecimal.
 fn recovery_key() -> Result<String, String> {
     let hex: String = random(32)?
         .iter()
@@ -168,7 +163,6 @@ fn cryptsetup(arguments: &[&str]) -> Result<String, String> {
     output_logged("cryptsetup", arguments, &log_path())
 }
 
-/// The UUIDs /etc/crypttab opens for the system.
 fn crypttab_uuids() -> HashSet<String> {
     fs::read_to_string(crate::utils::env_path("NAS_CRYPTTAB", "/etc/crypttab"))
         .unwrap_or_default()
@@ -182,7 +176,6 @@ fn crypttab_uuids() -> HashSet<String> {
         .collect()
 }
 
-/// Checks whether a container holds system filesystems or is opened by crypttab at boot.
 fn system_container(device: &Device, system: &HashSet<String>, crypttab: &HashSet<String>) -> bool {
     contains_system(device, system)
         || device
@@ -191,7 +184,6 @@ fn system_container(device: &Device, system: &HashSet<String>, crypttab: &HashSe
             .is_some_and(|uuid| crypttab.contains(&uuid.to_ascii_lowercase()))
 }
 
-/// Resolves and revalidates a non-system LUKS container by UUID.
 fn container(uuid: &str) -> Result<(Device, String), String> {
     let devices = inventory::list()?;
     let device = inventory::find_luks(&devices.blockdevices, uuid)
@@ -207,7 +199,6 @@ fn container(uuid: &str) -> Result<(Device, String), String> {
     Ok((device, path))
 }
 
-/// The key slots in use, from the metadata of LUKS2.
 fn slots(path: &str) -> Result<Vec<u8>, String> {
     let metadata = output("cryptsetup", &["luksDump", "--dump-json-metadata", path])?;
     slots_of(&metadata)
@@ -261,9 +252,8 @@ fn kill(path: &str, slot: u8) -> Result<(), String> {
     cryptsetup(&["luksKillSlot", "--batch-mode", path, &slot.to_string()]).map(|_| ())
 }
 
-/// Updates a LUKS key slot using the current unlocking credential.
-/// Replaces the unlocking slot in place or wipes another target slot first while
-/// preserving access through the credential supplied with the request.
+/// Replaces the slot of the current key in place. Another slot is wiped first, since the current
+/// key still opens the volume.
 fn replace(path: &str, slot: u8, current: &Secret, new: &Secret, fast: bool) -> Result<(), String> {
     if !slots(path)?.contains(&slot) {
         return add(path, current, new, slot, fast);
@@ -305,7 +295,6 @@ fn save_automatic(uuid: &str, key: &Secret) -> Result<(), String> {
     )
 }
 
-/// The plain bytes of a systemd credential.
 pub(in crate::services::storage) fn unseal(name: &str, source: &Path) -> Result<Vec<u8>, String> {
     raw_output(
         "systemd-creds",
@@ -318,7 +307,6 @@ pub(in crate::services::storage) fn unseal(name: &str, source: &Path) -> Result<
     )
 }
 
-/// Seals a secret as the systemd credential `name`, written whole and readable by root only.
 pub(in crate::services::storage) fn seal(
     name: &str,
     secret: &Secret,
@@ -344,7 +332,6 @@ pub(in crate::services::storage) fn seal(
     fs::rename(&temporary, target).map_err(|error| error.to_string())
 }
 
-/// The key the request gave, or the automatic one, checked to open the container.
 fn current_key(uuid: &str, path: &str, given: Option<&String>) -> Result<Secret, String> {
     let key = match given {
         Some(password) => Secret::write("current", password.as_bytes())?,
@@ -381,7 +368,6 @@ pub(in crate::services::storage) fn set_held(uuid: &str, closed: bool) -> Result
     fs::write(held_path(), text).map_err(|error| error.to_string())
 }
 
-/// Lists processes holding paths below the mountpoints, using NAS unit names when available.
 pub(in crate::services::storage) fn users_of(proc: &Path, mountpoints: &[String]) -> Vec<String> {
     let under = |target: &Path| {
         mountpoints.iter().any(|mountpoint| {
@@ -436,8 +422,8 @@ pub(in crate::services::storage) fn users_of(proc: &Path, mountpoints: &[String]
     found
 }
 
-/// Unmounts what is mounted from `device` and below it, the views of Explorer first, after making
-/// sure nothing uses it, then closes its open containers.
+/// Unmounts the device and what is below it, the views of Explorer first, then closes its
+/// containers.
 fn release(device: &Device) -> Result<(), String> {
     let mounted = mountpoints(device);
     if let Some(system) = mounted.iter().find(|path| system_mount(path)) {
@@ -466,8 +452,6 @@ fn close_below(device: &Device) -> Result<(), String> {
     Ok(())
 }
 
-/// Revalidates a whole internal data disk, excluding system disks, changed devices, LVM, and
-/// arrays.
 pub(in crate::services::storage) fn format_target(request: &Request) -> Result<Device, String> {
     let Request::Format {
         device, identity, ..
@@ -518,8 +502,8 @@ pub(super) fn formattable(
     Ok(())
 }
 
-/// Checks that each locked volume of the disk opens with the key the person gave, or with the
-/// automatic key when the volume has no other, before anything is erased.
+/// Checks that every locked volume opens with the given or the automatic key, before anything is
+/// erased.
 fn opens_locked(disk: &Device, current: Option<&String>) -> Result<(), String> {
     for container in super::locked(disk) {
         let (Some(uuid), Some(path)) = (&container.uuid, &container.path) else {
@@ -592,8 +576,6 @@ async fn format(request: &Request) -> Result<Answer, String> {
     Ok(Answer::default())
 }
 
-/// Makes the partition a LUKS2 container with the password and the automatic key asked for, opens
-/// it and returns its device.
 fn encrypted(partition: &str, automatic: bool, password: Option<&str>) -> Result<String, String> {
     let password = password.map(|password| Secret::write("password", password.as_bytes()));
     let password = password.transpose()?;
@@ -638,7 +620,6 @@ fn encrypted(partition: &str, automatic: bool, password: Option<&str>) -> Result
     Ok(format!("/dev/mapper/{name}"))
 }
 
-/// Opens the container with the key given, or with the automatic key of this NAS when none is.
 async fn unlock(uuid: &str, password: Option<&String>) -> Result<Answer, String> {
     let (device, path) = container(uuid)?;
     if device.children.is_none_or(|children| children.is_empty()) {
@@ -744,7 +725,6 @@ async fn run(request: &Request) -> Result<Answer, String> {
     }
 }
 
-/// Storage-socket request covering encryption, network disks and the credentials of cloud disks.
 #[derive(serde::Deserialize)]
 #[serde(untagged)]
 enum Operation {
@@ -753,7 +733,6 @@ enum Operation {
     Cloud(CloudCredential),
 }
 
-/// One request on standard input, one answer on standard output.
 pub async fn serve() -> Result<(), String> {
     let mut line = String::new();
     std::io::stdin()
@@ -776,7 +755,6 @@ pub async fn serve() -> Result<(), String> {
         .map_err(|error| error.to_string())
 }
 
-/// Opens eligible containers with automatic keys while respecting manual closures.
 pub(in crate::services::storage) fn open_automatic(devices: &[Device]) -> bool {
     let closed = held();
     let system = inventory::system_uuids();
@@ -815,7 +793,6 @@ fn write_status() {
     }
 }
 
-/// Publishes LUKS slots, automatic-key availability, and manual closure state for the launcher.
 pub(in crate::services::storage) fn write_status_of(devices: &[Device]) {
     let closed = held();
     let mut status = HashMap::new();

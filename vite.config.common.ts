@@ -12,9 +12,8 @@ import defaultPreset from 'cssnano/presets/default';
 const gatewayLogout = process.env.NAS_GATEWAY_LOGOUT ?? '/auth/logout';
 
 /**
- * The classes the components put together at runtime (`common_spinner_${size}`). PurgeCSS only
- * keeps a class whose whole name it finds in the sources, so without these the variants vanish
- * from the build. `src/tests/scripts/build.spec.ts` checks every prefix is here.
+ * Classes built at runtime (`common_spinner_${size}`), which PurgeCSS would remove.
+ * `src/tests/scripts/build.spec.ts` checks the list.
  */
 export const RUNTIME_CLASS_PREFIXES = [
   'alert_banner_',

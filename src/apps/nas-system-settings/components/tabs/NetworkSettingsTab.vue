@@ -38,16 +38,10 @@ const blocked = ref('');
 const switches = ref(0);
 const connection = computed(() => data.value?.connection ?? null);
 
-/**
- * Determines whether the network settings are editable.
- */
 const editable = computed(() => Boolean(data.value?.canConnect));
 const current = computed(() => (connection.value?.kind === 'wifi' ? connection.value.ssid : null));
 
-/**
- * The details of the current connection as label-value pairs. Until the first reading the labels
- * are already there and the values are placeholders
- */
+/** The labels are there from the start, the values are placeholders until the first reading. */
 const details = computed(() => {
   const item = connection.value;
 
@@ -64,11 +58,6 @@ const details = computed(() => {
   ];
 });
 
-/**
- * Determines whether the given Wi-Fi network requires a password.
- * @param network The Wi-Fi network to check.
- * @returns True if the network requires a password, false otherwise.
- */
 function hint(problem: NetworkState['wifiProblem']) {
   return problem && problem !== 'noDevice' && problem !== 'disabled'
     ? t(`wifiProblemHint_${problem}`)
@@ -79,11 +68,6 @@ function needsPassword(network: WifiNetwork) {
   return !network.known && network.security !== 'open';
 }
 
-/**
- * Starts the process of connecting to the given Wi-Fi network.
- * If the network requires a password, prompts the user for it.
- * @param network The Wi-Fi network to connect to.
- */
 async function start(network: WifiNetwork) {
   if (data.value?.wiredConnected) {
     blocked.value = network.ssid;
@@ -100,10 +84,6 @@ async function start(network: WifiNetwork) {
   await connect(network);
 }
 
-/**
- * Connects to the specified Wi-Fi network.
- * @param network The Wi-Fi network to connect to.
- */
 async function connect(network: WifiNetwork) {
   const body = needsPassword(network)
     ? { ssid: network.ssid, password: password.value }
@@ -120,9 +100,6 @@ async function connect(network: WifiNetwork) {
   }
 }
 
-/**
- * Leaves the wireless network.
- */
 async function leaveWifi() {
   joining.value = 'leave';
   try {
@@ -153,9 +130,6 @@ async function toggle(adapter: NetworkAdapter, enabled: boolean) {
   }
 }
 
-/**
- * Scan for available Wi-Fi networks.
- */
 async function scan() {
   scanning.value = true;
   try {

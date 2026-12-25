@@ -1,9 +1,6 @@
 import { onBeforeUnmount, onMounted, watch, type Ref } from 'vue';
 
-/**
- * Composable for polling an action at a reactive interval, only while the page is visible. A page
- * that comes back into view runs the action at once instead of showing what it read before.
- */
+/** Repeats `action` while the page is visible, and at once when it comes back into view. */
 export function usePolling(action: () => void, intervalMs: Ref<number>) {
   let timer: ReturnType<typeof setInterval> | undefined;
 

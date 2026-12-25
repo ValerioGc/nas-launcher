@@ -1,6 +1,4 @@
-# Writes validated permissions for application %i to its systemd unit drop-in.
-# The launcher starts apply-app-grants.sh after application installation, updates,
-# or removal. The matching polkit rule permits only this helper.
+# Applies the grants of application %i through apply-app-grants.sh, started by the launcher.
 
 [Unit]
 Description=Grants of the NAS application %i
@@ -14,9 +12,7 @@ ProtectHome=yes
 ReadOnlyPaths=/var/lib/nas-os
 ReadWritePaths=/etc/systemd/system
 NoNewPrivileges=yes
-# Reads private launcher requests using CAP_DAC_READ_SEARCH, writes root-owned
-# unit drop-ins, and reloads systemd through its Unix socket. Network access and
-# other capabilities are excluded.
+# Reads the private requests of the launcher and writes drop-ins, nothing else.
 CapabilityBoundingSet=CAP_DAC_READ_SEARCH
 PrivateNetwork=yes
 RestrictAddressFamilies=AF_UNIX

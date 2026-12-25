@@ -1,6 +1,5 @@
-//! Systemd restart and shutdown with active-operation checks.
-//! Privileged jobs block power actions to avoid interrupted system changes.
-//! Power actions remain simulated unless `NAS_POWER_MODE=real`.
+//! Restart and shutdown through systemd, refused while a privileged job runs and simulated unless
+//! `NAS_POWER_MODE=real`.
 
 pub mod schedule;
 pub mod wake;
@@ -53,7 +52,6 @@ pub struct PowerOutcome {
     pub simulated: bool,
 }
 
-/// Privileged update, package, and disk jobs that block restart and shutdown.
 const ROOT_JOBS: [(&str, &str); 6] = [
     ("nas-os-update.service", "update"),
     ("nas-os-apt@", "apt"),
@@ -76,8 +74,6 @@ impl Busy {
     }
 }
 
-/// The jobs among the units `systemctl list-units` printed, once each, in the order of
-/// `ROOT_JOBS`.
 pub fn jobs_in(listed: &str) -> Vec<String> {
     let units: Vec<&str> = listed
         .lines()
@@ -116,7 +112,6 @@ async fn running_jobs() -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// Application operations interrupted by shutdown and privileged jobs that block it.
 pub async fn busy(db: &SqlitePool) -> Busy {
     Busy {
         tasks: tasks::list(db)
@@ -130,7 +125,6 @@ pub async fn busy(db: &SqlitePool) -> Busy {
     }
 }
 
-/// Restarts or shuts down the NAS when no privileged job is active.
 pub async fn run(db: &SqlitePool, action: PowerAction) -> Result<PowerOutcome, ApiFailure> {
     let jobs = running_jobs().await;
     if !jobs.is_empty() {

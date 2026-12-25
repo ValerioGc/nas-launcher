@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
-# Applies validated application grants as a systemd unit drop-in.
-# Reads fixed entries from /var/lib/nas-os/app-grants/<id> and rejects unknown values.
-# Path grants expose approved host locations. Network grants enable SMTP or Syncthing
-# through dedicated firewall sets. Background grants reduce application priority.
-# Empty or removed requests restore the template defaults.
-# Runs as root through nas-os-app-grants@<id>.service. Applications restart afterward
-# to load the updated namespace and permissions.
+# Turns the grants of an application into a drop-in of its systemd unit.
+# Reads /var/lib/nas-os/app-grants/<id> and refuses unknown entries. An empty or missing request
+# restores the defaults.
+# Runs as root through nas-os-app-grants@<id>.service, and the application has to restart
+# afterwards.
 
 set -euo pipefail
 
@@ -97,7 +95,6 @@ NFTSet=cgroup:inet:nas_base:nas_apps_sync
 "
   fi
   install -d -m 0755 "$dropin"
-  # Replaces the completed drop-in atomically.
   printf '%s' "$text" >"$conf.new"
   chmod 0644 "$conf.new"
   mv -f -- "$conf.new" "$conf"

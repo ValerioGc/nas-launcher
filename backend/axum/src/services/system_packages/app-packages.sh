@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Installs allowed Debian dependencies and removes unused launcher-managed packages.
-# Reads one package per line from /var/lib/nas-os/app-packages/<id>.
-# Rejects entries outside the fixed allowlist and preserves pre-existing packages.
+# Installs the Debian packages /var/lib/nas-os/app-packages/<id> asks for, from a fixed list, and
+# removes the unused ones it installed itself.
 # Runs as root through nas-os-app-packages@<id>.service.
 
 set -euo pipefail
@@ -10,7 +9,6 @@ readonly REQUESTS=${NAS_APP_PACKAGES_DIR:-/var/lib/nas-os/app-packages}
 readonly RECORD=${NAS_APP_PACKAGES_RECORD:-/var/lib/nas-os-app-packages/installed}
 readonly INSTALLABLE=(msmtp clamav clamav-freshclam 7zip samba syncthing cifs-utils)
 export DEBIAN_FRONTEND=noninteractive
-# Waits for other apt or dpkg jobs to release the package-manager lock.
 readonly LOCK_WAIT=(-o DPkg::Lock::Timeout=300)
 
 fail() {
@@ -43,7 +41,6 @@ is_installable() {
   return 1
 }
 
-# Reads into `names` the packages a request file lists, each checked against the list above.
 read_request() {
   names=()
   local line
@@ -60,7 +57,6 @@ is_present() {
 
 mkdir -p "$(dirname "$RECORD")"
 touch "$RECORD"
-# Serializes access to the managed-package register.
 exec 9>"$RECORD.lock"
 flock 9
 

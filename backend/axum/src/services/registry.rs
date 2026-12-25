@@ -1,10 +1,6 @@
-//! Application registry.
-//! It provides functions to query both system and installed applications.
-
 use crate::utils::now_ms;
 use sqlx::SqlitePool;
 
-/// Description of a shell application that is always available.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SystemApp {
     pub id: &'static str,
@@ -22,7 +18,6 @@ impl SystemApp {
     }
 }
 
-/// Built-in shell applications excluded from package installation and removal.
 pub const SYSTEM: [SystemApp; 4] = [
     SystemApp {
         id: "nas-app-manager",
@@ -50,7 +45,6 @@ pub const SYSTEM: [SystemApp; 4] = [
     },
 ];
 
-/// Looks up an application compiled into the shell.
 pub fn system(id: &str) -> Option<&'static SystemApp> {
     SYSTEM.iter().find(|app| app.id == id)
 }
@@ -67,14 +61,12 @@ pub struct Installed {
     pub version: String,
 }
 
-/// The installed applications, in the order they were installed.
 pub async fn installed(db: &SqlitePool) -> Result<Vec<Installed>, sqlx::Error> {
     sqlx::query_as("SELECT id, name, info, version FROM installed_apps ORDER BY installed_at, id")
         .fetch_all(db)
         .await
 }
 
-/// Records an installation, or updates the one already recorded.
 pub async fn record(db: &SqlitePool, app: &Installed) -> Result<(), sqlx::Error> {
     sqlx::query(
         "INSERT INTO installed_apps (id, name, info, version, installed_at) VALUES (?, ?, ?, ?, ?)
@@ -91,8 +83,7 @@ pub async fn record(db: &SqlitePool, app: &Installed) -> Result<(), sqlx::Error>
     .map(|_| ())
 }
 
-/// Records whether an installed application has work to do without its window; false when it
-/// is not installed.
+/// False when the application is not installed.
 pub async fn set_background(db: &SqlitePool, id: &str, needed: bool) -> Result<bool, sqlx::Error> {
     sqlx::query("UPDATE installed_apps SET background = ? WHERE id = ?")
         .bind(needed)
@@ -102,7 +93,6 @@ pub async fn set_background(db: &SqlitePool, id: &str, needed: bool) -> Result<b
         .map(|done| done.rows_affected() == 1)
 }
 
-/// The installed applications that said they have work to do without their window.
 pub async fn in_background(db: &SqlitePool) -> Result<Vec<String>, sqlx::Error> {
     sqlx::query_scalar(
         "SELECT id FROM installed_apps WHERE background = 1 ORDER BY installed_at, id",
@@ -111,7 +101,6 @@ pub async fn in_background(db: &SqlitePool) -> Result<Vec<String>, sqlx::Error> 
     .await
 }
 
-/// Removes the row of an application.
 pub async fn forget(db: &SqlitePool, id: &str) -> Result<(), sqlx::Error> {
     sqlx::query("DELETE FROM installed_apps WHERE id = ?")
         .bind(id)

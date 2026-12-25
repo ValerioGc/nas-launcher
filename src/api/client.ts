@@ -27,8 +27,8 @@ async function send(path: string, options: RequestInit): Promise<Response> {
 }
 
 /**
- * Gives up after 10 seconds unless the caller passes its own signal, and announces every
- * successful change as a `nas:mutation` event so the open views can refresh.
+ * Gives up after 10 seconds unless the caller passes its own signal, and announces every change as
+ * a `nas:mutation` event.
  */
 export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await send(path, options);
@@ -37,7 +37,6 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
   return result as T;
 }
 
-/** The same request, for an answer that is plain text and not JSON. */
 export async function requestText(path: string, options: RequestInit = {}): Promise<string> {
   return (await send(path, options)).text();
 }

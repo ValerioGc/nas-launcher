@@ -1,6 +1,4 @@
-# Runs a validated process action through act-on-process.sh.
-# The instance name contains the action, PID, and process start time.
-# The launcher starts the helper from the process widget under the matching polkit rule.
+# Runs the process action named by the instance through act-on-process.sh, started by the launcher.
 
 [Unit]
 Description=Process action %i of the NAS
@@ -15,8 +13,7 @@ PrivateTmp=yes
 ProtectSystem=strict
 ProtectHome=yes
 NoNewPrivileges=yes
-# Retains CAP_KILL to signal processes and uses the systemd Unix socket for restarts.
-# Host /proc visibility supports target validation. Network access is unnecessary.
+# CAP_KILL signals the processes, the socket of systemd restarts the services.
 CapabilityBoundingSet=CAP_KILL
 PrivateNetwork=yes
 RestrictAddressFamilies=AF_UNIX

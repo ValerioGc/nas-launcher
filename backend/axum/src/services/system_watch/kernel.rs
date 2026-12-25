@@ -23,7 +23,6 @@ fn parts(release: &str) -> (Vec<u64>, String) {
     (numbers, flavour.join("-"))
 }
 
-/// The newest installed release of the flavour in use, when it is newer than the running one.
 pub fn newer(running: &str, installed: &[String]) -> Option<String> {
     let (current, flavour) = parts(running);
     installed
@@ -34,7 +33,6 @@ pub fn newer(running: &str, installed: &[String]) -> Option<String> {
         .map(|(_, release)| release.clone())
 }
 
-/// The installed kernel that waits for a restart, if any.
 pub async fn waiting() -> Result<Option<String>, String> {
     waiting_in(Path::new(RUNNING), Path::new(BOOT)).await
 }

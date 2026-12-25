@@ -1,7 +1,6 @@
 /**
- * The themes of each type, the first being the default of `src/styles/theme.scss`. Every other
- * one has its file in `src/styles/themes/<type>/_<id>.scss` and its name in the catalogues as
- * `theme_<id>`. A theme sets surfaces and text only: the accent stays the one of the settings.
+ * The themes of each type, the first being the default of `src/styles/theme.scss`. The others have
+ * their file in `src/styles/themes/<type>/_<id>.scss` and their name as `theme_<id>`.
  */
 export const THEMES = {
   light: ['default', 'sand', 'lavender', 'glacier'],

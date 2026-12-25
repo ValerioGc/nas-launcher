@@ -1,6 +1,6 @@
-//! Performance tracing of the NAS. The service `nas-os-trace.service` reads memory, processor and
-//! times of every unit and keeps their history; the launcher shows it to the System Monitor, keeps
-//! its settings, counts the requests it carries and turns the service and the watchdog on and off.
+//! Performance tracing. `nas-os-trace.service` reads memory, processor and times of every unit and
+//! keeps their history, while the launcher shows it, keeps the settings and counts the requests it
+//! carries.
 
 pub mod alerts;
 pub mod cgroups;
@@ -138,7 +138,6 @@ async fn watchdog_state() -> WatchdogState {
     }
 }
 
-/// The name of every application among the units, read from the manifests.
 async fn names(units: &[store::UnitRow]) -> Vec<Option<String>> {
     let mut names = Vec::with_capacity(units.len());
     for unit in units {
@@ -160,7 +159,6 @@ fn summary(requests: &store::Requests) -> RequestSummary {
     }
 }
 
-/// Everything the page of the System Monitor shows at once.
 pub async fn overview(pool: &SqlitePool) -> Result<Overview, ApiFailure> {
     let now = now_ms();
     let units = store::units(pool).await.map_err(ApiFailure::unavailable)?;
@@ -245,7 +243,6 @@ pub async fn clear(pool: &SqlitePool) -> Result<(), ApiFailure> {
     store::clear(pool).await.map_err(ApiFailure::unavailable)
 }
 
-/// Runs one action of the root helper `performance-control.sh`.
 async fn control(action: &str) -> Result<(), ApiFailure> {
     if !utils::is_real(Mode::Performance) {
         return Err(ApiFailure::unavailable(

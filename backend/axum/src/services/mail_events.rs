@@ -1,9 +1,5 @@
-//! Mail events for sign-in failures, NAS updates, and application releases.
-//!
-//! Applications declare a versioned `mail-events` capability with an internal
-//! endpoint. The launcher starts the application when needed and posts each event
-//! as JSON over its socket. Internal endpoints are not exposed by the browser proxy.
-//! The receiving application applies its own delivery settings.
+//! Mail events for refused sign-ins, NAS updates and application releases. They are posted as JSON
+//! to the application that declares the `mail-events` capability, which applies its own settings.
 
 use crate::{
     apps::services::nas_system_settings::system_updates::{Level, Package},
@@ -46,7 +42,6 @@ pub(crate) fn is_internal_endpoint(endpoint: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || "/-_.".contains(c))
 }
 
-/// The application that receives the events and its endpoint, when one is installed.
 pub fn receiver(manifests: &[Manifest]) -> Option<(&Manifest, &str)> {
     manifests.iter().find_map(|manifest| {
         manifest
@@ -61,7 +56,6 @@ pub fn receiver(manifests: &[Manifest]) -> Option<(&Manifest, &str)> {
     })
 }
 
-/// Notification payload posted to the mail application.
 pub fn body(notice: &Notice, at: i64) -> Vec<u8> {
     serde_json::to_vec(&Event {
         key: notice.key,
@@ -112,7 +106,6 @@ struct ProviderStatus {
     sender: bool,
 }
 
-/// Queries mail delivery capability, starting the application when needed.
 pub async fn status() -> MailStatus {
     let manifests = manifest::all().await;
     let Some((app, _)) = receiver(&manifests) else {
@@ -139,7 +132,6 @@ struct ProviderError {
     error: String,
 }
 
-/// Sends an account verification code and waits for the mail application result.
 pub async fn send_code(to: &str, purpose: &str, code: &str) -> Result<(), (StatusCode, String)> {
     let manifests = manifest::all().await;
     let Some((app, endpoint)) = receiver(&manifests) else {
@@ -172,7 +164,6 @@ pub async fn send_code(to: &str, purpose: &str, code: &str) -> Result<(), (Statu
     ))
 }
 
-/// One request to the socket of the application, started when it is not running.
 pub(crate) async fn call(
     app: &Manifest,
     method: Method,
@@ -212,8 +203,7 @@ pub(crate) async fn call(
     Ok(answer)
 }
 
-/// Reports available Debian updates by severity.
-/// Package details are sent to the mail application while notifications remain compact.
+/// The details of the packages go only to the mail application, the notification stays short.
 pub fn upgrades_notice(packages: &[Package]) -> Notice {
     let count = |level: Level| {
         packages
@@ -237,7 +227,6 @@ pub fn upgrades_notice(packages: &[Package]) -> Notice {
     .with("other", count(Level::Other))
 }
 
-/// The list of upgrades a mail shows, one per line.
 pub fn upgrades_list(packages: &[Package]) -> String {
     packages
         .iter()

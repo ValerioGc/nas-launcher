@@ -1,6 +1,5 @@
-# Starts one nas-os-terminal@.service instance per launcher connection.
-# Only the nas-os group can connect. The terminal-user.sh helper enables the socket
-# after the terminal account has been provisioned.
+# One nas-os-terminal@.service per connection of the launcher. terminal-user.sh enables it once the
+# account exists.
 
 [Unit]
 Description=nas-os: shells of the terminal

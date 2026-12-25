@@ -1,8 +1,6 @@
-//! Factory reset preserving data disks and restarting the setup wizard.
-//!
-//! The launcher requires gateway confirmation of the account password before
-//! starting `nas-os-reset.service`. Its privileged `factory-reset.sh` helper
-//! removes state and stops the requesting launcher during execution.
+//! Factory reset, which keeps the data disks and starts the setup wizard again. The gateway
+//! confirms the password of the account, then `nas-os-reset.service` runs `factory-reset.sh`, which
+//! also stops the launcher.
 
 use crate::{
     http::error::ApiFailure,
@@ -23,7 +21,7 @@ const COMMAND_TIMEOUT: Duration = Duration::from_secs(10);
 /// How long a confirmed reset waits for the download of a newer wizard before it goes without.
 const DOWNLOAD_WAIT: Duration = Duration::from_secs(5);
 /// Operations a reset must not interrupt. Keep in step with factory-reset.sh and uninstall.sh of
-/// the wizard, which also waits for this unit.
+/// the wizard.
 const BUSY_UNITS: [&str; 9] = [
     "nas-os-update.service",
     "nas-os-update-verify.service",
@@ -38,8 +36,7 @@ const BUSY_UNITS: [&str; 9] = [
 
 /// The download of a newer wizard, started once when the reset is first shown.
 static PREPARING: Mutex<Option<JoinHandle<()>>> = Mutex::const_new(None);
-/// The run of the unit before this launcher started it, so an older failure is never taken for
-/// the answer to this request.
+/// The run of the unit before the request, so an older failure is not taken for its answer.
 static REQUESTED: Mutex<Option<String>> = Mutex::const_new(None);
 
 /// Why the NAS cannot be reset here.
@@ -81,7 +78,6 @@ pub struct ResetState {
     pub failed: bool,
 }
 
-/// What systemd says of the last run of the reset unit.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct UnitRun {
     pub active: String,
@@ -120,7 +116,6 @@ impl UnitRun {
     }
 }
 
-/// Installed setup-wizard unit started after reset.
 fn wizard_unit() -> PathBuf {
     utils::env_path("NAS_WIZARD_UNIT", "/etc/systemd/system/nas-wizard.service")
 }
@@ -184,8 +179,7 @@ async fn unit_run() -> Option<UnitRun> {
     Some(UnitRun::parse(&listing))
 }
 
-/// The marker an update leaves until its check after the restart, which would put the previous
-/// version back in the middle of a reset.
+/// An update still to be checked would put the previous version back in the middle of a reset.
 async fn update_pending() -> bool {
     match database::beside("update-verify/pending") {
         Some(marker) => tokio::fs::try_exists(marker).await.unwrap_or(false),
@@ -193,7 +187,6 @@ async fn update_pending() -> bool {
     }
 }
 
-/// Starts the reset, once the gateway has confirmed the password of the account.
 pub async fn start() -> Result<ResetState, ApiFailure> {
     let current = state().await;
     if let Some(reason) = current.reason {
@@ -238,8 +231,7 @@ async fn prepare_in_background() {
     }
 }
 
-/// Gives a running download a few seconds, then drops it, so the reset never finds half an
-/// archive and goes on with the installed wizard.
+/// Waits a few seconds for the download, then drops it, so the reset never finds half an archive.
 async fn finish_download() {
     let mut preparing = PREPARING.lock().await;
     let Some(download) = preparing.as_mut() else {
@@ -260,8 +252,6 @@ async fn finish_download() {
     eprintln!("the newer wizard was still downloading, the reset uses the one installed");
 }
 
-/// Prepares an updated wizard for reset, falling back to the installed wizard if preparation
-/// fails.
 async fn prepare_wizard() {
     if !utils::is_real(Mode::Packages) {
         return;

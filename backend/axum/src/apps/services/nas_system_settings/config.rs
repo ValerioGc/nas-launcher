@@ -140,7 +140,6 @@ pub struct Config {
     pub apps: AppsConfig,
 }
 
-/// The applications of `wanted`, each once, or why one cannot go in the file.
 fn chosen(wanted: &[String]) -> Result<HashSet<&str>, ApiFailure> {
     wanted
         .iter()
@@ -186,7 +185,6 @@ async fn export_apps(db: &SqlitePool, wanted: &[String]) -> Result<AppsConfig, A
     Ok(apps)
 }
 
-/// The configuration of the NAS, with the settings of the applications in `apps`.
 pub async fn export(db: &SqlitePool, apps: &[String]) -> Result<Config, ApiFailure> {
     let apps = export_apps(db, apps).await?;
     let general = super::load_general(db).await?;
@@ -236,7 +234,6 @@ pub async fn export(db: &SqlitePool, apps: &[String]) -> Result<Config, ApiFailu
     })
 }
 
-/// The desktop of the file as rows, or why it is refused.
 fn checked_desktop(
     entries: &[DesktopEntry],
 ) -> Result<Vec<(ShortcutKind, String, Option<String>)>, ApiFailure> {
@@ -263,7 +260,6 @@ fn checked_desktop(
         .collect()
 }
 
-/// Validates imported App Manager settings, including an optional catalogue.
 fn checked_app_manager(manager: &AppManagerConfig) -> Result<Option<Catalogue>, ApiFailure> {
     manager.settings.validate()?;
     if manager.installed.len() > MAX_INSTALLED
@@ -281,7 +277,6 @@ fn checked_app_manager(manager: &AppManagerConfig) -> Result<Option<Catalogue>, 
         .transpose()
 }
 
-/// Validated configuration import payload.
 struct Checked {
     general: General,
     desktop: Option<Vec<(ShortcutKind, String, Option<String>)>>,
@@ -348,8 +343,6 @@ async fn external_ids(db: &SqlitePool) -> Result<Vec<String>, ApiFailure> {
         .collect())
 }
 
-/// Selects shortcuts targeting folders or applications already installed or included in the
-/// import plan.
 fn reachable(
     rows: Vec<(ShortcutKind, String, Option<String>)>,
     present: &[String],
@@ -421,7 +414,6 @@ async fn write(
     transaction.commit().await.map_err(failed)
 }
 
-/// Application installation and removal plan for an import.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Plan {
     pub remove: Vec<String>,
@@ -430,9 +422,7 @@ pub struct Plan {
     pub missing: Vec<String>,
 }
 
-/// Installs what the file has and the NAS does not, and removes what the NAS has and the file does
-/// not, but never a system application nor one the installation brings (`preinstall` in the
-/// catalogue).
+/// System applications and those marked `preinstall` are never removed.
 pub fn plan(present: &[String], wanted: &[InstalledApp], entries: &[CatalogueApp]) -> Plan {
     let in_file = |id: &str| wanted.iter().any(|app| app.id == id);
     let brought = |id: &str| {
@@ -458,7 +448,6 @@ pub fn plan(present: &[String], wanted: &[InstalledApp], entries: &[CatalogueApp
     plan
 }
 
-/// Applies package changes only in real installation mode and reports individual failures.
 async fn match_installed(db: &SqlitePool, wanted: &[InstalledApp], present: &[String]) {
     if !utils::is_real(Mode::Packages) {
         return;

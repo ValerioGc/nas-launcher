@@ -6221,7 +6221,6 @@
       },
       "Cache": {
         "type": "object",
-        "description": "One cache, with the application it belongs to.",
         "required": ["id", "label", "bytes", "items"],
         "properties": {
           "app": {
@@ -6699,7 +6698,6 @@
       },
       "Definition": {
         "type": "object",
-        "description": "Privileged share configuration excluding the password.",
         "required": ["id", "name", "server", "share", "username", "automatic"],
         "properties": {
           "id": {
@@ -7975,7 +7973,6 @@
       },
       "ProcessUse": {
         "type": "object",
-        "description": "A process named in an alert.",
         "required": ["pid", "name", "memory", "cpuTimeMs"],
         "properties": {
           "pid": {
@@ -8672,7 +8669,7 @@
       },
       "SystemSecurity": {
         "type": "object",
-        "description": "Whether the system is on LUKS and there is a TPM 2.0, as the wizard found them; `None` when it\ndid not say (a development copy, or a NAS installed before it wrote the state).",
+        "description": "LUKS on the system and TPM 2.0 as the wizard found them, `None` when it did not say.",
         "properties": {
           "systemEncrypted": {
             "type": ["boolean", "null"]
@@ -8967,7 +8964,7 @@
       },
       "TokenChanges": {
         "type": "object",
-        "description": "The tokens to change in one request, a token for each application to set and none for each\none to remove. The shared token goes with them when it changes at the same time, so that the\nlauncher restarts once.",
+        "description": "A token for each application to set, none to remove it. The shared one goes with them, so the\nlauncher restarts once.",
         "properties": {
           "shared": {
             "type": ["string", "null"]

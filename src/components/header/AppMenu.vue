@@ -75,9 +75,6 @@ function openSettings() {
   close();
 }
 
-/**
- * Watch for changes to the `open` prop and manage focus accordingly.
- */
 watch(open, async (isOpen) => {
   if (isOpen) {
     lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -288,7 +285,6 @@ watch(open, async (isOpen) => {
   font-size: $text_label;
 }
 
-// Backdrop animation and panel slide-in effects *********************
 .app_menu-enter-active {
   .app_menu_backdrop {
     transition: opacity $duration_menu_in ease;

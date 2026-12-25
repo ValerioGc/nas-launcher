@@ -1,6 +1,4 @@
-// Builds the user manual of the NAS in PDF, one chapter per numbered Markdown file. It describes
-// the interface, so it lives with the launcher and carries its version; the release package ships
-// it, and the wizard copies it next to the installation manual when it installs the launcher.
+// Builds the user manual in PDF, one chapter per numbered Markdown file.
 
 const {
   existsSync,

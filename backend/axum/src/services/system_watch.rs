@@ -1,10 +1,7 @@
-//! Notices the problems of the machine nobody asked about: units that failed, antivirus signatures
-//! left behind, filesystems almost full, volumes not mounted, disks that wear out and a kernel that
-//! waits for a restart. Every two minutes the launcher reads the state of the machine. A problem
-//! that lasts makes one notification, and one more when it is over. The checks only read, they
-//! never repair anything.
-//!
-//! What was notified is kept beside the database, so a restart does not repeat it.
+//! Notices the problems of the machine, such as failed units, old antivirus signatures, full or
+//! unmounted volumes, worn disks and a kernel that waits for a restart. It only reads, every two
+//! minutes. A problem that lasts makes one notification and one more when it is over, kept beside
+//! the database across restarts.
 
 pub mod health;
 pub mod kernel;
@@ -33,7 +30,7 @@ const EVERY: Duration = Duration::from_secs(120);
 const CLEAR: u32 = 3;
 const ALMOST_FULL: u8 = 90;
 const FULL: u8 = 95;
-/// How far below the threshold a notified filesystem has to go, so that it does not come and go.
+/// How far below the threshold a notified filesystem has to go before it counts as over.
 const MARGIN: u8 = 2;
 const HEALTH_EVERY_MS: i64 = 24 * 60 * 60 * 1000;
 /// When a disk in standby is tried again. The reading leaves it asleep.
@@ -74,7 +71,6 @@ pub enum Problem {
     },
 }
 
-/// The checks, to tell a problem that is over from one that could not be read this time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Check {
     Failed,
@@ -124,7 +120,6 @@ impl Problem {
         }
     }
 
-    /// The rounds the problem has to last before it is notified.
     fn lasts(&self) -> u32 {
         match self {
             // Tried again a few times after a failure, as at boot before the network is ready.
@@ -143,7 +138,6 @@ pub enum Event {
     Over(Problem),
 }
 
-/// What one round saw, and the checks that gave no answer.
 #[derive(Debug, Default)]
 pub struct Round {
     pub problems: Vec<Problem>,
@@ -173,7 +167,6 @@ struct Known {
     notified: u8,
 }
 
-/// The last reading of a disk.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct Reading {
     next: i64,
@@ -192,7 +185,6 @@ pub struct Watch {
 }
 
 impl Watch {
-    /// Takes one round and says what to notify, if anything.
     pub fn observe(&mut self, round: Round) -> Vec<Event> {
         let mut events = Vec::new();
         let mut current = Vec::new();
@@ -276,7 +268,6 @@ impl Watch {
         Ok(found)
     }
 
-    /// Reads the disks that are due, and gives the problems of the last reading of every disk.
     async fn health(&mut self, now: i64) -> Result<Vec<Problem>, String> {
         let disks = tokio::task::spawn_blocking(inventory::fixed_disks)
             .await
@@ -331,7 +322,6 @@ impl Watch {
             .collect())
     }
 
-    /// Reads the state of the machine, each check only where it is allowed to.
     pub async fn look(&mut self, db: &SqlitePool) -> Round {
         let mut round = Round::default();
         if utils::is_real(Mode::Apps) {
@@ -390,7 +380,6 @@ async fn old_definitions(db: &SqlitePool) -> Result<Vec<Problem>, String> {
         .collect())
 }
 
-/// The application or the area of the NAS a unit belongs to.
 fn source_of(unit: &str) -> &'static str {
     if units::application(unit).is_some() {
         "nas-app-manager"
@@ -408,7 +397,6 @@ fn volume_name(name: &str) -> &str {
     }
 }
 
-/// The notice of a problem, before the log is added, with its source and its tone.
 pub fn found_notice(problem: &Problem) -> (&'static str, Tone, Notice) {
     match problem {
         Problem::ServiceFailed { unit } => {
@@ -506,7 +494,6 @@ pub fn found_notice(problem: &Problem) -> (&'static str, Tone, Notice) {
     }
 }
 
-/// The notice of a problem that is over, for those worth one.
 pub fn over_notice(problem: &Problem) -> Option<(&'static str, Notice)> {
     let (source, _, notice) = found_notice(problem);
     let (key, title, message) = match problem {
@@ -559,7 +546,6 @@ async fn repaired(db: &SqlitePool, problem: &Problem) -> bool {
     }
 }
 
-/// Adds the log that explains the problem, which the Log application shows.
 async fn with_log(problem: &Problem, notice: Notice) -> Notice {
     match problem {
         Problem::ServiceFailed { unit } | Problem::ServiceRestarting { unit } => {
@@ -620,7 +606,6 @@ async fn keep(path: &Path, watch: &Watch) -> Result<(), String> {
         .map_err(|error| error.to_string())
 }
 
-/// One round of the checks and its notices.
 pub async fn check(db: &SqlitePool, watch: &mut Watch) {
     let round = watch.look(db).await;
     for event in watch.observe(round) {
@@ -628,7 +613,6 @@ pub async fn check(db: &SqlitePool, watch: &mut Watch) {
     }
 }
 
-/// Checks the machine every two minutes for as long as the launcher runs.
 pub async fn run(db: SqlitePool) {
     if ![Mode::Apps, Mode::Storage, Mode::Apt]
         .into_iter()

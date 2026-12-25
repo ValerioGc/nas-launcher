@@ -1,13 +1,7 @@
 import { request } from '@/api/client';
 import type { DiskPayload, DiskRequest } from '@/types/types';
 
-/**
- * What the disk manager may ask about the disks through the shell. It lists them, ejects an
- * external one, mounts a data volume, marks one as not removable, formats a data disk and opens,
- * closes and keys an encrypted volume. It also connects the network and cloud disks.
- * The application never reaches the launcher itself, and what it sends is checked here again
- * before anything is asked.
- */
+/** Requests of the disk manager, checked here and sent with the session of the console. */
 
 const DEVICE = /^[\w-]{1,64}$/;
 const UUID = /^[\dA-Za-z-]{1,64}$/;
@@ -70,8 +64,7 @@ function secure(): boolean {
   return page.protocol === 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes(page.hostname);
 }
 
-/** A request with secrets for the root helper: one of `operations`, flat, its passwords only on
- * a secure page. */
+/** A flat request for the root helper, with its passwords only on a secure page. */
 function withSecrets(operations: Set<string>, path: string) {
   return ({ request: body }: DiskPayload): Call | null => {
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -110,7 +103,6 @@ function inventory({ kind }: DiskPayload): Call | null {
     : null;
 }
 
-/** A request about one device, which the launcher waits for up to `waitMs`. */
 function onDevice(path: string, waitMs: number) {
   return ({ device }: DiskPayload): Call | null =>
     typeof device === 'string' && DEVICE.test(device)
@@ -155,7 +147,7 @@ const CALLS: Record<DiskRequest, (payload: DiskPayload) => Call | null> = {
   'lock-disk': lock,
 };
 
-/** The call for a request of the disk manager, or nothing when what it sent is not valid. */
+/** Nothing for a request that is not valid. */
 export function diskCall(type: DiskRequest, payload: DiskPayload): Call | null {
   return Object.hasOwn(CALLS, type) ? CALLS[type](payload) : null;
 }

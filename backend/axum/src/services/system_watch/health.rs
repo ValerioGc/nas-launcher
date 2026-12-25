@@ -1,10 +1,7 @@
-//! What the S.M.A.R.T. data of a disk say about its health.
-
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// The counters of an ATA disk that stay at zero while it is sound: reallocated sectors, sectors
-/// waiting to be reallocated and sectors that could not be read.
+/// Reallocated, pending and unreadable sectors, zero while an ATA disk is sound.
 const COUNTERS: [u64; 3] = [5, 197, 198];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -17,7 +14,6 @@ pub enum Health {
     Failing,
 }
 
-/// The health of a disk, with the values that decided it.
 pub fn assess(data: &Value) -> (Health, Vec<String>) {
     let mut failing = Vec::new();
     let mut damaged = Vec::new();

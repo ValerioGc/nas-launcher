@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
-# Starts an installed application through its nas-app@<id>.service instance.
-# Reads the validated executable from run.exec in the application manifest.
-# Passes the application socket expected by the launcher.
-# The instance identifier selects the package under /var/lib/nas-os/apps.
+# Starts an installed application with the `run.exec` of its manifest, through nas-app@<id>.service.
 
 set -euo pipefail
 

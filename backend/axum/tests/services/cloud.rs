@@ -17,7 +17,6 @@ fn connect(name: &str) -> CloudRequest {
     }
 }
 
-/// Waits until the authorization under way ends, well or not.
 async fn settled(cloud: &Cloud) -> CloudDisks {
     for _ in 0..500 {
         let disks = cloud.list().await.expect("disks");

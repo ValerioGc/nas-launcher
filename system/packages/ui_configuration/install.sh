@@ -1,19 +1,11 @@
 #!/usr/bin/env bash
+# Configures the installed launcher through the same helpers the launcher starts.
 #
-# Configures the launcher once it is installed (see ../ui_installation). It runs the helpers the
-# installation put down, the same ones the launcher starts, so each thing is done one way only.
-#
-# By hand, for the shared token of the private launcher and application releases, which the App
-# Manager can also set:
-#
-#   sudo ./install.sh              # asks for the token, without showing it
+#   sudo ./install.sh              # asks for the shared token, without showing it
 #   sudo ./install.sh --clear      # removes it
-#
-# The token can be provided also via standard input.
 #   printf '%s' "$TOKEN" | sudo ./install.sh --user <name>
 #
-# The installation also copies it to /usr/local/lib/nas-os/configure.sh, where it stays once the
-# package is gone.
+# It stays on the NAS as /usr/local/lib/nas-os/configure.sh.
 
 set -euo pipefail
 

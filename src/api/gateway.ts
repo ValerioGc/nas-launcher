@@ -94,9 +94,8 @@ export function saveSignInPolicy(policy: SignInPolicy): Promise<SignInPolicy> {
 }
 
 /**
- * Checks the password of the account again, for what the gateway protects beyond the session (the
- * factory reset, the export and the import of the configuration). The code it gives is good for one
- * request, within a minute, in `CONFIRMATION_HEADER`.
+ * Checks the password again for what the gateway protects beyond the session. The code is good for
+ * one request within a minute, in `CONFIRMATION_HEADER`.
  */
 export async function confirmPassword(password: string): Promise<string> {
   const response = await fetch(CONFIRM_URL, {

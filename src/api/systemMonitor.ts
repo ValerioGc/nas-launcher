@@ -1,11 +1,7 @@
 import { request } from '@/api/client';
 import type { SystemMonitorRequest } from '@/types/types';
 
-/**
- * The shell validates privileged process actions and invokes its protected helper with the
- * console session. Telemetry requests from older clients are forwarded to the application's
- * backend; current clients read their own backend directly.
- */
+/** Process actions validated here, and telemetry forwarded for the older clients. */
 
 /** The only application, and its widget, that reads and acts on the processes of the machine. */
 export const SYSTEM_MONITOR = 'nas-system-monitor';
@@ -66,7 +62,6 @@ function performanceSwitch(path: string, payload: unknown): Call | null {
     : null;
 }
 
-/** The call a request of the monitor becomes, or none when what it sent is not valid. */
 export function monitorCall(type: SystemMonitorRequest, payload: unknown): Call | null {
   switch (type) {
     case 'system-telemetry':

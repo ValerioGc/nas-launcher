@@ -19,7 +19,6 @@ use axum::{
 };
 use serde::Deserialize;
 
-/// Lets through only an application whose manifest asks for the access a route needs.
 async fn allow(caller: &Caller, needs: CloudAccess, request: Request, next: Next) -> Response {
     let access = manifest::read(&caller.0).await.and_then(|app| app.cloud);
     if grants(access, needs) {
@@ -102,7 +101,6 @@ struct NewFolder {
     name: String,
 }
 
-/// The folder with that name, made when missing.
 async fn folder(
     State(cloud): State<Cloud>,
     Path(id): Path<String>,
@@ -115,7 +113,6 @@ async fn folder(
         .map(Json)?)
 }
 
-/// Uploads the body of the request as a file.
 async fn upload(
     State(cloud): State<Cloud>,
     Path(id): Path<String>,

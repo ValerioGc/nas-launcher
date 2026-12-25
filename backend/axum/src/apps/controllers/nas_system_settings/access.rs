@@ -1,5 +1,3 @@
-//! Access rules and refused sign-ins.
-
 use crate::{
     apps::services::nas_system_settings::access::{self, AccessRules, NewRule, Rule},
     http::{

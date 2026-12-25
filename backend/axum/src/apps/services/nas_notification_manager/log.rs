@@ -1,5 +1,3 @@
-//! The exact diagnostic detail behind a warning or error, for nas-log-manager.
-
 use crate::{
     http::error::ApiFailure,
     services::notifications::{Notification, Tone},
@@ -20,7 +18,6 @@ pub struct NotificationLog {
     pub lines: Vec<String>,
 }
 
-/// The log of a notification.
 pub async fn read(notification: &Notification) -> Result<NotificationLog, ApiFailure> {
     if !matches!(notification.content.tone, Tone::Warning | Tone::Error) {
         return Err(ApiFailure::bad("this notification has no diagnostic log"));

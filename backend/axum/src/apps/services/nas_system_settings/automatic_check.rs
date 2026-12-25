@@ -1,14 +1,9 @@
 //! The automatic check of the updates, when the NAS starts and at the chosen frequency.
 //!
-//! One round reads the components of the NAS, the Debian packages and the applications, and leaves
-//! a single notification for everything there is to install. It never installs anything. The
-//! applications are left out while the App Manager checks them on its own, which notifies them
-//! already. A round waits for the forge to be reachable, so a NAS that starts before its router
-//! does not lose it.
-//!
-//! While a mail application is installed a round goes every few hours whatever the settings, so
-//! the mails, which follow the settings of that application, do not wait for someone to open the
-//! updates.
+//! One round reads components, Debian packages and applications and leaves a single notification,
+//! without installing anything. The applications are left out while the App Manager checks them on
+//! its own. With a mail application installed a round runs every few hours whatever the settings,
+//! because the mails follow the settings of that application.
 
 use super::{
     system_updates::{self, Level, Package},
@@ -66,8 +61,8 @@ impl AutomaticCheck {
         self.on_start || self.periodic
     }
 
-    /// Whether a round is due, with `starting` until the first one after the start of the NAS. A
-    /// last round in the future comes from a clock set back and does not hold the next one.
+    /// Whether a round is due, with `starting` until the first one after a start. A last round in
+    /// the future comes from a clock set back and is ignored.
     pub fn due(self, starting: bool, last: Option<i64>, now: i64) -> bool {
         let period = i64::try_from(self.frequency.period().as_millis()).unwrap_or(i64::MAX);
         (self.on_start && starting)
@@ -75,8 +70,7 @@ impl AutomaticCheck {
     }
 }
 
-/// The saved settings. Until they are chosen the check is on only while a mail application is
-/// installed, which has always come with one.
+/// Until the settings are saved, the check is on only while a mail application is installed.
 pub async fn load(db: &SqlitePool) -> Result<AutomaticCheck, ApiFailure> {
     if let Some(saved) = settings::read(db, Section::AutomaticCheck).await? {
         return Ok(saved);
@@ -151,7 +145,6 @@ impl Seen {
         Self::take(&mut self.apps, found.map(nas_app_manager::newer_releases))
     }
 
-    /// Whether something is waiting that no notification has told yet.
     fn take_untold(&mut self) -> bool {
         let named = |source: &str, ids: &BTreeSet<String>| {
             ids.iter()
@@ -170,8 +163,7 @@ impl Seen {
     }
 }
 
-/// The one notification of everything there is to install, none when there is nothing. `areas`
-/// says where the updates are, for the interface to translate.
+/// `areas` says where the updates are, for the interface to translate.
 pub fn notice(found: &Found) -> Option<Notice> {
     let nas = found.nas.as_ref().map_or(0, |found| found.len());
     let system = found.system.as_deref().unwrap_or_default();
@@ -226,7 +218,6 @@ async fn refresh_index(db: &SqlitePool) {
     }
 }
 
-/// Keeps the answer of a source, or says in the journal why there is none.
 fn answer<T>(source: &str, found: Result<T, ApiFailure>) -> Option<T> {
     found
         .inspect_err(|failure| {
@@ -235,7 +226,6 @@ fn answer<T>(source: &str, found: Result<T, ApiFailure>) -> Option<T> {
         .ok()
 }
 
-/// Reads every source. The applications only when their updates are to be notified here.
 async fn read(db: &SqlitePool, session: &Session, with_apps: bool) -> Found {
     let mut found = Found::default();
     if utils::is_real(Mode::Packages) {
@@ -254,7 +244,6 @@ async fn read(db: &SqlitePool, session: &Session, with_apps: bool) -> Found {
     found
 }
 
-/// One round, which mails what is new and, when the check is on, leaves the notification.
 async fn round(db: &SqlitePool, session: &Session, wanted: AutomaticCheck, seen: &mut Seen) {
     let with_apps = wanted.enabled()
         && !nas_app_manager::load_settings(db)
@@ -287,7 +276,6 @@ async fn round(db: &SqlitePool, session: &Session, wanted: AutomaticCheck, seen:
     }
 }
 
-/// Runs the checks for as long as the launcher does.
 pub async fn watch(db: SqlitePool, session: Session) {
     if !utils::is_real(Mode::Packages) && !utils::is_real(Mode::Apt) {
         return;

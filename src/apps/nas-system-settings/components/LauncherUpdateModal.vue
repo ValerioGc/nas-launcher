@@ -106,15 +106,14 @@ async function followTask() {
   }
 }
 
-/** Closes the applications and the session, then opens the login page of the new version. */
 async function leave() {
   await useShellStore().endSession();
   await logout().catch(() => globalThis.location.assign('/login'));
 }
 
 /**
- * Waits for the end of the update. The new launcher already answers before the NAS restarts, so the
- * versions count only once the NAS says that nothing is being installed or checked any more.
+ * The new launcher answers before the NAS restarts, so the versions count only once no update is
+ * under way.
  */
 async function followRestart() {
   try {

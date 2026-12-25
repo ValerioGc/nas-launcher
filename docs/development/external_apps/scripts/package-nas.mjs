@@ -1,15 +1,9 @@
 #!/usr/bin/env node
-// Assemble an already-built NAS release: one tar.gz plus its .sha256, laid out the way the
-// launcher unpacks it. Requires Node and GNU tar 1.29 or newer.
-//
-// Nothing here is specific to one project: the identity comes from nas-app.json and the binary
-// from Cargo, so an application adapts it with options instead of by editing the code. In a build
-// pipeline, after building the interface and the release binary:
+// Assembles a built NAS application into one reproducible tar.gz with its .sha256. The identity
+// comes from nas-app.json and the binary from Cargo. Requires Node and GNU tar 1.29 or newer.
 //
 //   node scripts/package-nas.mjs --version "$GITHUB_REF_NAME"
 //   node scripts/test-nas-package.mjs release-assets/*.tar.gz --expected-version "$GITHUB_REF_NAME"
-//
-// The archive is reproducible: the same tree produces the same bytes, whatever the clock says.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
@@ -72,8 +66,6 @@ try {
     if (!/^[A-Za-z0-9_-]{1,64}$/.test(id ?? '')) throw new Error(`Invalid app.id: ${id}`);
     if (!version) throw new Error('The manifest declares no app.version');
 
-    // Cargo parses its own manifest, including workspace-inherited versions, and names the binary
-    // it produces: neither is guessed from the directory.
     const metadata = JSON.parse(
       execFileSync(
         'cargo',
@@ -120,8 +112,7 @@ try {
     const asset = join(output, `${id}-${version}-linux-${process.arch}.tar.gz`);
     const staging = mkdtempSync(join(tmpdir(), 'nas-package-'));
     try {
-      // run.exec is read out of the manifest by the NAS and executed: it has to be a path inside
-      // the package here too, or this script would write outside its own staging directory.
+      // The NAS executes run.exec, which has to be a path inside the package.
       const executable = join(staging, packagePath(manifest.run?.exec, 'run.exec'));
       mkdirSync(dirname(executable), { recursive: true });
       copyFileSync(binary, executable);
@@ -139,9 +130,7 @@ try {
         // gzip writes the time of the build into its own header unless it is told not to.
         '--use-compress-program=gzip -n -9',
         '--format=posix',
-        // Two builds of the same tree produce the same archive: no owner, no build timestamp, one
-        // order. SOURCE_DATE_EPOCH is what a reproducible pipeline sets. The two times tar would
-        // otherwise record in a PAX header are the ones nobody chose and nobody reads.
+        // No owner, no build time and a fixed order make two builds of the same tree identical.
         '--pax-option=delete=atime,delete=ctime',
         '--sort=name',
         '--owner=0',

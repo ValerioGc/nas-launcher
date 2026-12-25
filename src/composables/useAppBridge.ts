@@ -33,15 +33,8 @@ import type { AppNotification } from '@/apps/nas-notification-manager/types';
 import type { PowerSettings } from '@/apps/nas-system-settings/types/power';
 
 /**
- * The conversation between the shell and the applications it shows in a frame.
- *
- * An external application is served under `/apps/<id>/`, on the origin of the console. This is the
- * one door the shell opens to it, and it is narrow on purpose, the shell tells an application how
- * it is being displayed, and the application may ask for a notification, for the notifications to
- * be described or for a window to be opened.
- *
- * **The origin is checked in both directions.** Going out, every message is addressed to the
- * application's own origin and never to `*`.
+ * The messages between the shell and the applications in their frames. Every message goes only to
+ * the origin of the application, never to `*`, and is accepted only from it.
  */
 
 const LOG_MANAGER = 'nas-log-manager';
@@ -49,11 +42,7 @@ const DISK_MANAGER = 'nas-disk-manager';
 const SECURITY_CENTER = 'nas-security-center';
 const NOTIFICATION_ID = /^\d{1,20}$/;
 
-/**
- * The frame of the widget nas-system-monitor draws in the drawer of the processes. It is kept
- * apart from the frame of its window, which may be open at the same time, and speaks for the
- * same application.
- */
+/** The frame of the processes widget, apart from the window of the same application. */
 export const MONITOR_WIDGET = `${SYSTEM_MONITOR}#widget`;
 
 /** The variable of the launcher behind each colour of the theme an application receives. */
@@ -71,7 +60,6 @@ function appOf(frame: string) {
   return frame.split('#')[0] ?? frame;
 }
 
-/** The message of one type an application sends. */
 type MessageOf<T extends AppMessage['type']> = Extract<AppMessage, { type: T }>;
 
 function navigateHttps(port: number) {
@@ -181,7 +169,6 @@ function notify(id: string, message: MessageOf<'notify'>) {
   }).catch(() => {});
 }
 
-/** Whether a request about a disk comes from nas-disk-manager and names a device. */
 function fromDisks(id: string, message: { requestId: unknown; device: unknown }) {
   return (
     id === DISK_MANAGER && validRequest(message.requestId) && typeof message.device === 'string'
@@ -234,11 +221,7 @@ export function useAppBridge() {
     return source ? new URL(source, globalThis.location.href).origin : '';
   }
 
-  /**
-   * How the launcher is showing the application: the resolved theme, the accent colour, the
-   * colours of the theme chosen for that type and the language. They are read from the document,
-   * where `useAppearance` puts them, rather than worked out a second time from the settings.
-   */
+  /** Read from the document, where `useAppearance` puts them. */
   function contextOf(id: string): AppContext {
     const root = document.documentElement;
     const accent =
@@ -269,10 +252,7 @@ export function useAppBridge() {
     }
   }
 
-  /**
-   * Does what the log manager asked with the session of the console, and hands back the outcome
-   * under the same request id. Its own process never reaches the launcher.
-   */
+  /** Runs the request with the session of the console and answers under the same id. */
   async function answer(
     id: string,
     type:
@@ -300,12 +280,11 @@ export function useAppBridge() {
     }
   }
 
-  /** Tells one application where it stands. Sent when its frame loads, and whenever it asks. */
+  /** Sent when its frame loads, and whenever it asks. */
   function announce(id: string) {
     post(id, { nas: APP_PROTOCOL, type: 'context', context: contextOf(id) });
   }
 
-  /** The same, to every open application */
   function broadcast() {
     for (const id of frames.keys()) {
       announce(id);
@@ -339,10 +318,7 @@ export function useAppBridge() {
     }
   }
 
-  /**
-   * Starts the first installed version 1 provider of a capability whose endpoint `accepts`, and
-   * gives the URL of that endpoint on the shell's origin.
-   */
+  /** The URL of the first installed provider whose endpoint `accepts`, once it runs. */
   async function startProvider(
     capability: string,
     accepts: (endpoint: string) => boolean,
@@ -575,10 +551,7 @@ export function useAppBridge() {
     );
   }
 
-  /**
-   * Any application may read when the NAS switches itself off and on, to plan its own work
-   * around it
-   */
+  /** Any application may read it, to plan its own work. */
   async function powerSchedule(id: string, message: MessageOf<'power-schedule'>) {
     if (!validRequest(message.requestId)) {
       return;
@@ -862,8 +835,7 @@ export function useAppBridge() {
   }
 
   window.addEventListener('message', receiveMessage);
-  // The appearance reaches the applications through the observer below, so only the name and the
-  // language are followed here.
+  // The appearance reaches the applications through the observer below.
   const stop = watch([locale, () => settings.general?.nasName], broadcast);
   const appearance = new MutationObserver(broadcast);
   appearance.observe(document.documentElement, {

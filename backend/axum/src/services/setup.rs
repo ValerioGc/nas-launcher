@@ -1,8 +1,5 @@
-//! Launcher provisioning after the setup wizard completes.
-//!
-//! The wizard configures credentials, the terminal account, and gateway access.
-//! It transfers the NAS name, language, and appearance over loopback. The launcher
-//! then installs applications marked for initial installation in the catalogue.
+//! What the launcher does once the wizard ends. It receives name, language and appearance of the
+//! NAS over loopback and installs the initial applications.
 
 use crate::{
     apps::services::nas_system_settings::{
@@ -21,11 +18,9 @@ use serde::{Deserialize, Serialize};
 use sqlx::SqlitePool;
 use std::path::Path;
 
-/// System-encryption and TPM status detected by the wizard during installation or updates.
 const SECURITY_STATE: &str = "/var/lib/nas-wizard/security";
 
-/// Whether the system is on LUKS and there is a TPM 2.0, as the wizard found them; `None` when it
-/// did not say (a development copy, or a NAS installed before it wrote the state).
+/// LUKS on the system and TPM 2.0 as the wizard found them, `None` when it did not say.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, utoipa::ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct SystemSecurity {
@@ -34,7 +29,6 @@ pub struct SystemSecurity {
 }
 
 impl SystemSecurity {
-    /// Something is known to be missing.
     pub fn unprotected(self) -> bool {
         self.system_encrypted == Some(false) || self.tpm == Some(false)
     }
@@ -92,9 +86,8 @@ pub async fn complete(
     if let Some(name) = input.nas_name {
         let previous = std::mem::replace(&mut general.nas_name, name.trim().to_owned());
         general.validate()?;
-        // A name the machine refuses must not stop the setup, which would leave the NAS without its
-        // interface. The settings keep the name the machine still has, since they show its address,
-        // and the notification says why and where to retry.
+        // A refused name must not stop the setup. The settings keep the current name of the
+        // machine, and the notification gives the reason.
         if let Err(failure) = apply_hostname(&general.nas_name).await {
             let notice = hostname_notice(&general.nas_name)
                 .detail("hostname", &failure.1, Some("nas-os-hostname.service"))
@@ -121,7 +114,6 @@ pub async fn complete(
     state(db).await
 }
 
-/// The warning for a NAS name the machine did not take during the setup.
 pub fn hostname_notice(name: &str) -> Notice {
     Notice::new(
         "hostnameNotApplied",
@@ -168,12 +160,10 @@ async fn read_security(path: &Path) -> SystemSecurity {
         .unwrap_or_default()
 }
 
-/// The security of the machine as the wizard found it.
 pub async fn system_security() -> SystemSecurity {
     read_security(Path::new(SECURITY_STATE)).await
 }
 
-/// Records the initial system-encryption or TPM status warning once.
 pub async fn report_security(db: &SqlitePool) {
     report_security_state(db, Path::new(SECURITY_STATE)).await;
 }

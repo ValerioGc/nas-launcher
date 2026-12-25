@@ -3,10 +3,6 @@ import { request } from '@/api/client';
 import { t } from '@/i18n';
 import { failureMessage } from '@/utils/failureMessage';
 
-/**
- * Composable for managing a resource with HTTP requests, including loading, error, and busy states.
- * @template T - The type of the resource data.
- */
 export function useResource<T>(path: string | (() => string), initial: T) {
   const data = ref(initial) as Ref<T>;
   const loading = ref(false);
@@ -14,9 +10,6 @@ export function useResource<T>(path: string | (() => string), initial: T) {
   const error = ref('');
   let version = 0;
 
-  /**
-   * Loads the resource data from the server and updates the reactive state accordingly.
-   */
   async function load() {
     const current = ++version;
     loading.value = true;
@@ -37,15 +30,7 @@ export function useResource<T>(path: string | (() => string), initial: T) {
     }
   }
 
-  /**
-   * Performs an action on the resource by sending an HTTP request to the specified endpoint.
-   * @param endpoint The API endpoint to send the request to.
-   * @param method The HTTP method to use for the request (default is 'POST').
-   * @param body The request body, if any.
-   * @param timeoutMs How long to wait. Joining a wireless network takes more than the ten seconds
-   * that are enough for everything else.
-   * @returns A promise that resolves to true if the action was successful, or false if it failed.
-   */
+  /** `timeoutMs` serves the slow requests, such as joining a wireless network. */
   async function act(endpoint: string, method = 'POST', body?: unknown, timeoutMs?: number) {
     if (busy.value) {
       return false;

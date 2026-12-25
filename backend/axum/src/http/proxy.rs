@@ -1,5 +1,4 @@
-//! Routes `/apps/<id>/…` to the unix socket of that application, on the launcher's own address.
-//! Who reaches the NAS reaches its applications.
+//! Routes `/apps/<id>/…` to the unix socket of that application.
 use crate::{
     http::error::ApiFailure,
     services::{
@@ -28,7 +27,6 @@ const SOCKET_PATH_LIMIT: usize = 107;
 
 const LOCAL_USER: &str = "local";
 
-/// Application proxy prefix under `/apps/<id>/`.
 pub const PREFIX: &str = "/apps/";
 
 const HOP_BY_HOP: [&str; 8] = [
@@ -42,7 +40,6 @@ const HOP_BY_HOP: [&str; 8] = [
     "upgrade",
 ];
 
-/// Routes a request under `/apps/<id>/` to that application, or lets the launcher answer.
 pub async fn app_proxy(request: Request, next: Next) -> Response {
     let Some(rest) = request.uri().path().strip_prefix(PREFIX) else {
         return next.run(request).await;
@@ -95,7 +92,6 @@ fn websocket(headers: &HeaderMap) -> bool {
     has(header::UPGRADE, "websocket") && has(header::CONNECTION, "upgrade")
 }
 
-/// Joins the browser and the application once both sides have switched protocol.
 async fn tunnel(browser: OnUpgrade, application: OnUpgrade) {
     if let (Ok(browser), Ok(application)) = (browser.await, application.await) {
         let _ = tokio::io::copy_bidirectional(

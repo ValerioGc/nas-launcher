@@ -24,10 +24,7 @@ function isAccount(value: unknown): value is AccountInfo {
   );
 }
 
-/**
- * One request to the routes of the account on the gateway. `confirmation` is the code of
- * `confirmPassword`, for what needs the password again.
- */
+/** `confirmation` is the code of `confirmPassword`. */
 async function call(
   path: string,
   options: { method?: string; body?: unknown; confirmation?: string } = {},
@@ -88,7 +85,6 @@ export async function changePassword(password: string, confirmation: string): Pr
   await call(`${ACCOUNT_URL}/password`, { method: 'PUT', body: { password }, confirmation });
 }
 
-/** Sends the code that verifies `email` as the recovery address. */
 export async function requestEmail(email: string, confirmation: string): Promise<void> {
   await call(`${ACCOUNT_URL}/email`, { method: 'POST', body: { email }, confirmation });
 }
@@ -97,7 +93,6 @@ export async function verifyEmail(code: string): Promise<AccountInfo> {
   return accountOf(await call(`${ACCOUNT_URL}/email/verify`, { method: 'POST', body: { code } }));
 }
 
-/** Turns the reset of the password by mail on or off. */
 export async function setRecovery(enabled: boolean, confirmation: string) {
   return accountOf(
     await call(`${ACCOUNT_URL}/recovery`, { method: 'PUT', body: { enabled }, confirmation }),
@@ -136,7 +131,6 @@ export async function resetPassword(
   await call(`${RECOVERY_URL}/reset`, { method: 'POST', body: { username, code, password } });
 }
 
-/** Whether the Email app is installed and has an SMTP server and a sender. */
 export function mailStatus(): Promise<MailStatus> {
   return request<MailStatus>('/mail/status');
 }

@@ -78,7 +78,6 @@ pub struct Settings {
     pub custom: ScanOptions,
     pub schedules: Vec<Schedule>,
 }
-/// Scans quarantine infected files by default.
 impl Default for Settings {
     fn default() -> Self {
         Self {

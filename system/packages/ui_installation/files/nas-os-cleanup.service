@@ -1,6 +1,4 @@
-# Runs a validated cleanup request through nas-os-axum --cleanup-job.
-# The helper reads the request from /var/lib/nas-os, measures or executes an
-# allowed operation, and writes the result. The launcher starts the unit explicitly.
+# Runs a validated cleanup request of the launcher through nas-os-axum --cleanup-job.
 
 [Unit]
 Description=Cleanup of the system requested by the NAS Cleanup app
@@ -10,9 +8,7 @@ After=local-fs.target
 Type=oneshot
 ExecStart=/usr/bin/flock /run/nas-os-cleanup.lock /usr/local/bin/nas-os-axum --cleanup-job
 TimeoutStartSec=2h
-# Uses host temporary directories and permits apt to remove kernels and modules.
-# A private temporary directory or read-only /usr would prevent these operations.
-# Network access is unnecessary.
+# It cleans the temporary folders of the host, and apt removes kernels under /usr.
 PrivateTmp=no
 NoNewPrivileges=yes
 ProtectKernelTunables=yes

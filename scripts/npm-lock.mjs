@@ -1,10 +1,5 @@
-// Keeps package-lock.json, the lockfile the pipelines install from with `npm ci`, in step with
-// package.json while the project is installed locally with pnpm.
-//
-//   node scripts/npm-lock.mjs --sync     # rewrites the lockfile, installs nothing
-//   node scripts/npm-lock.mjs --check    # fails when package.json asks for what the lock lacks
-//
-// pnpm runs the --sync as `postinstall` after an install that changes something.
+// Keeps package-lock.json, used by `npm ci` in the pipelines, in step with package.json while pnpm
+// installs locally. --sync rewrites it (also as `postinstall`), --check only compares.
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';

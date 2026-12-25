@@ -25,7 +25,6 @@ fn release(name: &str, version: &'static str) -> Release {
     }
 }
 
-/// Puts the engine on the machine at that version, or takes it away.
 fn installed(machine: &Machine, version: Option<&str>) {
     let path = machine.root.join("versions/nas-cipher");
     match version {
@@ -41,7 +40,6 @@ fn installed(machine: &Machine, version: Option<&str>) {
     }
 }
 
-/// A reason of the helper, written at the time given.
 fn reason(machine: &Machine, text: &str, written: SystemTime) {
     let path = machine.root.join("cipher-status");
     std::fs::write(&path, text).expect("status");

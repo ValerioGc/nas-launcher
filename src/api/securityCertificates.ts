@@ -1,11 +1,7 @@
 import { confirmed, gateway, password, record } from '@/api/securityDevices';
 import type { SecurityCertificateRequest } from '@/types/types';
 
-/**
- * What the security center may do to the certificate HTTPS answers with, through the shell: the
- * routes of the gateway, with the session of the console. Every change needs the password again,
- * which the shell checks with the gateway. What the application sends is checked here first.
- */
+/** Requests about the HTTPS certificate, checked here. Every change needs the password again. */
 
 type Call = () => Promise<unknown>;
 
@@ -83,7 +79,6 @@ function saveHttps(payload: unknown): Call | null {
     confirmed('/auth/https', { method: 'PUT', body: JSON.stringify({ port, force }) }, given);
 }
 
-/** Each request about the certificate, and the call it becomes for what it sent. */
 export const CERTIFICATE_CALLS: Record<
   SecurityCertificateRequest,
   (payload: unknown) => Call | null

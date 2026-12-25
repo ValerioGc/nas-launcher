@@ -20,7 +20,6 @@ const process = computed(() => recoverableProcess(props.item));
 const busy = ref(false);
 const outcome = ref('');
 
-/** Restarts the process, unless it answers again by the time the launcher checks. */
 async function recover() {
   if (!process.value || busy.value) {
     return;

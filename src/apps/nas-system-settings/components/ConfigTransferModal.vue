@@ -106,8 +106,8 @@ async function chosen(event: Event) {
 }
 
 /**
- * The password checked by the gateway, the configuration from the launcher, the sign-in rule from
- * the gateway, encrypted here when a password for the file was given, and saved as a file.
+ * Password checked by the gateway, configuration from the launcher and sign-in rule from the
+ * gateway, all encrypted here when the file has a password.
  */
 async function exportConfig() {
   const code = await confirmPassword(password.value);
@@ -123,7 +123,6 @@ async function exportConfig() {
   saved.value = saveConfigFile(await writeConfig({ config, signIn }, filePassword.value));
 }
 
-// Handles the import of a configuration file, verifying the password if necessary and applying the settings.
 async function importConfig(text: string) {
   const content = await readConfig(text, filePassword.value);
   const code = await confirmPassword(password.value);

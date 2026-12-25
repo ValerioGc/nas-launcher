@@ -1,8 +1,5 @@
-//! Syncthing firewall access for applications granted `network:sync`.
-//!
-//! Applications report active sync through `PUT /api/apps/self/sync`. The launcher
-//! persists markers in `sync-ports/<id>` and starts a privileged helper. The helper
-//! reconciles fixed Syncthing ports in the local-network `nas_sync` firewall set.
+//! Ports of Syncthing for the applications with `network:sync`. An application reports its active
+//! sync, and a root helper opens the fixed ports in the `nas_sync` set of the firewall.
 
 use crate::{
     http::error::ApiFailure,
@@ -23,7 +20,6 @@ static APPLY: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 const UNIT: &str = "nas-os-sync-ports.service";
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(30);
 
-/// Whether the manifest may open the ports of the sync.
 pub fn may_sync(manifest: &Manifest) -> bool {
     manifest.network.iter().any(|kind| kind == "sync")
 }
@@ -40,7 +36,6 @@ async fn run() -> Result<(), ApiFailure> {
         })
 }
 
-/// Persists sync state and retries unapplied firewall requests.
 pub async fn declare(id: &str, active: bool) -> Result<(), ApiFailure> {
     if !manifest::read(id).await.is_some_and(|app| may_sync(&app)) {
         return Err(ApiFailure::forbidden(format!(
@@ -85,14 +80,12 @@ async fn apply_request(
     apply.await
 }
 
-/// Reconciles sync firewall access at startup and after sync-capable application installation.
 pub async fn sync(manifests: &[Manifest]) {
     if manifests.iter().any(may_sync) {
         refresh().await;
     }
 }
 
-/// The ports as the requests say, with a failure only in the journal.
 pub async fn refresh() {
     if !utils::is_real(Mode::Apps) {
         return;
@@ -102,7 +95,6 @@ pub async fn refresh() {
     }
 }
 
-/// Closes what a removed application had open.
 pub async fn revoke(id: &str) {
     if !utils::is_real(Mode::Apps) || !manifest::is_identifier(id) {
         return;

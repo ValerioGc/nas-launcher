@@ -150,7 +150,6 @@ fn default_theme() -> String {
     "default".to_owned()
 }
 
-/// Valid theme ID containing lowercase letters and hyphens.
 pub fn is_theme_id(id: &str) -> bool {
     (1..=32).contains(&id.len())
         && id
@@ -185,7 +184,6 @@ pub struct General {
     pub background: Background,
 }
 
-/// Allowlist of wallpaper paths accepted from the UI.
 const WALLPAPERS: [&str; 6] = [
     "/wallpapers/landscape.svg",
     "/wallpapers/waves.svg",
@@ -199,7 +197,6 @@ fn default_nas_name() -> String {
     "nas".to_owned()
 }
 
-/// Whether a name can be the hostname of the NAS.
 fn is_nas_name(name: &str) -> bool {
     name.len() <= 63
         && name
@@ -342,8 +339,7 @@ pub async fn load_power(db: &SqlitePool) -> Result<Power, ApiFailure> {
     settings::read(db, Section::Power).await
 }
 
-/// The name of the NAS as the hostname of the machine, through `nas-os-hostname.service`, where
-/// `NAS_HOSTNAME_MODE` is real. The name is checked already.
+/// Sets the checked name as the hostname of the machine, where `NAS_HOSTNAME_MODE` is real.
 pub async fn apply_hostname(name: &str) -> Result<(), ApiFailure> {
     if !utils::is_real(Mode::Hostname) {
         return Ok(());
@@ -369,7 +365,6 @@ pub fn machine_name(hostname: &str) -> Option<String> {
     is_nas_name(name).then(|| name.to_owned())
 }
 
-/// The result of the hostname unit, with the reason its helper wrote when there is one.
 pub fn hostname_outcome(
     started: Result<(), String>,
     written: Option<&str>,
@@ -400,8 +395,7 @@ pub async fn save_access(db: &SqlitePool, input: Access) -> Result<Access, ApiFa
     Ok(input)
 }
 
-/// Hands the minutes of the screen to `nas-os-screen.service`, which reads them beside the
-/// database. A screen that cannot read them goes dark after the default.
+/// Hands the minutes to `nas-os-screen.service`, which uses its default when it cannot read them.
 pub async fn apply_screen(minutes: u16) {
     let Some(path) = database::beside("screen-off-minutes") else {
         return;

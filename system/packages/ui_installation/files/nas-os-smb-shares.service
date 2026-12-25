@@ -1,6 +1,4 @@
-# Applies validated application share requests through apply-smb-shares.sh.
-# The helper updates Samba configuration and enables TCP 445 on the local network
-# while folders are shared. The launcher starts it after share changes and at startup.
+# Applies the shared folders through apply-smb-shares.sh, started by the launcher.
 
 [Unit]
 Description=Folders of the NAS shared on the local network

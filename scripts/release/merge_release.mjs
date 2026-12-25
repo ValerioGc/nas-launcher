@@ -25,10 +25,7 @@ const dryRun = process.argv.includes('--dry-run');
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 const parse = (version) => version.replace(/^v/, '').split('-')[0].split('.').map(Number);
 
-/**
- * The last release tag, or `null` before the first release. `git describe` fails when there is no
- * tag at all, which is not an error here: it is where every repository starts.
- */
+/** `git describe` fails without tags, which only means no release yet. */
 function latestTag() {
   try {
     return execFileSync('git', ['describe', '--tags', '--abbrev=0', '--match', 'v*'], {
@@ -40,10 +37,7 @@ function latestTag() {
   }
 }
 
-/**
- * The package version when it is already ahead of the last tag, otherwise the next `bump`. The
- * first release is the package version as it stands.
- */
+/** The package version when it is ahead of the last tag, otherwise the next `bump`. */
 export function nextVersion(current, latest, bump) {
   if (!['major', 'minor', 'patch'].includes(bump)) {
     throw new Error(`Unknown release type "${bump}": use patch, minor or major.`);

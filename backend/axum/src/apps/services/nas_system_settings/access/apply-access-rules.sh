@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# Applies validated NAS access rules through nftables.
-# Reads normalized addresses or CIDR ranges from the launcher request file.
-# Supports IPv4 and IPv6 entries.
+# Applies the access rules validated by the launcher through nftables, for IPv4 and IPv6.
 # Runs as root through nas-os-firewall.service.
 
 set -uo pipefail

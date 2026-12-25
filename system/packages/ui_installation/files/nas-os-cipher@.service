@@ -1,6 +1,4 @@
-# Installs, updates, turns on, turns off or removes the encryption engine nas-cipher, on a request
-# of the Security Center or during the update of the NAS. The instance names the action. The unit
-# is not enabled, the launcher starts each action explicitly.
+# Changes the encryption engine nas-cipher as the instance says, started by the launcher.
 
 [Unit]
 Description=nas-os: %i the encryption engine

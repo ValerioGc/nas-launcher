@@ -45,7 +45,6 @@ impl InstallContext {
     }
 }
 
-/// Package directory shared with [`crate::services::manifest`].
 pub fn apps_directory() -> PathBuf {
     if let Ok(configured) = std::env::var("NAS_APPS_DIR") {
         return PathBuf::from(configured);
@@ -95,8 +94,7 @@ pub async fn offers(db: &SqlitePool) -> Result<Vec<Offer>, ApiFailure> {
         .collect())
 }
 
-/// Queries the latest release for each catalogue application. With `recent`, a release read in the
-/// last minutes is used again instead of a new request.
+/// With `recent`, a release read in the last minutes is used instead of a new request.
 pub async fn check(db: &SqlitePool, recent: bool) -> Result<Vec<Offer>, ApiFailure> {
     if !utils::is_real(Mode::Packages) {
         return Err(disabled());
@@ -141,7 +139,6 @@ pub async fn check(db: &SqlitePool, recent: bool) -> Result<Vec<Offer>, ApiFailu
     Ok(found)
 }
 
-/// The notice of the offers that have a newer release, when some have.
 pub fn updates_notice(found: &[Offer]) -> Option<Notice> {
     let updates = found.iter().filter(|offer| offer.update_available).count();
     if updates == 0 {
@@ -164,7 +161,6 @@ pub fn updates_notice(found: &[Offer]) -> Option<Notice> {
     )
 }
 
-/// Creates a notification when some of the offers have a newer release.
 pub async fn announce(db: &SqlitePool, found: &[Offer]) {
     if let Some(notice) = updates_notice(found) {
         notifications::announce(db, "nas-app-manager", Tone::Info, notice).await;
@@ -262,7 +258,6 @@ async fn trace(path: &std::path::Path, text: &str) {
     let _ = file.write_all(b"\n\n").await;
 }
 
-/// The asset of `release` the catalogue names for `app`, written down in the log of the task.
 async fn select_asset(
     app: &CatalogueApp,
     release: &forge::Release,
@@ -295,8 +290,8 @@ async fn select_asset(
     Ok(asset)
 }
 
-/// Checks the downloaded `archive` against the checksum the release published beside it. Without
-/// one the package goes in unverified, and an interactive install says so in a notification.
+/// Without a published checksum the package goes in unverified, and an interactive install says so
+/// in a notification.
 async fn verify_published(
     db: &SqlitePool,
     app: &CatalogueApp,
@@ -335,9 +330,7 @@ async fn verify_published(
     Ok(())
 }
 
-/// Validates and applies package requirements before replacing an installation.
-/// Debian dependencies are installed before path grants. Unsupported requests
-/// are rejected without installing the application.
+/// The Debian packages go before the grants, and an unsupported request refuses the application.
 async fn prepare_unpacked(
     db: &SqlitePool,
     app: &CatalogueApp,
@@ -376,8 +369,7 @@ async fn prepare_unpacked(
     Ok(())
 }
 
-/// Puts the unpacked `staging` in the place of the installed version, which is set aside first and
-/// put back if the new one cannot take its place.
+/// The installed version is set aside and put back when the new one cannot take its place.
 async fn swap_into_place(
     root: &std::path::Path,
     id: &str,
@@ -392,7 +384,6 @@ async fn swap_into_place(
             .map_err(|error| format!("cannot set the previous version aside: {error}"))?;
     }
     if let Err(error) = tokio::fs::rename(staging, &target).await {
-        // Put back what was working before giving up.
         let _ = tokio::fs::rename(&previous, &target).await;
         return Err(format!("cannot put the new version in place: {error}"));
     }
@@ -480,7 +471,6 @@ fn missing_asset(app: &CatalogueApp, release: &forge::Release, wanted: &str) -> 
     )
 }
 
-/// Compares the archive with the checksum published beside it.
 pub async fn verify_against(
     published: &forge::Asset,
     archive: &std::path::Path,
@@ -515,7 +505,6 @@ async fn verify_against_logged(
     Ok(())
 }
 
-/// SHA-256 of a file
 async fn digest(path: &std::path::Path) -> Result<String, String> {
     use sha2::{Digest, Sha256};
     use tokio::io::AsyncReadExt;

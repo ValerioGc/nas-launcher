@@ -1,9 +1,5 @@
-//! Validated external-disk ejection and persistent removal locks.
-//!
-//! The launcher rejects locked disks and submits requests to a privileged helper.
-//! The helper revalidates disk identity, unmounts Explorer views before raw mounts,
-//! detaches the device, and republishes the remaining volumes. System disks are
-//! excluded. Locks are stored by filesystem UUID and survive device-name changes.
+//! Ejects external disks through a root helper, which checks the disk again and unmounts the views
+//! of Explorer first. Disks marked as not removable are refused, by the UUID of their filesystem.
 
 use super::{
     contains_system,
@@ -84,7 +80,6 @@ fn external_inventory(
         .collect()
 }
 
-/// Connected external devices for the header, including unmounted and unformatted disks.
 pub async fn external_disks(db: &SqlitePool) -> Result<Vec<ExternalDisk>, ApiFailure> {
     let locked = locks(db).await?;
     tokio::task::spawn_blocking(move || {
@@ -120,12 +115,10 @@ fn contains(block: &Device, name: &str) -> bool {
             .any(|child| contains(child, name))
 }
 
-/// The whole disk that holds `device` in a tree of `lsblk`.
 pub(super) fn disk_of<'a>(devices: &'a [Device], device: &str) -> Option<&'a Device> {
     devices.iter().find(|disk| contains(disk, device))
 }
 
-/// The UUIDs of the filesystems on a disk, in lower case.
 pub(super) fn uuids(block: &Device) -> Vec<String> {
     let mut found: Vec<String> = block
         .uuid
@@ -139,7 +132,6 @@ pub(super) fn uuids(block: &Device) -> Vec<String> {
     found
 }
 
-/// Reports whether a disk is non-removable or contains system filesystems.
 pub(super) fn ejectable(disk: &Device, system_uuids: &HashSet<String>) -> Result<(), String> {
     if disk.kind != "disk" || !external(disk) {
         return Err("only an external disk can be ejected".to_owned());
@@ -174,7 +166,6 @@ pub(super) fn mountpoints(block: &Device) -> Vec<String> {
     found
 }
 
-/// The disk of the request, read again, and what is on it.
 fn inspect(device: &str, system_uuids: &HashSet<String>) -> Result<Device, String> {
     if !valid_device_name(device) {
         return Err("invalid device".to_owned());
@@ -187,7 +178,6 @@ fn inspect(device: &str, system_uuids: &HashSet<String>) -> Result<Device, Strin
     Ok(disk)
 }
 
-/// The UUIDs marked as not removable.
 pub async fn locks(db: &SqlitePool) -> Result<Vec<String>, ApiFailure> {
     sqlx::query_scalar("SELECT uuid FROM storage_locks ORDER BY uuid")
         .fetch_all(db)
@@ -195,7 +185,6 @@ pub async fn locks(db: &SqlitePool) -> Result<Vec<String>, ApiFailure> {
         .map_err(|_| ApiFailure::unavailable("the marks of the disks cannot be read"))
 }
 
-/// Marks the disk of a filesystem as not removable, or removable again.
 pub async fn set_lock(db: &SqlitePool, input: LockRequest) -> Result<Vec<String>, ApiFailure> {
     let uuid = input.uuid.to_ascii_lowercase();
     if !(1..=64).contains(&uuid.len())
@@ -221,7 +210,6 @@ pub async fn set_lock(db: &SqlitePool, input: LockRequest) -> Result<Vec<String>
     locks(db).await
 }
 
-/// Checks the request, refuses a disk marked as not removable, and has the root unit eject it.
 pub async fn eject(db: &SqlitePool, input: EjectRequest) -> Result<(), ApiFailure> {
     if !valid_device_name(&input.device) {
         return Err(ApiFailure::bad("invalid device"));
@@ -280,8 +268,8 @@ pub async fn eject(db: &SqlitePool, input: EjectRequest) -> Result<(), ApiFailur
     Err(ApiFailure::unavailable(reason))
 }
 
-/// Unmounts every volume of the disk and detaches it from the kernel. A disk with no `delete` in
-/// sysfs (some card readers) stays attached, unmounted, which is as safe to unplug.
+/// A disk without `delete` in sysfs, as some card readers, stays attached but unmounted, which is
+/// as safe to unplug.
 fn detach(disk: &Device, log: &Path) -> Result<(), String> {
     output_logged("sync", &[], log)?;
     for mountpoint in mountpoints(disk) {
@@ -305,8 +293,6 @@ fn detach(disk: &Device, log: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Revalidates the request as root, unmounts and detaches the disk, then refreshes volume
-/// state.
 pub async fn eject_reported(path: &Path) -> Result<(), String> {
     let result = run_reported(path).await;
     if let Err(reason) = &result {

@@ -16,9 +16,6 @@ import PowerPlanningTab from './components/tabs/PowerPlanningTab.vue';
 import SystemUpdatesTab from './components/tabs/SystemUpdatesTab.vue';
 import RecoverySettingsTab from './components/tabs/RecoverySettingsTab.vue';
 
-/**
- * Global settings sections configuration
- */
 const sections = [
   {
     id: 'general',

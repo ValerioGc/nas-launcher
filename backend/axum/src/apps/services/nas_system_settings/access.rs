@@ -134,7 +134,6 @@ pub async fn list(db: &SqlitePool) -> Result<Vec<Rule>, ApiFailure> {
         .collect())
 }
 
-/// The value and the label of a rule as they are stored, or why the rule is refused.
 pub fn checked(input: &NewRule) -> Result<(String, &str), ApiFailure> {
     let value = normalise(input.kind, &input.value)?;
     let label = input.label.trim();
@@ -181,8 +180,7 @@ pub async fn remove(db: &SqlitePool, id: &str) -> Result<Vec<Rule>, ApiFailure> 
     Ok(rules)
 }
 
-/// The saved rules as the guard checks them on every request. They are read once and read again
-/// only after a change, so a request costs no query.
+/// Keeps the saved rules in memory, so a request costs no query.
 #[derive(Clone, Default)]
 pub struct AccessRules(Arc<RwLock<Cached>>);
 
@@ -217,7 +215,6 @@ impl AccessRules {
         allowed(&rules, address)
     }
 
-    /// Drops the list after the rules changed in the database.
     pub fn changed(&self) {
         if let Ok(mut cache) = self.0.write() {
             cache.generation += 1;
@@ -249,7 +246,6 @@ struct AccessPreferences {
     notify_failures: bool,
 }
 
-/// Dispatches sign-in failures to the mail application and optionally records a notification.
 pub async fn record_failure(db: &SqlitePool, address: Option<IpAddr>, field: &str) -> bool {
     let from = address.map_or_else(
         || "an unknown address".to_owned(),

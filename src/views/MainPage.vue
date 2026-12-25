@@ -44,7 +44,6 @@ const processesVisible = widgetModel('processes');
 // The windows of the applications and the widget of the processes speak through one bridge.
 provide(APP_BRIDGE, useAppBridge());
 
-// The processes widget is drawn by nas-system-monitor
 const monitorInstalled = computed(() => apps.apps.some((app) => app.id === SYSTEM_MONITOR));
 watch(monitorInstalled, (installed) => {
   if (!installed && openWidget.value === 'processes') {
@@ -62,13 +61,6 @@ const background = computed(() =>
   settings.general ? backgroundStyle(settings.general.background) : {},
 );
 
-/**
- * Reports a failure by displaying a notification with an optional retry action.
- * @param id The unique identifier for the notification.
- * @param message A reactive function that returns the error message.
- * @param title The title of the notification.
- * @param retry A function to retry the failed action.
- */
 function reportFailure(id: string, message: () => string, title: string, retry: () => unknown) {
   watch(message, (text) => {
     if (text) {

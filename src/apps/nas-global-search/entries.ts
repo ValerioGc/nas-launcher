@@ -18,12 +18,6 @@ function matches(query: string, ...texts: string[]) {
   return texts.some((text) => normalize(text).includes(wanted));
 }
 
-/**
- * The applications whose name or description contains the query.
- * @param apps - The applications of the shell.
- * @param query - What was typed.
- * @param origin - Only system or only installed applications, or both.
- */
 export function appEntries(apps: ShellApp[], query: string, origin: AppOrigin): SearchEntry[] {
   return apps
     .filter((app) => app.id !== SEARCH_APP_ID)
@@ -39,11 +33,6 @@ export function appEntries(apps: ShellApp[], query: string, origin: AppOrigin): 
     .filter((entry) => matches(query, entry.title, entry.detail));
 }
 
-/**
- * The settings entries whose label or section contains the query.
- * @param query - What was typed.
- * @param section - Only one section, or all of them.
- */
 export function settingEntries(query: string, section: SettingsSection | ''): SearchEntry[] {
   return settingsEntries
     .filter((entry) => !section || entry.section === section)
@@ -59,11 +48,7 @@ export function settingEntries(query: string, section: SettingsSection | ''): Se
     .filter((entry) => matches(query, entry.title, entry.detail));
 }
 
-/**
- * A file found by a provider. Its `target` becomes the query string the provider opens on, and
- * anything else is ignored.
- * @param result - The file.
- */
+/** `target` becomes the query string the provider opens on, anything else is ignored. */
 export function fileEntry(result: SearchResult): SearchEntry {
   return {
     key: `file:${result.id}`,

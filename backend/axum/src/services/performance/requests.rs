@@ -1,6 +1,5 @@
-//! Counts the requests the launcher carries to every application, only while the tracing runs. The
-//! counts stay in memory and reach the database of the tracing once a minute. Names of files and
-//! parameters are never kept, only the application, the time and whether it failed.
+//! Counts the requests of every application while the tracing runs, written once a minute. File
+//! names and parameters are never kept.
 
 use super::store::{self, Requests, MINUTE_MS};
 use crate::utils::now_ms;
@@ -35,7 +34,6 @@ pub async fn running() -> bool {
         .is_ok_and(|metadata| metadata.is_dir())
 }
 
-/// Whether the time of this request is worth counting.
 pub fn measured(headers: &HeaderMap) -> bool {
     if !ENABLED.load(Ordering::Relaxed) || headers.contains_key(header::UPGRADE) {
         return false;
@@ -82,7 +80,6 @@ pub fn take() -> Vec<(String, Requests)> {
         .unwrap_or_default()
 }
 
-/// Once a minute follows the state of the tracing and writes the counts of the minute.
 pub async fn keep() {
     let mut every = tokio::time::interval(FLUSH_EVERY);
     every.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);

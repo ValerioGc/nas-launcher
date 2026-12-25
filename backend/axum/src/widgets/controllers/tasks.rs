@@ -1,5 +1,3 @@
-//! Task routes; operation state belongs to [`crate::widgets::services::tasks`].
-
 use crate::{
     http::{error::ApiFailure, extract::ValidJson, reply::Removed, state::AppState},
     widgets::services::tasks::{self, NewTask, Task, TaskUpdate},

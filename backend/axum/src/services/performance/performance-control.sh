@@ -1,12 +1,8 @@
 #!/usr/bin/env bash
-# Turns the performance tracing and the watchdog of launcher and gateway on or off, on a request of
-# the System Monitor through the launcher. Runs as root in nas-os-performance@<action>.service.
+# Turns the performance tracing and the watchdog of launcher and gateway on or off.
+# Runs as root through nas-os-performance@<action>.service, with trace-on, trace-off, watchdog-on or
+# watchdog-off. From a console or over SSH:
 #
-#   trace-on | trace-off        starts and enables, or stops and disables, nas-os-trace.service
-#   watchdog-on | watchdog-off  adds or removes WatchdogSec= on launcher and gateway, from their
-#                               next start
-#
-# From a console or over SSH the same script turns everything off:
 #   sudo /usr/local/lib/nas-os/performance-control.sh trace-off
 #   sudo /usr/local/lib/nas-os/performance-control.sh watchdog-off
 set -euo pipefail

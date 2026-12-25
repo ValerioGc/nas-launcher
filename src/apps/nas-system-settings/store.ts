@@ -9,9 +9,6 @@ export const useSettingsStore = defineStore('settings', () => {
   const error = ref('');
   const saving = ref(false);
 
-  /**
-   * Load general settings from the server.
-   */
   async function load() {
     error.value = '';
 
@@ -23,11 +20,6 @@ export const useSettingsStore = defineStore('settings', () => {
     }
   }
 
-  /**
-   * Save general settings
-   * @param value - The general settings to be saved.
-   * @returns A boolean indicating whether the save operation was successful.
-   */
   async function save(value: GeneralSettings) {
     if (saving.value) {
       return false;

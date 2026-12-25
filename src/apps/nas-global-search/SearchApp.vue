@@ -138,10 +138,7 @@ function reset() {
   loading.value = false;
 }
 
-/**
- * Searches the files again, after a pause, when the query, the scope or a file filter changes.
- * Applications and settings are found at once, without a request.
- */
+/** The files are searched after a pause, applications and settings at once. */
 watch([query, scope, fileType, extension], () => {
   lastRequest += 1;
   search.cancel();

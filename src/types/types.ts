@@ -1,16 +1,7 @@
-/**
- * Launcher types.
- */
 import type { Component } from 'vue';
 
-/**
- * Languages supported by the launcher.
- */
 export type Locale = 'it' | 'en';
 
-/**
- * An application installed on the system.
- */
 export interface InstalledApp {
   id: string;
   name: string;
@@ -20,21 +11,13 @@ export interface InstalledApp {
   category?: string | null;
 }
 
-/**
- * How the shell displays an application.
- * `fullscreen`: occupies the area under the top bar and uses `AppView` for its frame.
- * `modal`: overlays the desktop and extends `CommonModal`.
- */
+/** `fullscreen` fills the area under the top bar, `modal` overlays the desktop. */
 export type AppPresentation = 'fullscreen' | 'modal';
 
-/**
- * Where the interface comes from. An internal application is compiled into the launcher, while an external one
- * is served by its own process and lives in an iframe. The shell opens them in the same way.
- */
+/** Compiled into the launcher, or served by its own process in an iframe. */
 export type AppSource =
   { kind: 'internal'; component: Component } | { kind: 'external'; url: string };
 
-// Definition of an application entry in the registry.
 export interface AppEntry {
   label: string;
   presentation: AppPresentation;
@@ -42,17 +25,10 @@ export interface AppEntry {
   source: AppSource;
 }
 
-/**
- * An application installed along with what the shell needs to open it.
- */
 export interface ShellApp extends InstalledApp {
   entry: AppEntry;
 }
 
-/**
- * A desktop icon. The backend saves it in the database.
- * `kind` distinguishes applications from folders
- */
 export interface DesktopShortcut {
   kind: 'app' | 'folder';
   target: string;
@@ -69,24 +45,18 @@ export interface DesktopItem {
   available: boolean;
 }
 
-// A folder in the application menu.
 export interface MenuFolder {
   id: string;
   name: string;
 }
 
-// Common settings for the header's popup widgets.
 export interface WidgetSettings {
   pollingSeconds: number;
 }
 
-// System actions offered by the header.
 export type SystemCommand = 'restart' | 'shutdown' | 'logout';
 
-/**
- * What a restart or a shutdown would interrupt (the operations of the applications, by name) or has
- * to wait for (the jobs of root: update, apt, initialize, rename, eject, packages).
- */
+/** Operations a restart would interrupt, by name, and jobs of root it has to wait for. */
 export interface PowerBusy {
   tasks: string[];
   jobs: string[];
@@ -97,11 +67,9 @@ export interface SystemAction {
   icon: string;
 }
 
-// The tone of an alert (determines icon and color).
 export type AlertTone = 'info' | 'success' | 'warning' | 'error';
 
-// One of the steps the launcher runs on its own once the wizard has configured the NAS: an
-// application the catalogue wants installed from the start.
+// A step the launcher runs once the wizard has configured the NAS.
 export interface SetupStep {
   id: string;
   kind: 'app';
@@ -128,7 +96,6 @@ export interface SignInPolicy {
   lockMinutes: number;
 }
 
-// Result of a login attempt
 export type LoginResult =
   | { success: true; username: string }
   | {
@@ -137,12 +104,9 @@ export type LoginResult =
       message: string;
     };
 
-// The protocol between the shell and an external application, carried by `postMessage`.
-// Every message declares `nas: 1`, the frame of an application shares its window with whatever
-// else posts there, and a message without that mark is not part of this conversation.
+// Every message declares `nas: 1`, any other does not belong to this protocol.
 export const APP_PROTOCOL = 1;
 
-// What the shell tells an application about the launcher it is running inside.
 export interface AppContext {
   app: string;
   nasName: string;
@@ -156,7 +120,6 @@ export interface AppContext {
 export type ThemeRole =
   'background' | 'foreground' | 'surface' | 'sunken' | 'hover' | 'border' | 'muted';
 
-// A notification as the shell shows it, its text in the language of the page, its source named.
 export interface DescribedNotification {
   id: string;
   title: string;
@@ -164,15 +127,13 @@ export interface DescribedNotification {
   source: string;
 }
 
-// A file or folder selected in a provider. `url` is the provider's authenticated download URL,
-// absent for a folder.
+// `url` is the download address of the provider, absent for a folder.
 export interface PickedFile {
   name: string;
   path: string;
   url?: string;
 }
 
-// A network share the network-disks provider reports as mounted.
 export interface NetworkDisk {
   name: string;
   mount: string;
@@ -180,7 +141,6 @@ export interface NetworkDisk {
   readOnly: boolean;
 }
 
-// Shell to application.
 export type ShellMessage =
   | { nas: typeof APP_PROTOCOL; type: 'context'; context: AppContext }
   | { nas: typeof APP_PROTOCOL; type: 'described'; notifications: DescribedNotification[] }
@@ -230,11 +190,9 @@ export type ShellMessage =
       error?: string;
     };
 
-// What the log manager may ask about the notifications, and the answers it receives.
 export type DiagnosticRequest = 'diagnostics' | 'diagnostic-log' | 'remove-diagnostic';
 export type DiagnosticReply = `${DiagnosticRequest}-result`;
 
-// What the disk manager may ask about the disks, and the answers it receives.
 export type DiskRequest =
   | 'disk-inventory'
   | 'disk-encryption'
@@ -251,7 +209,6 @@ export type DiskRequest =
   | 'lock-disk';
 export type DiskReply = `${DiskRequest}-result`;
 
-// What the security center may ask about the devices allowed in with mTLS.
 export type SecurityDeviceRequest =
   | 'mtls-state'
   | 'save-mtls'
@@ -262,7 +219,6 @@ export type SecurityDeviceRequest =
   | 'revoke-device'
   | 'remove-device';
 
-// What the security center may ask about the certificate HTTPS answers with.
 export type SecurityCertificateRequest =
   | 'https-settings'
   | 'save-https-settings'
@@ -282,7 +238,6 @@ export type AntivirusRequest =
   | 'antivirus-delete'
   | 'antivirus-forget';
 
-// What the security center may ask of the encryption engine.
 export type CipherRequest =
   | 'cipher-status'
   | 'cipher-install'
@@ -296,7 +251,6 @@ export type CipherRequest =
   | 'cipher-rule-keys'
   | 'cipher-remove-rule-key';
 
-// What the security center may ask about who reaches the NAS, and the answers it receives.
 export type AccessRequest =
   | SecurityDeviceRequest
   | SecurityCertificateRequest
@@ -315,8 +269,6 @@ export type AccessRequest =
   | 'refused-sign-ins';
 export type AccessReply = `${AccessRequest}-result`;
 
-// Privileged process actions, the performance tracing, and telemetry forwarding for older System
-// Monitor clients.
 export type SystemMonitorRequest =
   | 'system-telemetry'
   | 'process-action'
@@ -328,7 +280,6 @@ export type SystemMonitorRequest =
   | 'performance-clear';
 export type SystemMonitorReply = `${SystemMonitorRequest}-result`;
 
-// A refused sign-in, as the launcher noted it while the notifications for them are on.
 export interface RefusedSignIn {
   id: string;
   at: number;
@@ -336,7 +287,6 @@ export interface RefusedSignIn {
   field: string;
 }
 
-// Application to shell: it asks for the context, for a notification, or for a window.
 export type AppMessage =
   | { nas: typeof APP_PROTOCOL; type: 'ready' }
   | {
@@ -407,7 +357,6 @@ export type AppMessage =
       payload?: unknown;
     };
 
-// A column of `CommonTable`, the field it shows and the catalogue key of its heading.
 export interface TableColumn<T> {
   key: keyof T & string;
   label: string;
@@ -415,32 +364,27 @@ export interface TableColumn<T> {
   class?: string;
 }
 
-/** Connected external disks, as listed by the launcher. */
 export type ExternalDisk = import('@/types/api').components['schemas']['ExternalDisk'];
 
-// The account of the NAS as the gateway reports it, `email` is the recovery address, once verified,
-// and `recovery` whether the password may be reset with a code mailed to it.
+// `email` is the verified recovery address, `recovery` whether a code mailed to it may reset the
+// password.
 export interface AccountInfo {
   username: string;
   email: string | null;
   recovery: boolean;
 }
 
-// Whether the Email app is installed, and whether it can send a code to an address.
 export interface MailStatus {
   installed: boolean;
   sender: boolean;
 }
 
-/**
- * Who signed in, and the device the browser signed in from when it showed a certificate of one (mTLS), the gateway reads it from the TLS handshake, never from the page.
- */
+/** The device comes from the certificate of the TLS handshake, never from the page. */
 export interface GatewayLogin {
   username: string;
   device: string | null;
 }
 
-// What the disk manager sends with a request about a disk, checked before any use.
 export interface DiskPayload {
   kind?: unknown;
   request?: unknown;

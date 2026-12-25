@@ -76,7 +76,6 @@ const checked = defineModel<boolean>({ default: false });
     background: var(--surface-border);
     transition: background $duration_fast ease;
 
-    // Knob of the switch.
     &::after {
       content: '';
       position: absolute;

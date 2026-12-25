@@ -1,6 +1,6 @@
-//! The watchdog of systemd. With `WatchdogSec=` set on the unit, systemd passes `WATCHDOG_USEC` and
-//! restarts the launcher when it stops saying it is alive. The launcher says so only after one of
-//! its own requests has been answered, so a blocked server is restarted while a busy one is not.
+//! The watchdog of systemd, on when the unit sets `WatchdogSec=`. The launcher says it is alive
+//! only after one of its own requests was answered, so a blocked server is restarted and a busy one
+//! is not.
 
 use std::{
     io,
@@ -19,8 +19,7 @@ const PROBE_TIMEOUT: Duration = Duration::from_secs(10);
 /// The first bytes of an HTTP answer, whatever its status.
 const ANSWER: &[u8] = b"HTTP/1.";
 
-/// How long an HTTP server at `address` took to answer `GET /health`, or none when it did not.
-/// Any status counts, since what matters is that the server answers at all.
+/// Any status counts, what matters is that the server answers.
 pub async fn answers(address: &str, timeout: Duration) -> Option<Duration> {
     let started = Instant::now();
     let probe = async {
@@ -36,13 +35,12 @@ pub async fn answers(address: &str, timeout: Duration) -> Option<Duration> {
     tokio::time::timeout(timeout, probe).await.ok().flatten()
 }
 
-/// How often to say the launcher is alive, a third of the time systemd allows, when it watches.
+/// A third of the time systemd allows, `None` when it does not watch.
 pub fn interval(usec: Option<&str>) -> Option<Duration> {
     let usec: u64 = usec?.trim().parse().ok().filter(|usec| *usec > 0)?;
     Some(Duration::from_micros(usec / 3))
 }
 
-/// Whether systemd watches the launcher that runs now.
 pub fn applied() -> bool {
     interval(std::env::var("WATCHDOG_USEC").ok().as_deref()).is_some()
 }
@@ -63,8 +61,7 @@ pub async fn notify(socket: &str, message: &str) -> io::Result<()> {
     .map_err(io::Error::other)?
 }
 
-/// Says the launcher listening on `port` is alive for as long as it answers. Does nothing when
-/// systemd does not watch it.
+/// Does nothing when systemd does not watch the launcher.
 pub async fn keep(port: u16) {
     let Some(every) = interval(std::env::var("WATCHDOG_USEC").ok().as_deref()) else {
         return;

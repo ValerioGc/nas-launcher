@@ -12,7 +12,6 @@ export const useAppsStore = defineStore('apps', () => {
   const errorMessage = ref('');
   const shortcutList = ref<DesktopShortcut[]>([]);
 
-  // The installed applications, with the localized registry label
   const apps = computed<ShellApp[]>(() =>
     installed.value.map((app) => ({
       ...app,
@@ -21,7 +20,6 @@ export const useAppsStore = defineStore('apps', () => {
     })),
   );
 
-  // The desktop icons
   const shortcuts = computed(() =>
     shortcutList.value
       .filter((item) => item.kind === 'app')
@@ -58,7 +56,6 @@ export const useAppsStore = defineStore('apps', () => {
     }),
   );
 
-  // Reads the installed applications and the saved desktop shortcuts
   async function fetchInstalled() {
     loading.value = true;
     errorMessage.value = '';
@@ -76,12 +73,7 @@ export const useAppsStore = defineStore('apps', () => {
     }
   }
 
-  /**
-   * Adds or removes a desktop shortcut. The backend answers with the whole list, so a failed call
-   * leaves the desktop exactly as it was.
-   * @param id - The application the shortcut points to.
-   * @param remove - Whether to remove the shortcut instead of adding it.
-   */
+  /** The backend answers with the whole list, so a failed call leaves the desktop as it was. */
   async function shortcut(id: string, remove = false) {
     errorMessage.value = '';
     try {
@@ -112,10 +104,7 @@ export const useAppsStore = defineStore('apps', () => {
     }
   }
 
-  /**
-   * Puts the desktop icons in a new order at once, and back as they were if the launcher refuses it.
-   * @param ids - Every application on the desktop, first to last.
-   */
+  /** Applied at once, and undone if the launcher refuses it. */
   async function reorder(ids: Array<string | { kind: 'app' | 'folder'; target: string }>) {
     const previous = shortcutList.value;
     const rank = (shortcut: DesktopShortcut) => {

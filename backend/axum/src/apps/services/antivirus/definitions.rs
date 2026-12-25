@@ -1,6 +1,4 @@
-//! The date of the ClamAV signatures on the machine, read from the header of the daily database.
-//! The header is 512 bytes of text, `ClamAV-VDB:` fields divided by colons, and ends with the
-//! time of the build in seconds.
+//! The build date of the ClamAV signatures, from the text header of the daily database.
 
 use std::path::Path;
 use tokio::io::AsyncReadExt;
@@ -12,7 +10,6 @@ const DAILY: [&str; 2] = ["daily.cvd", "daily.cld"];
 /// The age ClamAV itself starts to warn at.
 const OLD_AFTER_MS: i64 = 7 * 24 * 60 * 60 * 1000;
 
-/// The build time of a database in milliseconds, out of its header.
 fn built_at(header: &[u8]) -> Option<i64> {
     let text = String::from_utf8_lossy(header);
     let seconds: i64 = text
@@ -37,7 +34,6 @@ async fn header(path: &Path) -> Option<Vec<u8>> {
     Some(bytes)
 }
 
-/// When the signatures in `folder` were built, or `None` when there are none to read.
 pub async fn updated_at(folder: &Path) -> Option<i64> {
     let mut newest = None;
     for name in DAILY {

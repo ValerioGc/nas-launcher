@@ -2,11 +2,8 @@ import { CONFIRMATION_HEADER, confirmPassword } from '@/api/gateway';
 import type { SecurityDeviceRequest } from '@/types/types';
 
 /**
- * What the security center may do to the devices allowed in with mTLS, through the shell: the
- * routes of the gateway, with the session of the console. Issuing a certificate and turning mTLS
- * on need the password again, which the application asks for and the shell checks with the
- * gateway: the code it gets back never leaves the console. What the application sends is checked
- * here again before anything is asked.
+ * Requests about the devices with mTLS, checked here. The password is confirmed with the gateway,
+ * and its code never leaves the console.
  */
 
 type Call = () => Promise<unknown>;
@@ -37,7 +34,6 @@ function named(value: Record<string, unknown>) {
   );
 }
 
-/** A route of the gateway, answering its JSON or saying why it refused. */
 export async function gateway(
   path: string,
   init: RequestInit = {},
@@ -64,7 +60,7 @@ export async function gateway(
   return body;
 }
 
-/** The same route, after the gateway checked the password once more. */
+/** The same route, after the password was confirmed. */
 export async function confirmed(path: string, init: RequestInit, given: string): Promise<unknown> {
   return gateway(path, init, await confirmPassword(given));
 }
@@ -113,7 +109,6 @@ function onDevice(method: string, suffix: string) {
   };
 }
 
-/** Each request about the devices, and the call it becomes for what it sent. */
 export const DEVICE_CALLS: Record<SecurityDeviceRequest, (payload: unknown) => Call | null> = {
   'mtls-state': () => () => gateway('/auth/mtls'),
   'save-mtls': saveMtls,

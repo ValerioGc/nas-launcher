@@ -136,7 +136,6 @@ pub async fn mark_read(db: &SqlitePool, id: &str, read: bool) -> Result<Notifica
         .ok_or_else(|| ApiFailure::missing("notification"))
 }
 
-/// Marks all unread notifications as read and returns how many it changed.
 pub async fn mark_all_read(db: &SqlitePool) -> Result<u64, ApiFailure> {
     Ok(
         sqlx::query("UPDATE notifications SET read = 1 WHERE read = 0")
@@ -147,7 +146,6 @@ pub async fn mark_all_read(db: &SqlitePool) -> Result<u64, ApiFailure> {
     )
 }
 
-/// Removes every notification that has already been read.
 pub async fn remove_read(db: &SqlitePool) -> Result<u64, ApiFailure> {
     Ok(sqlx::query("DELETE FROM notifications WHERE read = 1")
         .execute(db)

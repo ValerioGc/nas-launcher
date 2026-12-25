@@ -1,8 +1,5 @@
-# Runs Debian package maintenance requested by the launcher.
-# The refresh instance updates the package index. The upgrade instance installs
-# selected updates. Polkit permits starting only these two instances.
-# The units are not enabled at boot. Apt requires root access to system paths,
-# network downloads, and execution of Debian maintainer scripts.
+# Refreshes the package index or installs the chosen updates, started by the launcher. Apt needs
+# root, the network and the maintainer scripts.
 
 [Unit]
 Description=nas-os: %i the Debian packages

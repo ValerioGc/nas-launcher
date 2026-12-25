@@ -1,5 +1,3 @@
-//! Shared HTTP routing, state, extractors and JSON errors.
-
 pub mod app_channel;
 pub mod boundary;
 pub mod error;

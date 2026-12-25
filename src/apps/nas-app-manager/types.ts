@@ -1,4 +1,3 @@
-// One application the register says is installed, or one the launcher is made of.
 export interface ManagedApp {
   id: string;
   name: string;
@@ -9,7 +8,6 @@ export interface ManagedApp {
   icon?: string;
 }
 
-// One application the catalogue offers, crossed with what is installed and available updates.
 export interface AppOffer {
   id: string;
   name: string;
@@ -22,25 +20,21 @@ export interface AppOffer {
   updateAvailable: boolean;
 }
 
-// Whether the launcher may fetch anything, and whether its configured credential is present.
 export interface ForgeCredentials {
   configured: boolean;
   packagesEnabled: boolean;
   appsManaged: boolean;
-  /** The applications with a token of their own. */
   customTokens?: string[];
 }
 
 /** The changes of the tokens of single applications, a new token or null to remove it. */
 export type TokenChanges = Record<string, string | null>;
 
-// Actions available in the app manager.
 export type AppAction = 'install' | 'uninstall' | 'details';
 
 // Only the actions that change the system state, and therefore require confirmation.
 export type ManageAction = Exclude<AppAction, 'details'>;
 
-// Detailed information about an app.
 export interface AppDetail {
   name: string;
   version: string;
@@ -65,14 +59,11 @@ export interface ManagerRow {
 export type ManagerEndpoint = 'installed' | 'available';
 export type ManagerView = 'list' | 'preview';
 
-// Where a release is published.
 export type Provider = 'github' | 'gitlab';
 
-// The folders of the menu an application can be filed under.
 export const APP_CATEGORIES = ['media', 'storage', 'network', 'system', 'development'] as const;
 export type AppCategory = (typeof APP_CATEGORIES)[number];
 
-// One entry of the catalogue, as the App Manager edits it.
 export interface CatalogueEntry {
   id: string;
   name: string;
@@ -89,10 +80,8 @@ export interface CatalogueEntry {
 export const LOGO_TYPES = ['image/svg+xml', 'image/png', 'image/jpeg', 'image/webp'];
 export const LOGO_MAX_BYTES = 256 * 1024;
 
-// How often the NAS looks for newer releases on its own.
 export type UpdateFrequency = 'hourly' | 'daily' | 'weekly';
 
-// The settings section of the App Manager.
 export interface ManagerSettings {
   autoCheck: boolean;
   frequency: UpdateFrequency;

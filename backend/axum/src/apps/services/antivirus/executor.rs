@@ -34,7 +34,6 @@ const SINGLE_UPDATES: [&str; 2] = [
     "clamav-freshclam-once.service",
 ];
 const MAX_DETECTIONS: usize = 1000;
-/// Cached clean-file identities tracked by `scan_cache`.
 const SCAN_CACHE: &str = "scan-cache.sqlite3";
 
 fn failure(error: impl std::fmt::Display) -> String {
@@ -82,7 +81,6 @@ async fn command(program: &str, arguments: &[&str]) -> Result<(), String> {
     }
 }
 
-/// Returns the trailing command output containing failure details from either stream.
 fn failed(program: &str, stdout: &[u8], stderr: &[u8]) -> String {
     let written = [stderr, stdout]
         .iter()
@@ -312,9 +310,8 @@ async fn configure(settings: &Settings) -> Result<(), String> {
     }
 }
 
-/// Turns off the second updater of the Debian package, which updates once and leaves. Both units
-/// start at boot and hold the same log, so the one that comes second fails, and this one has no way
-/// out through the base firewall: when it comes first, the signatures are not updated at all.
+/// Turns off the second updater of the Debian package. Both hold the same log and the base firewall
+/// blocks this one, so the signatures would not update when it starts first.
 async fn retire_single_updates() {
     for unit in SINGLE_UPDATES {
         if !native_path(&format!("/usr/lib/systemd/system/{unit}")).exists() {
@@ -424,8 +421,8 @@ async fn execute(job: Job, report: &mut Report) -> Result<(), String> {
     }
 }
 
-/// Open each parent directory without following links. The fd anchors later moves even if a
-/// storage user renames directories while the operation runs. Linux O_DIRECTORY and O_NOFOLLOW.
+/// Opens each parent folder without following links. Later moves use the descriptor, so a folder
+/// renamed meanwhile changes nothing.
 fn parent(path: &str) -> Result<(File, PathBuf), String> {
     if !valid_path(path) {
         return Err("invalid file path".into());
@@ -483,8 +480,8 @@ async fn quarantine(id: &str, report: &mut Report) -> Result<(), String> {
     {
         return Err("the detected file has changed, scan it again".into());
     }
-    // Filenames can contain newlines, so a line in clamscan's text output alone is never enough
-    // to move a file. Confirm the finding on this opened inode using the scanner's exit status.
+    // A file name can hold a newline, so the finding is confirmed on the opened inode by the exit
+    // status.
     let descriptor = format!("/proc/{}/fd/{}", std::process::id(), file.as_raw_fd());
     let verified = Command::new(program("clamscan"))
         .args(["--no-summary", "--infected", "--follow-file-symlinks=1"])
@@ -516,8 +513,7 @@ async fn quarantine(id: &str, report: &mut Report) -> Result<(), String> {
         return Err("the file is no longer detected as a threat, scan it again".into());
     }
     let target = state_file(id);
-    // Copies the opened file into private quarantine without changing permissions on a shared
-    // inode.
+    // Copied, so the permissions of a shared inode stay as they are.
     let mut destination = OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -541,8 +537,8 @@ async fn quarantine(id: &str, report: &mut Report) -> Result<(), String> {
         uid: metadata.uid(),
         gid: metadata.gid(),
     });
-    // Persist recovery metadata before removing the source. A stopped helper may leave a copy,
-    // but cannot leave the only surviving file without its original location.
+    // The recovery metadata is saved before the source is removed, so a stopped helper never loses
+    // the original location.
     publish(report).await?;
     fs::remove_file(source).map_err(failure)?;
     report.detections.remove(index);
@@ -725,8 +721,7 @@ async fn read_scan_output(
     Ok((scan_detected, scan_errors))
 }
 
-/// The archive of the files found clean during one scan, with the options and the moment it
-/// started. Its failures go to the journal and never fail the scan.
+/// Its failures go to the journal and never fail the scan.
 struct Clean {
     cache: ScanCache,
     options: String,
@@ -808,7 +803,6 @@ impl Clean {
         }
     }
 
-    /// Drops the results too old, and says in the report what the archive holds now.
     async fn finish(&self, report: &mut Report) {
         if let Err(error) = self.cache.prune(self.started_ms).await {
             eprintln!("<4>the old clean files were not pruned: {error}");
@@ -822,8 +816,6 @@ impl Clean {
     }
 }
 
-/// Builds a ClamAV file list, separates names requiring individual handling, and counts skipped
-/// files.
 struct Planned {
     list: PathBuf,
     by_name: Vec<PathBuf>,
@@ -831,8 +823,8 @@ struct Planned {
     skipped: u64,
 }
 
-/// Goes through the folders as ClamAV would (no links followed, the same exclusions) and keeps the
-/// files that are new, changed, or found clean more than 30 days ago.
+/// The files that are new, changed or found clean more than 30 days ago, among those ClamAV would
+/// scan.
 async fn plan(clean: &Clean, roots: &[String], options: &ScanOptions) -> Result<Planned, String> {
     let list = state_file("scan.list");
     let mut writer = BufWriter::new(tokio::fs::File::create(&list).await.map_err(failure)?);
@@ -873,8 +865,6 @@ async fn plan(clean: &Clean, roots: &[String], options: &ScanOptions) -> Result<
     Ok(planned)
 }
 
-/// The regular files under the roots, in batches, without following links and leaving out what
-/// the scan leaves out.
 fn walk(roots: Vec<PathBuf>, exclusions: &[String], sender: &mpsc::Sender<Vec<(Vec<u8>, Stamp)>>) {
     let mut batch = Vec::with_capacity(scan_cache::BATCH);
     let mut pending = roots;

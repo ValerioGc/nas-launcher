@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
-# Provisions the terminal account using the wizard account name from standard input.
-# The account has no password or sudo privileges.
-# The launcher owns the terminal socket and service.
-# The terminal interface is provided by an external application.
+# Creates the user of the terminal, with the name read from standard input, no password and no sudo.
 
 set -euo pipefail
 

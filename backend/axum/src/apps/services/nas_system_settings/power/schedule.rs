@@ -1,5 +1,5 @@
-//! Schedules power actions using systemd calendar expressions for timezone and DST
-//! handling. Wake alarms are programmed through [`wake`] before shutdown.
+//! Scheduled power actions, timed by systemd calendar expressions that handle time zone and DST.
+//! The alarm for the power-on is set through [`wake`] before a shutdown.
 
 use crate::{
     apps::services::nas_system_settings::{
@@ -16,10 +16,8 @@ use tokio::{process::Command, sync::Notify};
 
 const TICK_SECONDS: i64 = 60;
 const TICK: Duration = Duration::from_secs(TICK_SECONDS as u64);
-/// Maximum scheduler sleep before checking clock and time-zone changes. Rule edits wake it
-/// immediately.
+/// Longest sleep before the clock and the time zone are checked again.
 const MAX_REST_SECONDS: i64 = 15 * 60;
-/// Scheduled-shutdown wait limit and polling interval for application operations.
 const WORK_LIMIT: Duration = Duration::from_secs(60 * 60);
 const WORK_CHECK: Duration = Duration::from_secs(60);
 
@@ -36,7 +34,6 @@ async fn rest(duration: Duration) -> bool {
     }
 }
 
-/// Systemd calendar expression for a rule.
 fn calendar(rule: &PowerRule) -> String {
     let days = match rule.day {
         PowerDay::Everyday => "*-*-*",
@@ -124,7 +121,6 @@ fn next_start(events: &[Event]) -> Option<i64> {
         .map(|event| event.at)
 }
 
-/// Schedules calendar refresh before the next action, bounded by the maximum polling interval.
 fn pause(delay: Option<i64>) -> Duration {
     let seconds = delay.map_or(MAX_REST_SECONDS, |delay| {
         (delay - TICK_SECONDS).clamp(1, MAX_REST_SECONDS)
@@ -138,9 +134,8 @@ fn next_action(events: &[Event]) -> Option<&Event> {
         .find(|event| event.action != RuleAction::Start)
 }
 
-/// Waits for privileged jobs and allows application operations up to `limit`.
-/// Reports waiting and interruption once. Rule changes cancel the wait so the
-/// scheduler can calculate a new action.
+/// Waits for privileged jobs, and up to `limit` for the operations of the applications. A change of
+/// the rules cancels the wait.
 async fn wait_for_work<Pause, Paused>(
     db: &SqlitePool,
     action: PowerAction,

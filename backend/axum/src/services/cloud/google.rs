@@ -1,6 +1,5 @@
-//! Google Drive through its public API, with the `drive.file` scope, which reaches only the files
-//! this NAS created. The account signs in with a code typed on Google's own page, so its password
-//! never reaches the NAS. Requests refused for load are tried again, respecting `Retry-After`.
+//! Google Drive with the `drive.file` scope, which reaches only the files this NAS created. The
+//! account signs in on the page of Google, so its password never reaches the NAS.
 
 use super::{Entry, Failure, Listing, NewFile, Usage};
 use axum::body::Bytes;
@@ -30,7 +29,6 @@ pub struct Client<'a> {
     pub secret: &'a str,
 }
 
-/// Code the person types on the page of Google.
 #[derive(Debug, Clone, Deserialize)]
 pub struct Device {
     pub device_code: String,
@@ -54,7 +52,6 @@ pub struct Tokens {
     pub refresh_token: Option<String>,
 }
 
-/// Where an authorization stands.
 pub enum Poll {
     Waiting,
     /// Google asks for longer pauses between the questions.
@@ -64,7 +61,6 @@ pub enum Poll {
     Expired,
 }
 
-/// What a chunk leaves to do.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Step {
     More,
@@ -121,7 +117,6 @@ struct RawListing {
     next_page_token: Option<String>,
 }
 
-/// Days since the epoch of a date of the Gregorian calendar.
 fn days_of(year: i64, month: i64, day: i64) -> i64 {
     let year = if month <= 2 { year - 1 } else { year };
     let era = year.div_euclid(400);
@@ -146,7 +141,6 @@ pub fn milliseconds(text: &str) -> Option<i64> {
     Some(seconds * 1000 + thousandths)
 }
 
-/// The reverse of [`milliseconds`].
 pub fn timestamp(at: i64) -> String {
     let (days, rest) = (at.div_euclid(86_400_000), at.rem_euclid(86_400_000));
     let shifted = days + 719_468;
@@ -176,7 +170,6 @@ fn quoted(text: &str) -> String {
     text.replace('\\', "\\\\").replace('\'', "\\'")
 }
 
-/// What a refusal means, and whether the same request may pass later.
 pub fn meaning(status: StatusCode, reason: &str) -> (Failure, bool) {
     match (status.as_u16(), reason) {
         (_, "storageQuotaExceeded") => (Failure::Full, false),
@@ -192,7 +185,6 @@ pub fn meaning(status: StatusCode, reason: &str) -> (Failure, bool) {
     }
 }
 
-/// The reason inside the error of Drive or of the accounts of Google.
 fn reason_of(body: &Value) -> String {
     let error = &body["error"];
     error
@@ -235,7 +227,6 @@ impl Google {
         tokio::time::sleep(told.unwrap_or(grown).min(LONGEST_WAIT)).await;
     }
 
-    /// Sends a request, again while the service is busy or does not answer.
     async fn call(&self, build: impl Fn() -> RequestBuilder) -> Result<Response, Failure> {
         let mut tried = 0;
         loop {
@@ -281,7 +272,6 @@ impl Google {
         Ok(Err(reason_of(&body)))
     }
 
-    /// Starts an authorization of the account.
     pub async fn device(&self, client: Client<'_>) -> Result<Device, Failure> {
         let form = [("client_id", client.id), ("scope", SCOPE)];
         let device: Device = self
@@ -400,7 +390,6 @@ impl Google {
         self.search(token, &query, page).await
     }
 
-    /// The folder with that name in `parent`, made when missing.
     pub async fn folder(&self, token: &str, parent: &str, name: &str) -> Result<Entry, Failure> {
         let query = format!(
             "'{}' in parents and trashed = false and mimeType = '{FOLDER}' and name = '{}'",
@@ -438,7 +427,6 @@ impl Google {
         }
     }
 
-    /// Moves a file or a folder to the trash of Drive, where it stays for thirty days.
     pub async fn trash(&self, token: &str, id: &str) -> Result<(), Failure> {
         self.call(|| {
             self.http
@@ -450,7 +438,6 @@ impl Google {
         .map(drop)
     }
 
-    /// Opens the content of a file, which the caller reads as it comes.
     pub async fn download(&self, token: &str, id: &str) -> Result<Response, Failure> {
         let opening = self
             .http
@@ -507,8 +494,7 @@ impl Google {
             .ok_or(Failure::Refused)
     }
 
-    /// Sends one chunk. After an error it asks how much arrived and goes on from there, so a line
-    /// that drops for a while does not start the file again.
+    /// After an error it asks how much arrived and goes on from there.
     pub async fn chunk(
         &self,
         session: &Url,

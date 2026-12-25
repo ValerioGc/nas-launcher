@@ -7,7 +7,6 @@ const EXTENSIONS = new Set(['.css', '.html', '.js', '.json', '.svg']);
 /** Below this size the headers weigh more than what gzip saves. */
 const SMALLEST = 1024;
 
-/** Writes a gzip copy beside every text file of a built interface, and returns how many it wrote. */
 export function compressInterface(directory) {
   let written = 0;
   for (const entry of readdirSync(directory, { recursive: true, withFileTypes: true })) {

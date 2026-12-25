@@ -1,12 +1,8 @@
 #!/usr/bin/env bash
-#
-# Checks that the installation is in order. **It reboots and powers off nothing**. The power
-# permission is checked with pkcheck, which asks polkit without running the action.
+# Checks the installation without rebooting or powering off. Without sudo the permissions of the
+# service user are skipped.
 #
 #   scripts/check.sh
-#
-# It can run without root. Checking the permissions as the service user needs sudo and, without
-# it, that check is skipped and says so.
 
 set -uo pipefail
 

@@ -61,9 +61,7 @@ async function reset() {
   }
 }
 
-/**
- * The launcher and the gateway stop along the way, then the wizard takes the same address. A plain fetch, since nothing here is signed in any more.
- */
+/** The wizard takes the same address. A plain fetch, since nothing is signed in any more. */
 async function waitForWizard() {
   try {
     const answer = await fetch('/api/wizard', { signal: AbortSignal.timeout(POLL_MS) });
@@ -75,10 +73,7 @@ async function waitForWizard() {
   }
 }
 
-/**
- * The reset unit refuses in its first checks while the launcher still answers. Once it goes on the
- * launcher stops, so only an answer that says it failed counts.
- */
+/** Once the reset goes on the launcher stops, so only an answer that says it failed counts. */
 async function checkReset() {
   try {
     const answer = await fetch('/api/system/reset', { signal: AbortSignal.timeout(POLL_MS) });

@@ -34,7 +34,6 @@ export default tseslint.config(
       },
     },
 
-    // Rules for TypeScript and Vue files
     rules: {
       curly: ['error', 'all'],
       'nonblock-statement-body-position': ['error', 'below'],

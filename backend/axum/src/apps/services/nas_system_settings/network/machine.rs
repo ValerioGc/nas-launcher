@@ -172,7 +172,6 @@ pub async fn wired_available() -> bool {
     device("ethernet").await.is_some()
 }
 
-/// The wired and wireless cards NetworkManager lists, none when it does not answer.
 pub async fn devices() -> Vec<Device> {
     run("nmcli", &["-t", "-f", "DEVICE,TYPE,STATE", "device"])
         .await
@@ -198,13 +197,11 @@ fn parse_device(row: &[String]) -> Option<Device> {
     })
 }
 
-/// Adapter used by the default route.
 pub async fn carrying() -> Option<String> {
     default_route().await.map(|(interface, _)| interface)
 }
 
-/// Checks for a wired adapter with an address. Tests can override sysfs through
-/// `NAS_NET_SYSFS`.
+/// The tests replace sysfs through `NAS_NET_SYSFS`.
 pub async fn wired_connected() -> bool {
     let root = std::env::var_os("NAS_NET_SYSFS").unwrap_or_else(|| "/sys/class/net".into());
     let Ok(mut entries) = tokio::fs::read_dir(root).await else {
@@ -228,7 +225,6 @@ pub async fn wired_connected() -> bool {
     false
 }
 
-/// Reactivates an adapter and reconnects a known network when available.
 pub async fn connect_device(interface: &str) -> Result<(), String> {
     run_checked("nmcli", &["device", "connect", interface]).await
 }
@@ -293,7 +289,6 @@ async fn default_route() -> Option<(String, String)> {
     })
 }
 
-/// First IPv4 address and netmask of the interface.
 async fn address(interface: &str) -> Option<(String, String)> {
     let output = run("ip", &["-json", "addr", "show", "dev", interface]).await?;
     let parsed: Value = serde_json::from_str(&output).ok()?;

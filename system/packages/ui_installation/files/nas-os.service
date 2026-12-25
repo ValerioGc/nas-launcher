@@ -1,6 +1,5 @@
-# Runs the NAS launcher under its dedicated service account on Debian 13.
-# Operation modes in /etc/nas-os/nas-os.env select real or simulated behavior.
-# Polkit rules grant access to the required privileged helpers.
+# The launcher, as its own user. /etc/nas-os/nas-os.env chooses between real and simulated
+# operations.
 
 [Unit]
 Description=nas-os

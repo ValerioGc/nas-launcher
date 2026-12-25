@@ -165,7 +165,6 @@ describe('install.sh', () => {
 describe('uninstall.sh', () => {
   const source = readFileSync(join(SYSTEM, 'scripts/uninstall.sh'), 'utf8');
 
-  /** The section that stops the launcher, run with a systemctl that knows the unit or not. */
   function service(loadState: string) {
     const section = source.slice(
       source.indexOf('load=$(systemctl show "$SERVICE_NAME.service"'),

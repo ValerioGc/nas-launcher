@@ -1,5 +1,3 @@
-//! Desktop shortcuts stored in the database
-
 use crate::{
     apps::services::nas_app_manager,
     http::error::ApiFailure,
@@ -179,7 +177,6 @@ pub async fn add_folder(
     list(db).await
 }
 
-/// The name of a folder shortcut, trimmed, or why it is refused.
 pub fn folder_name(name: &str) -> Result<&str, ApiFailure> {
     let name = name.trim();
     if name.is_empty() || name.len() > 160 || name.chars().any(char::is_control) {
@@ -229,7 +226,6 @@ pub async fn remove_folder(db: &SqlitePool, path: &str) -> Result<Vec<Shortcut>,
     remove(db, ShortcutKind::Folder, path).await
 }
 
-/// The key of one entry of an order, or why it is refused.
 fn order_key(item: ShortcutOrder) -> Result<ShortcutKey, ApiFailure> {
     let key = match item {
         ShortcutOrder::App(target) => ShortcutKey {
@@ -249,8 +245,6 @@ fn order_key(item: ShortcutOrder) -> Result<ShortcutKey, ApiFailure> {
     Ok(key)
 }
 
-/// The shortcuts in the order asked, once each and only those that exist, then the ones the order
-/// left out, in their current order.
 fn placement(
     current: &[Shortcut],
     order: Vec<ShortcutOrder>,
@@ -277,8 +271,8 @@ fn placement(
     Ok(placed)
 }
 
-/// Moves the desktop shortcuts into the given order. The ones the order leaves out keep their
-/// relative place after the others, so a list read before another change still applies.
+/// Shortcuts the order leaves out stay after the others, so a list read before another change still
+/// applies.
 pub async fn reorder(db: &SqlitePool, order: Order) -> Result<Vec<Shortcut>, ApiFailure> {
     if order.order.len() > 500 {
         return Err(ApiFailure::bad("too many shortcuts"));
@@ -302,8 +296,7 @@ pub async fn reorder(db: &SqlitePool, order: Order) -> Result<Vec<Shortcut>, Api
     list(db).await
 }
 
-/// Puts `shortcuts` on the desktop in place of the ones there, in their order, inside the
-/// transaction of an import. They were checked by the caller.
+/// Replaces the desktop inside the transaction of an import, already checked by the caller.
 pub async fn replace(
     connection: &mut sqlx::SqliteConnection,
     shortcuts: &[(ShortcutKind, String, Option<String>)],

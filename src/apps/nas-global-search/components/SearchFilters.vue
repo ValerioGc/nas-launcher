@@ -14,9 +14,6 @@ interface Choice<T> {
   label: string;
 }
 
-/**
- * Defines the available file type filters for the search component.
- */
 const types: Choice<FileType | ''>[] = [
   { value: '', label: 'allTypes' },
   { value: 'folder', label: 'folders' },

@@ -1,5 +1,3 @@
-//! The units of the machine that stopped with an error, and those that keep starting again.
-
 use crate::utils;
 use serde::Deserialize;
 use std::{collections::HashMap, time::Duration};
@@ -51,7 +49,6 @@ struct Listed {
     unit: String,
 }
 
-/// The failed units worth a notice, out of the JSON of `systemctl list-units --failed`.
 fn parse_failed(text: &str) -> Result<Vec<String>, String> {
     let listed: Vec<Listed> = serde_json::from_str(text.trim())
         .map_err(|error| format!("the failed units were not read: {error}"))?;
@@ -74,7 +71,6 @@ pub async fn failed() -> Result<Vec<String>, String> {
     parse_failed(&text)
 }
 
-/// The automatic restarts of every unit, out of the properties of `systemctl show`.
 fn parse_restarts(text: &str) -> HashMap<String, u32> {
     text.split("\n\n")
         .filter_map(|block| {
@@ -91,7 +87,6 @@ pub async fn restarts() -> Result<HashMap<String, u32>, String> {
     Ok(parse_restarts(&text))
 }
 
-/// The units that started again and again since the previous round.
 pub fn looping(before: &HashMap<String, u32>, now: &HashMap<String, u32>) -> Vec<String> {
     let mut found: Vec<String> = now
         .iter()
@@ -112,8 +107,6 @@ pub async fn is_active(unit: &str) -> bool {
         .is_ok()
 }
 
-/// The identifier the notifications show for a unit: the application, the component of the NAS,
-/// or else the unit itself.
 pub fn shown(unit: &str) -> &str {
     match unit {
         "nas-os-gateway.service" => "gateway",

@@ -1,6 +1,4 @@
-# Applies the saved NAS access list and HTTPS port through a privileged helper.
-# The launcher and gateway can start this unit under the matching polkit rule.
-# Updating nftables requires root privileges.
+# Applies the allowed addresses and the HTTPS port to nftables, started by launcher and gateway.
 
 [Unit]
 Description=nas-os: apply the access list to nftables

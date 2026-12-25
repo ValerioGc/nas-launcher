@@ -6,9 +6,6 @@ import powerIcon from '@/assets/icons/system/power.svg';
 import updatesIcon from '@/assets/icons/system/update.svg';
 import recoveryIcon from '@/assets/icons/system/recovery.svg';
 
-/**
- * The i18n key of each section title.
- */
 export const sectionLabels: Record<SettingsSection, string> = {
   general: 'general',
   account: 'account',
@@ -18,9 +15,6 @@ export const sectionLabels: Record<SettingsSection, string> = {
   recovery: 'recovery',
 };
 
-/**
- * The icon of each section
- */
 export const sectionIcons: Record<SettingsSection, string> = {
   general: generalIcon,
   account: accountIcon,
@@ -30,9 +24,6 @@ export const sectionIcons: Record<SettingsSection, string> = {
   recovery: recoveryIcon,
 };
 
-/**
- * The settings entries the global search finds. `label` is an i18n key.
- */
 export const settingsEntries: SettingsEntry[] = [
   { section: 'general', label: 'general' },
   { section: 'general', label: 'themeType' },

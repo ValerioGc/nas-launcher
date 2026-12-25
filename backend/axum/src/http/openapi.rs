@@ -1,5 +1,3 @@
-//! The OpenAPI document of the launcher generated from the annotated handlers.
-
 use crate::http::error::ApiError;
 use utoipa::{
     openapi::{path::Operation, Info, OpenApi, RefOr, Response, ResponseBuilder},

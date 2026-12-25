@@ -100,8 +100,6 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
   }
 }
 
-// Animations **********************************************
-
 .widget_drawer-enter-active {
   transition: transform $duration_menu_in $ease_emphasized;
 }

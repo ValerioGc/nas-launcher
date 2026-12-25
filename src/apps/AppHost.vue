@@ -85,10 +85,7 @@ function shown(id: string) {
   return bridge.ready.has(id) || loaded.has(id);
 }
 
-/**
- * The cover stays until the application says it is ready, so its own first paint and loading
- * text stay behind it
- */
+/** The cover hides the first paint until the application says it is ready. */
 function covered(id: string) {
   if (shell.updating.includes(id)) {
     return true;
@@ -101,7 +98,6 @@ function covered(id: string) {
   return !shown(id);
 }
 
-/** The page is mounted once the process answers, and taken away while the package is updated. */
 function mounted(id: string) {
   return (
     !shell.updating.includes(id) &&

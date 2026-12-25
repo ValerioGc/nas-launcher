@@ -34,9 +34,6 @@ export const router = createRouter({
   routes,
 });
 
-/**
- * Navigation guard to handle routing based on the setup phase and authentication status.
- */
 router.beforeEach(async (to) => {
   const phase = await useSetupStore(pinia).check();
   if (phase !== 'ready') {

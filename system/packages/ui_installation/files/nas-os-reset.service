@@ -1,7 +1,4 @@
-# Resets launcher, gateway, and application state while preserving data disks.
-# The launcher starts the unit after gateway verification of the account password.
-# The helper requires root to stop services, remove state and users, and restart
-# the setup wizard. It stops the requesting launcher and runs independently.
+# Factory reset, which keeps the data disks. Started by the launcher, which it stops along the way.
 
 [Unit]
 Description=nas-os: reset the NAS and start the wizard again

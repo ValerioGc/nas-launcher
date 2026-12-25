@@ -1,8 +1,6 @@
-//! Authenticated Unix socket for application processes.
-//!
-//! The application sandbox blocks launcher access through loopback. This socket
-//! accepts connections from the launcher group and identifies each application from
-//! its systemd cgroup. Routes are defined in [`crate::controllers::app_channel`].
+//! Authenticated unix socket for the application processes, whose sandbox blocks the loopback. Each
+//! connection is matched to its application through the systemd cgroup. The routes are in
+//! [`crate::controllers::app_channel`].
 
 use crate::{http::error::ApiFailure, http::state::AppState};
 use axum::{
@@ -14,11 +12,9 @@ use axum::{
 use std::{os::unix::fs::PermissionsExt, path::PathBuf};
 use tokio::net::UnixListener;
 
-/// The application a request came from, for the handlers behind the socket.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Caller(pub String);
 
-/// The process at the other end of a connection, as the kernel reports it.
 #[derive(Debug, Clone, Copy)]
 pub struct Peer(Option<i32>);
 
@@ -28,8 +24,8 @@ impl Connected<IncomingStream<'_, UnixListener>> for Peer {
     }
 }
 
-/// Resolves the application socket path from `NAS_LAUNCHER_SOCKET` or build defaults.
-/// Development uses the database directory. Production uses the launcher runtime directory.
+/// `NAS_LAUNCHER_SOCKET`, the runtime folder in production, the folder of the database in
+/// development.
 pub fn socket_path() -> PathBuf {
     if let Ok(configured) = std::env::var("NAS_LAUNCHER_SOCKET") {
         return PathBuf::from(configured);
@@ -57,7 +53,6 @@ pub fn application_of(cgroup: &str) -> Option<String> {
     valid.then(|| unit.to_owned())
 }
 
-/// Lets a request through only from a process of an application, and says which one.
 pub async fn identify(
     ConnectInfo(Peer(pid)): ConnectInfo<Peer>,
     mut request: Request,
@@ -77,8 +72,7 @@ pub async fn identify(
     next.run(request).await
 }
 
-/// Opens the socket to the launcher's group and serves the routes of the applications on it. A
-/// socket that cannot be opened leaves the launcher running, without this door.
+/// A socket that cannot be opened leaves the launcher running, without this door.
 pub async fn serve(state: AppState) {
     let path = socket_path();
     let _ = tokio::fs::remove_file(&path).await;
@@ -89,8 +83,7 @@ pub async fn serve(state: AppState) {
             return;
         }
     };
-    // Connecting to a unix socket takes write permission, and the umask of the launcher denies it
-    // to the group.
+    // Connecting takes write permission, which the umask of the launcher denies to the group.
     if let Err(error) =
         tokio::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o660)).await
     {

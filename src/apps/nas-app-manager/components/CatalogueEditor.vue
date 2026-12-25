@@ -12,7 +12,6 @@ import downloadIcon from '@/assets/icons/navigation/download.svg';
 
 interface Props {
   apps: CatalogueEntry[];
-  /** The applications with a token of their own. */
   tokens?: string[];
 }
 

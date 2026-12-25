@@ -1,6 +1,4 @@
-# Sets the hardware clock alarm from /var/lib/nas-os/wakealarm before shutdown.
-# The launcher starts this unit through the matching polkit rule.
-# The unit is not enabled at boot.
+# Sets the alarm of the hardware clock before a shutdown, started by the launcher.
 
 
 [Unit]

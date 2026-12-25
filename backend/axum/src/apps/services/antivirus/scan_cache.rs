@@ -1,8 +1,5 @@
-//! Cached clean-file results for incremental antivirus scans.
-//!
-//! File identity includes device, inode, size, modification time, and ctime.
-//! Results are valid for matching scan options and expire after 30 days.
-//! Infected files are never cached. Cache failures fall back to a full scan.
+//! Cached clean-file results for incremental scans, valid for 30 days with the same options.
+//! Infected files are never cached, and a cache failure falls back to a full scan.
 
 use super::types::ScanOptions;
 use sqlx::{
@@ -18,12 +15,9 @@ use std::{
     time::Duration,
 };
 
-/// After this long a clean result no longer holds, and the file is scanned again.
 pub const RESCAN_AFTER_MS: i64 = 30 * 24 * 60 * 60 * 1000;
-/// Files looked up or recorded in one statement.
 pub const BATCH: usize = 400;
 
-/// Stable file identity used to validate cached scan results.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Stamp {
     pub device: u64,
@@ -47,7 +41,6 @@ impl Stamp {
     }
 }
 
-/// The options a clean result depends on.
 pub fn fingerprint(options: &ScanOptions) -> String {
     format!(
         "archives={};pua={};max={}",
@@ -154,7 +147,6 @@ impl ScanCache {
             .collect())
     }
 
-    /// Records files ClamAV found clean.
     pub async fn record(
         &self,
         files: &[(Vec<u8>, Stamp)],
@@ -186,7 +178,6 @@ impl ScanCache {
             .map_err(|error| error.to_string())
     }
 
-    /// A file found infected is no longer clean.
     pub async fn forget(&self, path: &OsStr) -> Result<(), String> {
         sqlx::query("DELETE FROM clean_files WHERE path = ?")
             .bind(path.as_bytes())
@@ -196,7 +187,6 @@ impl ScanCache {
             .map_err(|error| error.to_string())
     }
 
-    /// Removes expired results and entries for files that no longer exist.
     pub async fn prune(&self, now_ms: i64) -> Result<(), String> {
         sqlx::query("DELETE FROM clean_files WHERE scanned_at <= ?")
             .bind(now_ms - RESCAN_AFTER_MS)
@@ -206,7 +196,6 @@ impl ScanCache {
             .map_err(|error| error.to_string())
     }
 
-    /// Number of cached file entries.
     pub async fn count(&self) -> Result<u64, String> {
         sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM clean_files")
             .fetch_one(&self.pool)

@@ -1,5 +1,5 @@
-# Build and release pipeline of nas-os, triggered by a version tag. Tests and checks run locally
-# before tagging (npm run release:merge)
+# Build and release, triggered by a version tag. The checks run locally before it (npm run
+# release:merge).
 name: Build
 
 on:

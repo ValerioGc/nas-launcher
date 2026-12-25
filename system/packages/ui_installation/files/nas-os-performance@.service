@@ -1,6 +1,5 @@
-# Turns the performance tracing or the watchdog of launcher and gateway on or off, on a request of
-# the System Monitor. The instance names the action. The unit is not enabled, the launcher starts
-# each action explicitly.
+# Turns the performance tracing or the watchdog on or off as the instance says, started by the
+# launcher.
 
 [Unit]
 Description=nas-os: %i of the performance tracing

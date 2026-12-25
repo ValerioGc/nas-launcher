@@ -13,15 +13,12 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use std::{collections::HashSet, path::PathBuf, time::Duration};
 
-/// Root of application-visible data disks containing shared folders.
 const STORAGE_ROOT: &str = "/srv/storage";
 const MAX_SHARES: usize = 64;
 const UNIT: &str = "nas-os-smb-shares.service";
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(60);
-/// Reserved Samba names excluded from application shares.
 const RESERVED: [&str; 5] = ["global", "homes", "printers", "print$", "ipc$"];
 
-/// One folder shared on the local network.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct Share {
@@ -33,24 +30,20 @@ pub struct Share {
     pub writable: bool,
     /// Opened only with the user and the password of the account; otherwise by anyone.
     pub protected: bool,
-    /// Samba recycle destination within the data disk's trash.
-    /// Deleted files retain the shared folder path under `<disk>/.nas-trash`.
+    /// Where Samba moves the deleted files, inside `<disk>/.nas-trash`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub trash: Option<String>,
 }
 
-/// The shares of one application, all of them at once.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Shares {
     pub shares: Vec<Share>,
 }
 
-/// Sharing capability and account metadata exposed to applications.
 #[derive(Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Sharing {
-    /// Samba is installed on the NAS.
     pub available: bool,
     /// The user a computer signs in with to a protected share.
     pub user: Option<String>,
@@ -58,9 +51,7 @@ pub struct Sharing {
     pub recycle: bool,
 }
 
-/// Validates share names accepted by Windows and Samba.
-/// Allows up to 64 letters, digits, spaces, underscores, hyphens, or periods.
-/// Reserved Samba section names are excluded.
+/// Names both Windows and Samba accept, up to 64 characters, without the reserved ones.
 pub fn is_name(name: &str) -> bool {
     (1..=64).contains(&name.chars().count())
         && name.trim() == name
@@ -70,8 +61,7 @@ pub fn is_name(name: &str) -> bool {
         && !RESERVED.contains(&name.to_lowercase().as_str())
 }
 
-/// Validates a data-disk path for literal use in Samba configuration.
-/// Rejects traversal, empty segments, edge spaces, control characters, and `%` expansion.
+/// A path under the data disks, safe to write literally in the Samba configuration.
 pub fn is_path(path: &str) -> bool {
     path.len() <= 4096
         && path
@@ -89,7 +79,6 @@ pub fn is_path(path: &str) -> bool {
         && !path.chars().any(|c| c.is_control() || c == '%')
 }
 
-/// Checks that a recycle destination matches the shared folder within its disk trash.
 pub fn is_trash_of(trash: &str, path: &str) -> bool {
     const MARK: &str = "/.nas-trash";
     let Some(at) = trash.find(MARK) else {
@@ -105,7 +94,6 @@ pub fn is_trash_of(trash: &str, path: &str) -> bool {
     is_path(trash) && !rest.contains(".nas-trash") && expected == path
 }
 
-/// Every share of the list, checked, and the names and the folders each used once.
 pub fn checked(shares: &[Share]) -> Result<(), ApiFailure> {
     if shares.len() > MAX_SHARES {
         return Err(ApiFailure::bad(format!(
@@ -162,7 +150,6 @@ pub fn request_text(shares: &[Share]) -> String {
         .collect()
 }
 
-/// Checks for both sharing permission and data-disk access in the manifest.
 pub fn may_share(manifest: &Manifest) -> bool {
     manifest.shares && manifest.paths.iter().any(|path| path == STORAGE_ROOT)
 }
@@ -179,7 +166,6 @@ async fn run() -> Result<(), ApiFailure> {
         })
 }
 
-/// Persists and applies changed application share requests.
 pub async fn declare(id: &str, shares: &[Share]) -> Result<(), ApiFailure> {
     if !manifest::read(id).await.is_some_and(|app| may_share(&app)) {
         return Err(ApiFailure::forbidden(format!(
@@ -214,7 +200,6 @@ pub async fn declare(id: &str, shares: &[Share]) -> Result<(), ApiFailure> {
     Ok(())
 }
 
-/// Whether Samba is on the NAS, and who signs in to a protected share.
 pub async fn sharing() -> Sharing {
     let samba = utils::env_path("NAS_SAMBA_SMBD", "/usr/sbin/smbd");
     Sharing {
@@ -224,14 +209,12 @@ pub async fn sharing() -> Sharing {
     }
 }
 
-/// Reconciles requested shares after boot and application installation.
 pub async fn sync(manifests: &[Manifest]) {
     if manifests.iter().any(may_share) {
         refresh().await;
     }
 }
 
-/// Samba and the firewall as the requests say, with a failure only in the journal.
 pub async fn refresh() {
     if !utils::is_real(Mode::Apps) {
         return;
@@ -241,7 +224,6 @@ pub async fn refresh() {
     }
 }
 
-/// Takes back what a removed application shared.
 pub async fn revoke(id: &str) {
     if !utils::is_real(Mode::Apps) || !manifest::is_identifier(id) {
         return;

@@ -1,7 +1,5 @@
-# Installs allowed Debian dependencies for application %i and removes unused ones.
-# The launcher starts app-packages.sh during application installation and removal.
-# Package installation requires root access to system paths, network downloads,
-# and execution of Debian maintainer scripts. The helper enforces a fixed package list.
+# Installs and removes the Debian packages of application %i through app-packages.sh, from a fixed
+# list. Apt needs root, the network and the maintainer scripts.
 
 [Unit]
 Description=System packages of the NAS application %i

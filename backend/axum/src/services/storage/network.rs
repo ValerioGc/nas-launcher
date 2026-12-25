@@ -49,7 +49,6 @@ pub enum NetworkRequest {
 }
 
 impl NetworkRequest {
-    /// Requires an encrypted connection for requests containing a password.
     pub fn carries_secret(&self) -> bool {
         match self {
             Self::NetworkSave { password, .. } => password.is_some(),
@@ -59,7 +58,6 @@ impl NetworkRequest {
     }
 }
 
-/// Privileged share configuration excluding the password.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, utoipa::ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Definition {
@@ -105,7 +103,6 @@ pub(super) fn definitions() -> Vec<Definition> {
         .unwrap_or_default()
 }
 
-/// Explorer mount directory assigned to a network share.
 pub(super) fn target(id: &str) -> PathBuf {
     std::path::Path::new(super::EXPLORER_ROOT).join(id)
 }
@@ -122,7 +119,6 @@ fn plain(value: &str, longest: usize) -> bool {
         && !value.chars().any(char::is_control)
 }
 
-/// Validates a server hostname or address for kernel and firewall use.
 pub(super) fn valid_server(server: &str) -> bool {
     (1..=253).contains(&server.len())
         && !server.starts_with(['-', '.'])
@@ -142,7 +138,6 @@ fn valid_domain(domain: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_'))
 }
 
-/// Validates an Explorer name stored in a tab-separated register.
 fn valid_name(name: &str) -> bool {
     plain(name, 40)
 }
@@ -172,7 +167,6 @@ fn account(
     Ok(())
 }
 
-/// The request checked on its own, before anything looks at the machine.
 pub fn validate(request: &NetworkRequest) -> Result<(), String> {
     match request {
         NetworkRequest::NetworkSave {
@@ -226,12 +220,10 @@ pub fn validate(request: &NetworkRequest) -> Result<(), String> {
     }
 }
 
-/// Whether this installation mounts network disks.
 pub fn available() -> bool {
     utils::is_real(Mode::NetworkDisks)
 }
 
-/// The shares, connected or not, as root last wrote them and the host mounts show them.
 pub fn list() -> Result<NetworkDisks, String> {
     let mountinfo = std::fs::read_to_string("/proc/1/mountinfo")
         .or_else(|_| std::fs::read_to_string("/proc/self/mountinfo"))
@@ -251,7 +243,6 @@ pub fn list() -> Result<NetworkDisks, String> {
     })
 }
 
-/// Checks the request and has the root helper run it.
 pub async fn request(request: NetworkRequest) -> Result<crypt::Answer, ApiFailure> {
     validate(&request).map_err(ApiFailure::bad)?;
     if !available() {

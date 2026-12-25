@@ -1,6 +1,4 @@
-//! Post-wizard installation of applications marked `preinstall` in the catalogue.
-//! The wizard provisions credentials, the terminal account, and data volumes before
-//! transferring control to the launcher.
+//! Installs the applications marked `preinstall` in the catalogue once the wizard has finished.
 
 use crate::{
     http::error::ApiFailure,
@@ -32,7 +30,6 @@ impl Step {
     }
 }
 
-/// Serializes provisioning requests from the wizard and launcher startup.
 static RUNNING: Mutex<()> = Mutex::const_new(());
 
 pub async fn steps(db: &SqlitePool) -> Result<Vec<Step>, ApiFailure> {
@@ -46,7 +43,6 @@ pub fn finished(steps: &[Step]) -> bool {
     steps.iter().all(Step::finished)
 }
 
-/// Records catalogue applications for installation after wizard completion.
 pub async fn plan(db: &SqlitePool) -> Result<(), ApiFailure> {
     let planned = catalogue::read(db)
         .await
@@ -83,7 +79,7 @@ pub async fn mark(db: &SqlitePool, id: &str, state: &str, detail: &str) {
     }
 }
 
-/// Runs whatever is left, in order. Called after the wizard and at every start of the launcher.
+/// Called after the wizard and at every start of the launcher.
 pub async fn resume(db: SqlitePool) {
     let _running = RUNNING.lock().await;
     let pending: Vec<Step> = steps(&db)

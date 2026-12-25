@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-# Factory reset, run as root by nas-os-reset.service once the gateway has confirmed the password.
-# The machine goes back to how the entry script of the wizard left it, then the wizard starts. The
-# data disks, their keys, the encryption engine with its keys, the service user and the console
-# tools stay. A newer wizard the launcher downloaded is installed first. DEVELOPMENT.md of the
-# launcher lists every step.
+# Factory reset, run as root by nas-os-reset.service once the password is confirmed. The data disks,
+# their keys, the encryption engine, the service user and the console tools stay. DEVELOPMENT.md of
+# the launcher lists every step.
 
 set -euo pipefail
 
@@ -42,7 +40,6 @@ fail() {
 }
 
 [[ $EUID -eq 0 || -n ${NAS_STATE_DIR:-} ]] || fail "it has to run as root, nas-os-reset.service runs it"
-# Requires an installed wizard before any reset data is removed.
 [[ -f $WIZARD_UNIT ]] || fail "the wizard is not installed ($WIZARD_UNIT), nothing was removed"
 [[ -x $WIZARD_HOME/wizard/bin/nas-wizard && -x $RESTORE ]] || fail 'the wizard or the system restoration helper is missing, nothing was removed'
 [[ -f $CONFIGURE ]] || fail 'the configuration of the system is missing, nothing was removed'
@@ -126,8 +123,7 @@ stop_unit nas-os-sync-ports.service stop
 stop_unit nas-os-discovery.service stop
 stop_unit smbd.service stop
 stop_unit nmbd.service stop
-# The base firewall stays loaded, as before the first configuration, so the wizard is never open
-# to more than its own port and SSH. Only what the launcher opened in it goes.
+# The base firewall stays loaded, only what the launcher opened in it goes.
 if command -v nft >/dev/null; then
   tables=$(nft list tables) || fail 'cannot inspect nftables rules'
   if grep -qxF 'table inet nas_launcher' <<<"$tables"; then nft delete table inet nas_launcher; fi
@@ -171,8 +167,7 @@ say "Original system configuration"
 
 say "Data"
 rm -f -- "$CREDENTIAL"
-# Removes the credentials of the network and cloud disks and the tokens of the applications while
-# retaining encrypted data-disk keys.
+# Credentials of network disks, cloud disks and applications. The keys of the data disks stay.
 rm -f -- "${CREDENTIAL%/*}"/nas-os.smb-* "${CREDENTIAL%/*}"/nas-os.cloud-* "${CREDENTIAL%/*}"/nas-os.app-token.*
 rm -rf -- "$STATE" "${GATEWAY_STATES[@]}" "${APP_STATES[@]}" "$WIZARD_STATE" "$WIZARD_UPDATES"
 rm -rf -- "$ANTIVIRUS_STATE" "${NAS_LOG_DIR:-/var/log/nas-os}" "$RUNTIME"
@@ -180,9 +175,8 @@ rm -f -- "${RUNTIME%/*}/nas-os-antivirus.lock" "${RUNTIME%/*}/nas-os-cleanup.loc
 echo "   launcher, gateway, applications, token, network disk passwords and cloud disk credentials removed; the data disks and the files on the cloud are untouched"
 
 say "Configuration of the system"
-# Applied again over the original configuration, as the entry script does before the first
-# configuration. The wizard applies it once more before it installs the NAS, so a failure here
-# does not keep it from starting.
+# Applied again over the original configuration. The wizard repeats it before the installation, so a
+# failure here is not final.
 bash "$CONFIGURE" || echo '   warning: the configuration of the system could not be applied again, the wizard applies it' >&2
 
 say "Wizard"

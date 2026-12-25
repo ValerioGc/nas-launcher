@@ -1,15 +1,12 @@
 #!/usr/bin/env bash
-# Refreshes the Debian package index or installs selected updates.
-# Accepts the refresh or upgrade operation.
-# Runs as root through the corresponding nas-os-apt@.service instance.
-# Uses apt's locking to coordinate with other package-manager jobs.
+# Refreshes the Debian package index or installs the selected updates.
+# Runs as root through nas-os-apt@.service.
 
 set -euo pipefail
 
 readonly STATE=${NAS_STATE_DIR:-/var/lib/nas-os}
 readonly SELECTION=$STATE/apt-upgrade
 export DEBIAN_FRONTEND=noninteractive
-# Waits for other apt or dpkg jobs to release the package-manager lock.
 readonly LOCK_WAIT=(-o DPkg::Lock::Timeout=300)
 
 fail() {

@@ -1,7 +1,5 @@
-# Runs one installed application per unit instance through run-app.sh.
-# The launcher manages each instance using the application's validated manifest.
-# A dynamic service user isolates application processes. Membership in the nas-os
-# group allows the launcher to connect to the application socket.
+# One installed application per instance, started through run-app.sh by a dynamic user. The nas-os
+# group lets the launcher connect to its socket.
 
 [Unit]
 Description=NAS application %i
@@ -22,16 +20,13 @@ UMask=0007
 Restart=on-failure
 RestartSec=2
 
-# Creates a private writable state directory at /var/lib/nas-app/%i.
 StateDirectory=nas-app/%i
 StateDirectoryMode=0700
 
-# Allows writes to the shared application socket directory.
 ReadWritePaths=/run/nas-os/apps
 
-# Hides host data, logs, launcher state, devices, and other processes by default.
-# The application package remains readable. Manifest-approved permissions are
-# applied through nas-app@<id>.service.d/grants.conf.
+# Host data, logs, devices and processes are hidden. The permissions of the manifest come from
+# nas-app@<id>.service.d/grants.conf.
 TemporaryFileSystem=/srv:ro /mnt:ro /media:ro /var/log:ro /var/lib/nas-os:ro
 BindReadOnlyPaths=/var/lib/nas-os/apps/%i
 InaccessiblePaths=-/sys -/run/udev
@@ -39,9 +34,8 @@ ProtectProc=invisible
 ProcSubset=pid
 CapabilityBoundingSet=
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
-# Blocks loopback access except the systemd-resolved stub resolver.
-# Applications reach the launcher through its Unix socket, which identifies the
-# caller by cgroup and restricts requests to that application's permissions.
+# Only the stub resolver of systemd-resolved is reachable. The launcher answers on its unix socket,
+# which identifies the application.
 IPAddressDeny=localhost
 IPAddressAllow=127.0.0.53
 Environment=NAS_LAUNCHER_SOCKET=/run/nas-os/launcher/apps.sock

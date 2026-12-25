@@ -1,5 +1,3 @@
-//! Bodies shared by several routes.
-
 use serde::Serialize;
 use utoipa::ToSchema;
 

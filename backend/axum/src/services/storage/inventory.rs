@@ -1,5 +1,5 @@
-//! Shared block-device inventory for reconciliation, privileged helpers, and the disk manager.
-//! Tracks system devices, data volumes, initialization eligibility, and stable disk identity.
+//! Inventory of the block devices, which tells the system from the data disks and gives every disk
+//! a stable identity.
 
 use super::{output, EXPLORER_ROOT, VOLUMES_ROOT};
 use serde::{Deserialize, Serialize};
@@ -40,7 +40,6 @@ pub(super) struct Device {
     pub(super) children: Option<Vec<Device>>,
 }
 
-/// A filesystem the reconciliation may publish to Explorer.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Candidate {
     pub(super) id: String,
@@ -80,7 +79,6 @@ pub struct Disk {
     pub keys: Option<super::crypt::Keys>,
 }
 
-/// The block devices as a tree, sizes in bytes.
 pub(super) fn list() -> Result<Devices, String> {
     let listed = output(
         "lsblk",
@@ -124,7 +122,6 @@ pub(super) fn supported(fstype: &str) -> bool {
     )
 }
 
-/// Identifies system devices through swap, partition type, fstab, and active system mounts.
 fn is_system(device: &Device, system_uuids: &HashSet<String>) -> bool {
     device.fstype.as_deref() == Some("swap")
         || system_partition(device.parttype.as_deref())
@@ -140,7 +137,6 @@ fn is_system(device: &Device, system_uuids: &HashSet<String>) -> bool {
             .any(|path| system_mount(path))
 }
 
-/// The block or one below it is the system.
 pub(super) fn contains_system(device: &Device, system_uuids: &HashSet<String>) -> bool {
     is_system(device, system_uuids)
         || device
@@ -248,7 +244,6 @@ pub(super) fn classify(devices: Devices, protected_uuids: &HashSet<String>) -> V
     found
 }
 
-/// The fstab lines in use, as their source and their mountpoint.
 fn fstab_entries(contents: &str) -> impl Iterator<Item = (&str, &str)> {
     contents.lines().filter_map(|line| {
         let mut fields = line.split_whitespace();
@@ -265,7 +260,6 @@ pub(super) fn fstab_system_uuids(contents: &str) -> HashSet<String> {
         .collect()
 }
 
-/// Filesystem labels referenced by fstab and therefore excluded from rename operations.
 pub(super) fn fstab_labels(contents: &str) -> HashSet<String> {
     fstab_entries(contents)
         .filter_map(|(source, _)| source.strip_prefix("LABEL="))
@@ -273,7 +267,6 @@ pub(super) fn fstab_labels(contents: &str) -> HashSet<String> {
         .collect()
 }
 
-/// The filesystems fstab gives to the system, from the machine.
 pub(super) fn system_uuids() -> HashSet<String> {
     fstab_system_uuids(&fs::read_to_string("/etc/fstab").unwrap_or_default())
 }
@@ -293,7 +286,6 @@ pub(super) fn valid_identity(identity: &str) -> bool {
     (1..=256).contains(&identity.len()) && !identity.chars().any(char::is_control)
 }
 
-/// The block named `name` anywhere in the tree.
 pub(super) fn find<'a>(devices: &'a [Device], name: &str) -> Option<&'a Device> {
     devices.iter().find_map(|device| {
         if device.name.as_deref() == Some(name) {
@@ -304,7 +296,6 @@ pub(super) fn find<'a>(devices: &'a [Device], name: &str) -> Option<&'a Device> 
     })
 }
 
-/// The LUKS container whose UUID is `uuid` anywhere in the tree.
 pub(super) fn find_luks<'a>(devices: &'a [Device], uuid: &str) -> Option<&'a Device> {
     devices.iter().find_map(|device| {
         if device.fstype.as_deref() == Some("crypto_LUKS")
@@ -320,7 +311,6 @@ pub(super) fn find_luks<'a>(devices: &'a [Device], uuid: &str) -> Option<&'a Dev
     })
 }
 
-/// Every LUKS container of the tree, with the blocks below it when it is open.
 pub(super) fn containers(devices: &[Device]) -> Vec<&Device> {
     let mut found = Vec::new();
     for device in devices {
@@ -339,7 +329,6 @@ fn clean(value: Option<String>) -> Option<String> {
     })
 }
 
-/// The disk a block belongs to, as the listing passes it down.
 struct Parent<'a> {
     id: Option<&'a str>,
     external: bool,
@@ -432,7 +421,7 @@ fn flatten(block: Device, parent: &Parent, system_uuids: &HashSet<String>, outpu
     }
 }
 
-/// A path of mountinfo, where a space, a tab, a newline and a backslash are written in octal.
+/// mountinfo writes a space, a tab, a newline and a backslash in octal.
 fn unescape_mount(value: &str) -> String {
     let bytes = value.as_bytes();
     let mut output = Vec::with_capacity(bytes.len());
@@ -454,7 +443,6 @@ fn unescape_mount(value: &str) -> String {
     String::from_utf8_lossy(&output).into_owned()
 }
 
-/// Every mountpoint of a mountinfo.
 pub(super) fn mountpoints(mountinfo: &str) -> HashSet<PathBuf> {
     mountinfo
         .lines()
@@ -463,8 +451,7 @@ pub(super) fn mountpoints(mountinfo: &str) -> HashSet<PathBuf> {
         .collect()
 }
 
-/// Reads host mountpoints by device number, including mounts hidden from the launcher
-/// namespace.
+/// Read by device number, because the launcher does not see every mount of the host.
 fn host_mounts(block: &mut Device, mounts: &HashMap<&str, Vec<Option<String>>>) {
     if let Some(number) = &block.number {
         block.mountpoints = Some(mounts.get(number.as_str()).cloned().unwrap_or_default());
@@ -474,7 +461,6 @@ fn host_mounts(block: &mut Device, mounts: &HashMap<&str, Vec<Option<String>>>) 
     }
 }
 
-/// The disks and volumes of `devices`, the mountpoints taken from `mountinfo`.
 pub(super) fn inventory(
     devices: Devices,
     mountinfo: &str,
@@ -514,8 +500,7 @@ pub struct WholeDisk {
     pub identity: String,
 }
 
-/// The fixed disks among `devices`. A virtual block without a model, such as zram, and a removable
-/// card have no health to read.
+/// A virtual block without a model, such as zram, and a removable card have no health to read.
 fn fixed(devices: &[Device]) -> Vec<WholeDisk> {
     devices
         .iter()

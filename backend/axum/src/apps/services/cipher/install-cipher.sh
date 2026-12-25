@@ -1,18 +1,10 @@
 #!/usr/bin/env bash
-# Installs, updates, turns on, turns off and removes the encryption engine nas-cipher.
-# Runs as root through nas-os-cipher@<action>.service, which the launcher starts on a request of the
-# Security Center or during the update of the NAS. The release comes from cipher-update.tar, staged
-# by the launcher after it verified the published checksum.
+# Installs, updates, turns on or off and removes the encryption engine nas-cipher.
+# Runs as root through nas-os-cipher@<action>.service. The release comes from cipher-update.tar,
+# verified by the launcher. The keys in /var/lib/private/nas-cipher are never touched, and the
+# reason of a failure goes to /run/nas-os-cipher/status.
 #
-#   install-cipher.sh install   # installs the staged release and turns the engine on
-#   install-cipher.sh update    # replaces the installed engine, the previous one comes back on failure
-#   install-cipher.sh enable    # starts the engine now and at every boot
-#   install-cipher.sh disable   # stops the engine and keeps it off at boot
-#   install-cipher.sh remove    # removes the engine, the keys stay for a later installation
-#
-# The keys in /var/lib/private/nas-cipher are never touched. On failure the reason is written to
-# /run/nas-os-cipher/status, which the launcher reads. The work happens in a private temporary
-# folder, so nothing is written as root inside the folder of the launcher.
+#   install-cipher.sh install | update | enable | disable | remove
 
 set -uo pipefail
 

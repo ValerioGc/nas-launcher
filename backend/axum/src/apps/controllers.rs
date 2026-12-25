@@ -7,7 +7,6 @@ pub mod nas_system_settings;
 use crate::http::state::AppState;
 use utoipa_axum::router::OpenApiRouter;
 
-/// Routes of every app, mounted under `/api/{app-id}` next to the launcher ones.
 pub fn routes() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .merge(antivirus::routes())

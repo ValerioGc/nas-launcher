@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
-# Applies validated application folder shares through Samba.
-# Reads tab-separated records from /var/lib/nas-os/smb-shares/<id> and generates
-# Samba configuration. Fields contain the share name, data-disk path, access mode,
-# authentication mode, and optional recycle destination.
-# Shares use the provisioned account and data-disk group. Protected shares require
-# account credentials supplied by the gateway. Open shares allow local-network access.
-# The helper preserves Debian's original configuration and enables smbd and TCP 445
-# only while shares are active. Runs as root through nas-os-smb-shares.service.
+# Shares the folders of the applications through Samba.
+# Reads /var/lib/nas-os/smb-shares/<id>, one tab-separated record a line with name, path, access,
+# authentication and recycle folder. The configuration of Debian is kept, and smbd and TCP 445 are
+# on only while a share is active.
+# Runs as root through nas-os-smb-shares.service.
 
 set -euo pipefail
 
@@ -26,7 +23,6 @@ fail() {
   exit 1
 }
 
-# Checks whether the launcher owns Samba configuration or installed the package.
 samba_is_ours() {
   { [[ -f $CONF ]] && head -n 1 "$CONF" | grep -qF -- "$MARK"; } ||
     { [[ -f $RECORD ]] && grep -qxF samba "$RECORD"; }
@@ -36,7 +32,6 @@ close_port() {
   nft flush set inet nas_base nas_shares >/dev/null 2>&1 || true
 }
 
-# Validates share names, excluding reserved names, special characters, and edge spaces.
 valid_name() {
   local name=$1 lower
   [[ -n $name && ${#name} -le 256 ]] || return 1
@@ -48,7 +43,6 @@ valid_name() {
   esac
 }
 
-# Validates literal Samba paths below data disks, excluding expansion and traversal.
 valid_path() {
   local path=$1 rest segment
   local -a segments
@@ -104,7 +98,6 @@ for file in "$REQUESTS"/*; do
       echo "warning: the disk of $path is not mounted, $name is not shared for now"
       continue
     fi
-    # Excludes network mounts from local Samba shares.
     case $(findmnt --noheadings --output FSTYPE --mountpoint "$STORAGE/${disk%%/*}" 2>/dev/null) in
       cifs | smb3 | nfs | nfs4 | fuse.sshfs)
         echo "warning: $path is on a network disk, $name is not shared"
@@ -173,8 +166,7 @@ GLOBAL
     fi
     printf '   force user = %s\n   force group = %s\n' "$user" "$GROUP"
     printf '   create mask = 0660\n   directory mask = 2770\n'
-    # A file deleted from the share goes to the trash of its disk, with its tree, one version
-    # for each path, as the Explorer puts it there.
+    # A deleted file goes to the trash of its disk with its tree, as the Explorer puts it there.
     if [[ $trash != - ]]; then
       printf '   vfs objects = recycle\n   recycle:repository = %s\n' "$trash"
       printf '   recycle:keeptree = yes\n   recycle:versions = no\n   recycle:touch = yes\n'

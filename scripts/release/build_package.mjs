@@ -1,6 +1,5 @@
-// Assembles the release package. The wizard downloads it, and so
-// does the update of the launcher.
-// Run after `npm run build`, `cargo build --release` and `npm run manual:build`.
+// Assembles the release package, after `npm run build`, `cargo build --release` and `npm run
+// manual:build`.
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

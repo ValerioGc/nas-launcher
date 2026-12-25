@@ -136,7 +136,6 @@ function submit() {
   }
 }
 
-// Compact search button for small screens
 .header_search_compact {
   @extend %icon_button;
   display: none;

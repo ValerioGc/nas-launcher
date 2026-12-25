@@ -25,7 +25,6 @@ fn api_routes() -> OpenApiRouter<AppState> {
     )
 }
 
-/// The OpenAPI document of every route of the launcher.
 pub fn openapi() -> utoipa::openapi::OpenApi {
     openapi::document(api_routes().into_openapi())
 }

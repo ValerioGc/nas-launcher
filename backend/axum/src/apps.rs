@@ -1,5 +1,3 @@
-//! Apps compiled into the launcher.
-
 pub mod controllers;
 pub mod services;
 

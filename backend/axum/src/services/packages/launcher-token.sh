@@ -1,13 +1,10 @@
 #!/usr/bin/env bash
-# Stores private-release tokens as encrypted systemd credentials.
-# Uses the machine key and TPM when available. The launcher receives decrypted
-# credentials only when its service starts.
-# Accepts interactive input or standard input and supports clearing the credential.
-# Runs during configuration or through nas-os-token.service.
+# Stores the tokens of the private releases as encrypted systemd credentials. The shared one is
+# typed or read from standard input, during the configuration or through nas-os-token.service.
 #
-#   --apps        reads one change a line, "<app> <token>" stores the token of an application,
-#                 "<app>" alone removes it and "* <token>" stores the shared token, all checked
-#                 before anything is written. Runs through nas-os-app-tokens.service.
+#   --clear       removes the shared token
+#   --apps        reads one change a line, "<app> <token>" to store, "<app>" to remove and
+#                 "* <token>" for the shared token, through nas-os-app-tokens.service
 #   --clear-apps  removes the tokens of every application, from a console or over SSH with
 #                 sudo /usr/local/lib/nas-os/launcher-token.sh --clear-apps
 

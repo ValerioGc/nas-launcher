@@ -7,7 +7,6 @@ pub struct ApiError {
     pub error: String,
 }
 
-/// Typed failure of a handler or of a service.
 #[derive(Debug)]
 pub struct ApiFailure(pub StatusCode, pub String);
 impl ApiFailure {

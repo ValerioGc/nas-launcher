@@ -14,7 +14,6 @@ import deleteIcon from '@/assets/icons/navigation/delete.svg';
 
 interface Props {
   existing: boolean;
-  /** The application already has a token of its own on the NAS. */
   tokenStored?: boolean;
 }
 
@@ -23,7 +22,7 @@ const PROVIDERS: Provider[] = ['github', 'gitlab'];
 const props = withDefaults(defineProps<Props>(), { tokenStored: false });
 const entry = defineModel<CatalogueEntry>({ required: true });
 const logo = defineModel<File | null | undefined>('logo');
-/** The change of its own token, a new one, null to remove it or nothing to keep it as it is. */
+/** A new token, null to remove it or nothing to keep it. */
 const token = defineModel<string | null | undefined>('token');
 const emit = defineEmits<{ apply: [] }>();
 const form = useTemplateRef<HTMLFormElement>('form');

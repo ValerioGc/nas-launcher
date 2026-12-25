@@ -15,9 +15,6 @@ import settingsEn from './apps/nas-system-settings/en';
 
 export type { Locale };
 
-/**
- * Catalogs for each supported locale, combining the launcher and all applications.
- */
 const catalogs: Record<Locale, Record<string, string>> = {
   it: {
     ...launcherIt,
@@ -38,9 +35,7 @@ const catalogs: Record<Locale, Record<string, string>> = {
 const current = ref<Locale>('it');
 export const locale = readonly(current);
 
-/**
- * Switches language, ignoring anything that is not one of the languages that exist.
- */
+/** Ignores a language that does not exist. */
 export function setLocale(value: Locale) {
   if (!Object.hasOwn(catalogs, value)) {
     return;
@@ -57,9 +52,6 @@ export function t(key: string, params: Record<string, string | number> = {}): st
   );
 }
 
-/**
- * Formats the time of day according to the current locale, on 24 or 12 hours.
- */
 export function formatTime(value: number, format: ClockFormat) {
   const cycle = format === 'h12' ? 'h12' : 'h23';
   return new Intl.DateTimeFormat(current.value, {
@@ -69,9 +61,6 @@ export function formatTime(value: number, format: ClockFormat) {
   }).format(value);
 }
 
-/**
- * Formats the day of the week, the day and the month according to the current locale.
- */
 export function formatDay(value: number, style: 'long' | 'short') {
   return new Intl.DateTimeFormat(current.value, {
     weekday: style,
@@ -80,16 +69,11 @@ export function formatDay(value: number, style: 'long' | 'short') {
   }).format(value);
 }
 
-/**
- * Joins the items of a list according to the current locale, such as "one, two and three".
- */
+/** Joins the items of a list according to the current locale, such as "one, two and three". */
 export function formatList(items: string[]) {
   return new Intl.ListFormat(current.value, { type: 'conjunction' }).format(items);
 }
 
-/**
- * Formats a date according to the current locale.
- */
 export function formatDate(value: string | number) {
   const date = new Date(value);
   return Number.isNaN(date.getTime())

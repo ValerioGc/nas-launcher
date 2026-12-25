@@ -55,7 +55,6 @@ pub async fn status(db: &SqlitePool) -> Result<Status, ApiFailure> {
     })
 }
 
-/// The last report the job of the antivirus published.
 pub async fn report() -> Report {
     match database::beside("antivirus.result.json") {
         Some(path) => tokio::fs::read(path)
@@ -187,7 +186,6 @@ pub async fn scan(db: &SqlitePool, request: ScanRequest) -> Result<(), ApiFailur
     .await
 }
 
-/// Clears cached clean results so the next quick scan checks every file.
 pub async fn forget_scanned(db: &SqlitePool) -> Result<(), ApiFailure> {
     if !load(db).await?.enabled {
         return Err(ApiFailure::bad("antivirus is disabled"));
@@ -319,7 +317,6 @@ async fn notify_scan(db: &SqlitePool, result: Result<(), ApiFailure>, report: &R
     notifications::record(db, APP, tone, notice).await;
 }
 
-/// Reconciles updater state after a launcher restart, without installing packages on startup.
 pub async fn resume(db: SqlitePool) {
     if !utils::is_real(Mode::Apps) {
         return;

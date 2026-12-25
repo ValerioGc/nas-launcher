@@ -1,6 +1,3 @@
-/**
- * Types for access settings.
- */
 export interface AccessSettings {
   notifyFailures: boolean;
 }

@@ -420,7 +420,6 @@ pub async fn control(db: &SqlitePool, id: String, action: &str) -> Result<Action
     })
 }
 
-/// Stops session applications without background work and returns their IDs.
 pub async fn close_all(db: &SqlitePool) -> Result<Vec<String>, ApiFailure> {
     let ids: Vec<String> = registry::installed(db)
         .await

@@ -31,7 +31,6 @@ use std::{
 const VOLUMES_ROOT: &str = "/srv/nas-volumes";
 const EXPLORER_ROOT: &str = "/srv/storage";
 const REGISTRY: &str = "/etc/nas-os/storage-volumes.tsv";
-/// Drop-in recording the terminal account provisioned by the wizard.
 const TERMINAL_DROPIN: &str = "/etc/systemd/system/nas-os-terminal@.service.d";
 const GROUP: &str = "nas-storage";
 const INITIALIZE_UNIT: &str = "nas-os-storage-initialize.service";
@@ -40,7 +39,6 @@ const RENAME_UNIT: &str = "nas-os-storage-rename.service";
 const SMART_UNIT: &str = "nas-os-storage-smart.service";
 const STORAGE_UNIT: &str = "nas-os-storage.service";
 const SHARES_UNIT: &str = "nas-os-smb-shares.service";
-/// Reconciliation time budget for automatic network-disk connections.
 const NETWORK_BUDGET: Duration = Duration::from_secs(30);
 /// One reading at a time, since every reading goes through the same request and result files.
 static SMART_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
@@ -172,8 +170,6 @@ fn keeps_permissions(fstype: &str) -> bool {
     !matches!(fstype, "vfat" | "exfat" | "ntfs" | "ntfs3")
 }
 
-/// Mounts a candidate filesystem at `raw` using an existing verified root mount
-/// or the filesystem UUID.
 fn mount_raw(candidate: &Candidate, raw: &Path, uid: &str, gid: &str) -> Result<(), String> {
     if mount_field(raw, "SOURCE").is_some() {
         return Err(format!("{} has another filesystem mounted", raw.display()));
@@ -200,8 +196,6 @@ fn mount_raw(candidate: &Candidate, raw: &Path, uid: &str, gid: &str) -> Result<
     output("mount", &["--bind", source, target]).map(|_| ())
 }
 
-/// The area of `user` on the raw filesystem, created when missing and checked to be writable by
-/// the storage group.
 fn user_area(
     raw: &Path,
     candidate: &Candidate,
@@ -278,8 +272,6 @@ fn mount_candidate(
     })
 }
 
-/// Reads the provisioned terminal account from its drop-in without accessing the launcher
-/// database.
 async fn wizard_user(dropin: &Path) -> Result<Option<String>, String> {
     let text = match tokio::fs::read_to_string(dropin).await {
         Ok(text) => text,
@@ -416,8 +408,7 @@ fn inspect_signatures(device: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Directory for privileged storage requests and results, overridden by `NAS_STORAGE_STATE_DIR`
-/// in tests.
+/// `NAS_STORAGE_STATE_DIR` in the tests.
 pub(crate) fn state_file(name: &str) -> PathBuf {
     utils::env_path("NAS_STORAGE_STATE_DIR", "/var/lib/nas-os").join(name)
 }
@@ -506,8 +497,7 @@ fn inspect_smart_target(device_name: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Whether smartctl left the disk alone because it was spun down (`-n standby`). It then reports
-/// the power mode in its messages and sets the bit of a device it could not read.
+/// With `-n standby` smartctl leaves a spun-down disk alone and says so only in its messages.
 pub fn skipped_in_standby(answer: &serde_json::Value) -> bool {
     let status = answer
         .get("smartctl")
@@ -620,8 +610,7 @@ fn inspect_rename_target(input: &RenameRequest) -> Result<(), String> {
     renamable(&inventory::list()?.blockdevices, &input.device, &fstab)
 }
 
-/// Checks that a writable ext data volume can be renamed without breaking label-based fstab
-/// entries.
+/// A rename must not break an fstab entry that uses the label.
 fn renamable(devices: &[Device], name: &str, fstab: &str) -> Result<(), String> {
     let device = inventory::find(devices, name).ok_or("device not found")?;
     let expected = format!("/dev/{name}");
@@ -832,7 +821,6 @@ pub async fn start_initialize(
     Ok(InitializeAccepted { task_id: task.id })
 }
 
-/// One command of the initialization, written to the log of the operation when there is one.
 fn run_step(program: &str, arguments: &[&str], log: Option<&Path>) -> Result<String, String> {
     match log {
         Some(log) => output_logged(program, arguments, log),
@@ -840,7 +828,6 @@ fn run_step(program: &str, arguments: &[&str], log: Option<&Path>) -> Result<Str
     }
 }
 
-/// Returns a disk partition only when exactly one partition is present.
 fn single_partition(name: &str, device: &str) -> Option<String> {
     let disk = inventory::list()
         .ok()?
@@ -915,13 +902,11 @@ pub async fn initialize_reported(path: &Path) -> Result<(), String> {
     result
 }
 
-/// Returns the provisioned account that owns data disks, if available.
 pub async fn account_user() -> Result<Option<String>, String> {
     let dropin = utils::env_path("NAS_TERMINAL_DROPIN", TERMINAL_DROPIN).join("user.conf");
     wizard_user(&dropin).await
 }
 
-/// Returns the provisioned account, UID, and data-disk group GID, if available.
 async fn owner() -> Result<Option<(String, String, String)>, String> {
     let Some(user) = account_user().await? else {
         return Ok(None);
@@ -1013,8 +998,7 @@ fn usage_path() -> PathBuf {
     state_file("storage-usage.tsv")
 }
 
-/// How full the filesystem below each path is, by mountpoint, out of
-/// `df --output=pcent,target`.
+/// From the output of `df --output=pcent,target`.
 fn parse_usage(text: &str) -> Vec<(String, u8)> {
     text.lines()
         .skip(1)
@@ -1025,8 +1009,7 @@ fn parse_usage(text: &str) -> Vec<(String, u8)> {
         .collect()
 }
 
-/// Writes how full each data volume is, one `id<TAB>name<TAB>percent` line each. The folders of
-/// the volumes are closed to the launcher, which could not ask on its own.
+/// One `id<TAB>name<TAB>percent` line a volume, since the launcher cannot read those folders.
 fn record_usage(path: &Path, grants: &[Grant]) {
     let folders: Vec<String> = grants
         .iter()
@@ -1055,7 +1038,6 @@ fn record_usage(path: &Path, grants: &[Grant]) {
     }
 }
 
-/// A filesystem of the NAS and how full it is.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Usage {
     pub id: String,
@@ -1076,7 +1058,6 @@ fn read_usage(text: &str) -> Vec<Usage> {
         .collect()
 }
 
-/// How full the filesystems of the system and the data volumes are.
 pub async fn usage() -> Result<Vec<Usage>, String> {
     let answer = tokio::process::Command::new("df")
         .args(["--output=pcent,target", "/", "/boot", "/var"])
@@ -1103,7 +1084,6 @@ pub async fn usage() -> Result<Vec<Usage>, String> {
     Ok(found)
 }
 
-/// A volume the last discovery could not mount, still connected.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Unmounted {
     pub uuid: String,
@@ -1131,7 +1111,6 @@ fn still_unmounted(text: &str, disks: &[Disk]) -> Vec<Unmounted> {
         .collect()
 }
 
-/// The data volumes that stayed unmounted, with the reason the discovery recorded.
 pub async fn unmounted() -> Result<Vec<Unmounted>, String> {
     let text = match tokio::fs::read_to_string(unmounted_path()).await {
         Ok(text) => text,
@@ -1145,7 +1124,6 @@ pub async fn unmounted() -> Result<Vec<Unmounted>, String> {
     Ok(still_unmounted(&text, &disks))
 }
 
-/// Whether the volume `uuid` is mounted now.
 pub async fn is_mounted(uuid: &str) -> bool {
     current_disks().await.is_ok_and(|disks| {
         disks.iter().any(|disk| {
@@ -1158,7 +1136,6 @@ pub async fn is_mounted(uuid: &str) -> bool {
     })
 }
 
-/// Why the last discovery left the volume `uuid` unmounted.
 fn unmounted_reason(text: &str, uuid: &str) -> Option<String> {
     text.lines().find_map(|line| {
         let (volume, reason) = line.split_once('\t')?;
@@ -1166,7 +1143,6 @@ fn unmounted_reason(text: &str, uuid: &str) -> Option<String> {
     })
 }
 
-/// The volume `device` names, when the discovery would mount it and it is not mounted yet.
 fn mountable<'a>(disks: &'a [Disk], device: &str) -> Result<&'a Disk, &'static str> {
     let disk = disks
         .iter()
@@ -1192,8 +1168,8 @@ async fn current_disks() -> Result<Vec<Disk>, ApiFailure> {
         .map_err(ApiFailure::unavailable)
 }
 
-/// Mounts a data volume through the discovery that runs at boot and on every new disk, so no
-/// other mount path exists. A volume it cannot mount comes back with the reason it recorded.
+/// Uses the discovery that runs at boot, so no other mount path exists. The reason of a failure
+/// comes back.
 pub async fn mount_volume(input: MountRequest) -> Result<(), ApiFailure> {
     if !valid_device_name(&input.device) {
         return Err(ApiFailure::bad("invalid device"));
@@ -1222,8 +1198,7 @@ pub async fn mount_volume(input: MountRequest) -> Result<(), ApiFailure> {
     ))
 }
 
-/// Restricts unmounted volume directories to root to prevent writes onto the system disk.
-/// Requires a readable mount inventory and preserves folders on other filesystems.
+/// Leaves the folders of unmounted volumes to root, so nothing is written on the system disk.
 fn seal_unmounted(root: &Path) {
     let (Ok(mountinfo), Ok(parent), Ok(entries)) = (
         fs::read_to_string("/proc/self/mountinfo"),

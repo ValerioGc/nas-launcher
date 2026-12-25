@@ -1,5 +1,4 @@
-//! Controls installed apps through `nas-app@<id>.service`.
-//! The system helper reads `run.exec` from the app manifest
+//! Controls the installed applications through `nas-app@<id>.service`.
 
 use crate::{
     http::error::ApiFailure,
@@ -126,7 +125,6 @@ pub async fn run(id: &str, action: Action) -> Result<(), ApiFailure> {
             "not an application identifier: {id}"
         )));
     };
-    // Reuses a responsive application without requesting another systemd start.
     if action == Action::Start {
         if let Some(app) = manifest::read(id).await {
             if UnixStream::connect(&app.socket).await.is_ok() {
@@ -198,7 +196,6 @@ pub async fn restart_after_install(db: &sqlx::SqlitePool, id: &str, notify: bool
     }
 }
 
-/// Stops an application whose package is about to be replaced or removed.
 pub async fn stop_before_package_change(id: &str) {
     if !utils::is_real(Mode::Apps) {
         return;
@@ -208,7 +205,6 @@ pub async fn stop_before_package_change(id: &str) {
     }
 }
 
-/// Deletes the state directory of a stopped application.
 pub async fn remove_data(id: &str) {
     let Some(unit) = unit_of(id) else {
         return;

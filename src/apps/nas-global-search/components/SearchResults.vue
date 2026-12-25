@@ -224,8 +224,7 @@ function formatSize(bytes: number) {
   }
 }
 
-// Name and path share what the short columns leave, and shorten their text to fit it. Their content
-// starts from no width and fills the cell, so the longest name can no longer widen the table.
+// Name and path share the free room and shorten their text, so a long name never widens the table.
 .search_column_fluid {
   width: 50%;
 }

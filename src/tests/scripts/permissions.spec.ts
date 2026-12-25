@@ -37,8 +37,8 @@ const LATER_SYNTAX = new Set([
 ]);
 
 /**
- * Polkit on Debian runs the rules in duktape, which stops at ECMAScript 5. A rule that calls a later
- * function throws, and the error ends the evaluation of every rule after it.
+ * Polkit on Debian stops at ECMAScript 5, and a rule that throws ends the evaluation of those after
+ * it.
  */
 const WITHOUT_LATER_FUNCTIONS = `
   ['includes', 'find', 'findIndex', 'fill', 'flat', 'flatMap', 'at', 'copyWithin', 'entries', 'keys', 'values']

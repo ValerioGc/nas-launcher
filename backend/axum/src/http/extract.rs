@@ -57,7 +57,6 @@ where
     }
 }
 
-/// Shared with the access guard, which reads the same extension from the whole request.
 pub fn peer_address(extensions: &axum::http::Extensions) -> Option<IpAddr> {
     extensions
         .get::<ConnectInfo<SocketAddr>>()
@@ -68,8 +67,7 @@ pub fn peer_address(extensions: &axum::http::Extensions) -> Option<IpAddr> {
 /// this one request.
 pub const REAUTHENTICATED_HEADER: &str = "x-nas-reauthenticated";
 
-/// Requires gateway confirmation of the account password for sensitive operations.
-/// Configuration transfers and factory resets reject requests without this confirmation.
+/// Requires the gateway to have confirmed the password of the account for this request.
 #[derive(Debug)]
 pub struct Reauthenticated(pub String);
 

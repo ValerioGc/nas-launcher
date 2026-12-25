@@ -1,5 +1,3 @@
-//! System services for the console and the journal of the external app nas-system-terminal.
-
 use crate::{
     apps::services::nas_system_settings::is_colour,
     http::error::ApiFailure,
@@ -98,7 +96,6 @@ pub fn journal() -> Result<impl Stream<Item = String>, ApiFailure> {
     lines(program, &args)
 }
 
-/// The journal of the performance tracing alone, the events it writes and never its readings.
 pub fn performance_journal() -> Result<impl Stream<Item = String>, ApiFailure> {
     if !utils::is_real(Mode::Terminal) {
         return Err(disabled());

@@ -148,10 +148,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
 
   watch([tone, source, unreadOnly], load);
 
-  /**
-   * Shows a toast, replacing the one with the same id, and keeps only the latest few.
-   * @param item - The toast to show.
-   */
+  /** Replaces the toast with the same id and keeps only the latest few. */
   function toast(item: Toast) {
     toasts.value = [...toasts.value.filter((entry) => entry.id !== item.id), item].slice(
       -MAX_TOASTS,
@@ -177,12 +174,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
     });
   }
 
-  /**
-   * Announces the notifications that have just been read, showing them as toasts if appropriate.
-   * @param result - The notifications just read, newest first.
-   * @param news - False when the refresh follows an action of this page: what it just caused is
-   * already in front of whoever clicked.
-   */
+  /** `news` is false after an action of this page, whose outcome is already on screen. */
   function announce(result: AppNotification[], news: boolean) {
     if (seen && news) {
       const known = seen;
@@ -201,11 +193,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
     seen = new Set(result.map((item) => item.id));
   }
 
-  /**
-   * Refreshes the unread notifications from the server.
-   * @param news - Whether what arrived is shown as toasts; see `announce`.
-   * @returns A promise that resolves when the notifications have been refreshed.
-   */
+  /** `news` says whether what arrived is shown as toasts. */
   function refresh(news = true) {
     if (pending) {
       return pending;
@@ -227,11 +215,6 @@ export const useNotificationsStore = defineStore('notifications', () => {
     return pending;
   }
 
-  /**
-   * Removes a notification by its ID.
-   * @param id - The ID of the notification to remove.
-   * @returns A promise that resolves when the notification has been removed.
-   */
   async function remove(id: string) {
     if (removing.value) {
       return;

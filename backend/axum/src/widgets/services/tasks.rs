@@ -1,5 +1,5 @@
-//! Operation register, not a scheduler. Owners report progress and honour requested
-//! pause/cancellation states; the launcher stores and displays those states.
+//! Register of the operations, not a scheduler. The owners report the progress and carry out the
+//! pauses and cancellations asked for.
 
 use crate::{
     http::error::ApiFailure,
@@ -153,7 +153,6 @@ fn validate(id: &str, source: &str, name: &str, detail: &str) -> Result<(), ApiF
     Ok(())
 }
 
-/// The register, running ones first and then the most recently finished.
 pub async fn list(db: &SqlitePool) -> Result<Vec<Task>, ApiFailure> {
     let rows: Vec<Row> = sqlx::query_as(
         "SELECT id, source, name, detail, progress, state, pausable, cancellable,
@@ -296,7 +295,6 @@ async fn update_with_notification(
     Ok(saved)
 }
 
-/// Stores pause/resume/cancel requests only when the owner supports them.
 pub async fn request(db: &SqlitePool, id: &str, action: &str) -> Result<Task, ApiFailure> {
     let current = get(db, id).await?;
     if !current.state.active() {
@@ -352,7 +350,6 @@ async fn write_state(
     Ok(saved)
 }
 
-/// Removes one operation, whatever state it is in.
 pub async fn remove(db: &SqlitePool, id: &str) -> Result<(), ApiFailure> {
     let removed = sqlx::query("DELETE FROM tasks WHERE id = ?")
         .bind(id)
@@ -365,7 +362,6 @@ pub async fn remove(db: &SqlitePool, id: &str) -> Result<(), ApiFailure> {
     Ok(())
 }
 
-/// Clears everything that has finished, which is the button at the head of the widget.
 pub async fn clear_finished(db: &SqlitePool) -> Result<u64, ApiFailure> {
     Ok(
         sqlx::query("DELETE FROM tasks WHERE state NOT IN ('running', 'paused')")
@@ -376,8 +372,7 @@ pub async fn clear_finished(db: &SqlitePool) -> Result<u64, ApiFailure> {
     )
 }
 
-/// Keeps the newest finished operation for each source, name and detail, then at most `LIMIT`.
-/// Running and paused rows are never removed by retention.
+/// Keeps the newest finished operation for each source, name and detail, at most `LIMIT` in all.
 pub async fn prune(db: &SqlitePool) {
     let swept = sqlx::query(
         "WITH finished AS (

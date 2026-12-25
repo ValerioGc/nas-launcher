@@ -3,9 +3,6 @@ import { LoginThrottled, PasswordRefused } from '@/api/gateway';
 import { t } from '@/i18n';
 import { failureMessage } from '@/utils/failureMessage';
 
-/**
- * Returns a user-friendly message for a password-related failure.
- */
 export function passwordFailure(error: unknown) {
   if (error instanceof PasswordRefused) {
     return t('wrongAccountPassword');

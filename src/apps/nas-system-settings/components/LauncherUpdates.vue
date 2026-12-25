@@ -49,9 +49,6 @@ watch(updating, (open) => {
   }
 });
 
-/**
- * Asks the repository of every component for its latest release.
- */
 async function check() {
   checking.value = true;
   checkError.value = '';

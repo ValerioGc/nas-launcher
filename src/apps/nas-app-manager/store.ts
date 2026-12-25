@@ -20,10 +20,7 @@ import type {
 } from './types';
 import { failureMessage } from '@/utils/failureMessage';
 
-/**
- * Hands a new release token to the launcher, which stores it encrypted and never gives it back.
- * @returns what went wrong, or nothing when the token was accepted.
- */
+/** Returns what went wrong, nothing when the token was accepted. */
 async function saveToken(token: string) {
   try {
     await request('/apps/credentials', { method: 'PUT', body: JSON.stringify({ token }) });
@@ -35,7 +32,6 @@ async function saveToken(token: string) {
 
 const SELF = 'nas-app-manager';
 
-/** The operation the launcher registers for the installation of `<id>`. */
 const INSTALL_TASK = 'install-';
 const FOLLOW_MS = 2000;
 
@@ -43,7 +39,6 @@ function installedBy(task: UserTask) {
   return task.source === SELF && task.id.startsWith(INSTALL_TASK);
 }
 
-/** Shared catalogue, view preferences and operations. Form state belongs to the components. */
 export const useAppManagerStore = defineStore('nas-app-manager', () => {
   const apps = useAppsStore();
   const endpoint = ref<ManagerEndpoint>('installed');
@@ -152,9 +147,8 @@ export const useAppManagerStore = defineStore('nas-app-manager', () => {
   }
 
   /**
-   * Hands the tokens of single applications to the launcher, with the shared one when it changes
-   * too, so that the launcher restarts once to load them.
-   * @returns what went wrong, or nothing when the tokens were accepted.
+   * The shared token goes with them, so the launcher restarts once. Returns what went wrong, if
+   * anything.
    */
   async function saveAppTokens(apps: TokenChanges, shared = '') {
     try {
@@ -218,10 +212,7 @@ export const useAppManagerStore = defineStore('nas-app-manager', () => {
     followTimer = installing.value.length ? setTimeout(follow, FOLLOW_MS) : undefined;
   }
 
-  /**
-   * Reads how the installations are going. One that ended refreshes the lists, the menu and the
-   * desktop included, and one that failed says why.
-   */
+  /** An installation that ended refreshes lists, menu and desktop, a failed one says why. */
   async function follow() {
     let tasks: UserTask[];
     try {

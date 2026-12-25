@@ -1,16 +1,9 @@
 #!/usr/bin/env bash
-#
-# Installs the launcher on the NAS.
-# It can be run again at any time: it repeats only what is missing or changed, and it doubles as
-# the update step after a new build.
+# Installs or updates the launcher from its release package, and repeats only what is missing or
+# changed.
 #
 #   sudo ./install.sh [path/to/binary]
 #   ./install.sh --dry-run        # prints the commands without running them
-#
-# It runs from the release package (`npm run release:package`), which puts the binary in bin/, the
-# interface in ui/ and the backend helpers in helpers/ next to this script. The wizard runs it
-# after the configuration of the operating system and the installation of the gateway, which are
-# not part of this package. The update of the launcher runs it again.
 
 set -euo pipefail
 

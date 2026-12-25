@@ -1,6 +1,5 @@
-//! Credentials of the cloud disks. On the NAS the root helper seals them as systemd credentials
-//! and the launcher finds them in its credentials folder when it starts. A development copy keeps
-//! them in a private folder beside the database.
+//! Credentials of the cloud disks, sealed by the root helper as systemd credentials. A development
+//! copy keeps them in a private folder beside the database.
 
 use super::Failure;
 use crate::services::{

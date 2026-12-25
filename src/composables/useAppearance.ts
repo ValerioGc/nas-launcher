@@ -4,10 +4,6 @@ import { desktopInk } from '@/apps/nas-system-settings/background';
 import { themeOf } from '@/apps/nas-system-settings/themes';
 import type { Theme } from '@/types/types';
 
-/**
- * Applies the appearance the user chose: the type of theme, the theme of that type, the accent
- * colour and the inks the desktop labels and the clock are written in.
- */
 export function useAppearance(preferred?: Ref<Theme>) {
   const settings = useSettingsStore();
   const media = window.matchMedia('(prefers-color-scheme: dark)');

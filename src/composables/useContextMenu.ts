@@ -1,9 +1,5 @@
 import { ref } from 'vue';
 
-/**
- * Composable for managing the state of a context menu, including the selected item and its position.
- * @template T - The type of the item that can be selected in the context menu.
- */
 export function useContextMenu<T>() {
   const open = ref(false);
   const target = ref<T | null>(null) as import('vue').Ref<T | null>;

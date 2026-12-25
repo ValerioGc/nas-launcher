@@ -50,7 +50,6 @@ pub async fn open(path: &Path) -> Result<SqlitePool, String> {
     Ok(pool)
 }
 
-/// The database of the tracing, opened once by the launcher.
 pub async fn shared() -> Result<SqlitePool, ApiFailure> {
     SHARED
         .get_or_try_init(|| async {
@@ -104,7 +103,6 @@ pub async fn save_settings(pool: &SqlitePool, settings: &Settings) -> Result<(),
     .map_err(failure)
 }
 
-/// The readings of one unit over one minute.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Sample {
     pub unit: String,
@@ -115,7 +113,6 @@ pub struct Sample {
     pub cpu_max: u64,
 }
 
-/// What systemd and the probes say of a unit, beside its readings.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct UnitState {
     pub capacity: Option<u64>,
@@ -134,7 +131,6 @@ pub struct NewPeak {
     pub now: u64,
 }
 
-/// Writes the samples of a minute and the state of every unit in one transaction.
 pub async fn write_minute(
     pool: &SqlitePool,
     at: i64,
@@ -203,7 +199,6 @@ pub async fn write_minute(
     Ok(peaks)
 }
 
-/// Folds the minutes of the hour starting at `hour` into one row a unit.
 pub async fn roll_hour(pool: &SqlitePool, hour: i64) -> Result<(), String> {
     sqlx::query(
         "INSERT OR REPLACE INTO samples (unit, period, at, memory, memory_max, cpu, cpu_max)
@@ -250,7 +245,6 @@ pub async fn prune(pool: &SqlitePool, now: i64) -> Result<(), String> {
     Ok(())
 }
 
-/// Removes the whole history at once, the settings stay.
 pub async fn clear(pool: &SqlitePool) -> Result<(), String> {
     let mut transaction = pool.begin().await.map_err(failure)?;
     let statements = [
@@ -280,7 +274,6 @@ pub struct Point {
     pub cpu_max: u64,
 }
 
-/// The samples of a unit since `since`, by minute or by hour, the oldest first.
 pub async fn series(
     pool: &SqlitePool,
     unit: &str,
@@ -315,9 +308,8 @@ pub struct Peak {
     pub at: i64,
 }
 
-/// The highest memory of every unit since `since`, from the minutes and the hours. SQLite takes
-/// `at` from the row that holds the maximum, so one pass in the order of the key is enough. An hour
-/// repeats the highest of its minutes, and the minute keeps the exact time.
+/// SQLite takes `at` from the row that holds the maximum. An hour repeats the highest of its
+/// minutes, and the minute keeps the exact time.
 pub async fn peaks_since(
     pool: &SqlitePool,
     since: i64,
@@ -418,7 +410,6 @@ pub async fn units(pool: &SqlitePool) -> Result<Vec<UnitRow>, String> {
         .collect())
 }
 
-/// The last `minutes` samples of one unit, the oldest first.
 pub async fn recent(pool: &SqlitePool, unit: &str, minutes: u32) -> Result<Vec<Point>, String> {
     let rows: Vec<(i64, i64, i64, i64, i64)> = sqlx::query_as(
         "SELECT at, memory, memory_max, cpu, cpu_max FROM samples
@@ -442,7 +433,6 @@ pub async fn recent(pool: &SqlitePool, unit: &str, minutes: u32) -> Result<Vec<P
         .collect())
 }
 
-/// The average memory of every full hour of a unit, from the minutes, the oldest first.
 pub async fn hourly_memory(
     pool: &SqlitePool,
     unit: &str,
@@ -465,7 +455,6 @@ pub async fn hourly_memory(
     Ok(rows.into_iter().map(|(memory,)| unsigned(memory)).collect())
 }
 
-/// The requests of one minute, by application.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Requests {
     pub count: u64,
@@ -504,7 +493,6 @@ pub async fn add_requests(
     transaction.commit().await.map_err(failure)
 }
 
-/// The requests of every application since `since`, summed.
 pub async fn requests_since(
     pool: &SqlitePool,
     since: i64,
@@ -614,7 +602,6 @@ pub async fn operations(pool: &SqlitePool, limit: u32) -> Result<Vec<Operation>,
         .collect())
 }
 
-/// When an alert of this cause was last notified.
 pub async fn last_notified(
     pool: &SqlitePool,
     unit: &str,
@@ -630,7 +617,6 @@ pub async fn last_notified(
     Ok(row.and_then(|(at,)| at))
 }
 
-/// When an alert of this cause was last recorded.
 pub async fn last_alert(pool: &SqlitePool, unit: &str, kind: &str) -> Result<Option<i64>, String> {
     let row: Option<(Option<i64>,)> =
         sqlx::query_as("SELECT MAX(at) FROM alerts WHERE unit = ? AND kind = ?")

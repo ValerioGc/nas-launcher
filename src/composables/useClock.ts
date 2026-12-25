@@ -9,10 +9,8 @@ const TICK_MS = 1000;
 const currentMinute = () => Math.floor(Date.now() / MINUTE_MS);
 
 /**
- * The time and the day to show, in the language and in the format of the general settings. They change once a minute, and a
- * page that comes back into view is right at once.
- *
- * @param style - Whether the names of the day and of the month are whole or shortened.
+ * Changes once a minute, and at once when the page comes back into view. `style` says whether the
+ * names are whole or shortened.
  */
 export function useClock(style: 'long' | 'short') {
   const settings = useSettingsStore();

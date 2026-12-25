@@ -28,9 +28,6 @@ watch(polling, (value) => {
   draft.value = value;
 });
 
-/**
- * Save the current polling settings for the widget.
- */
 async function save() {
   saved.value = await widgets.save({ pollingSeconds: draft.value });
 }

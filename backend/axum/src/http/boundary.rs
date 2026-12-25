@@ -6,7 +6,6 @@ use axum::{
     response::{IntoResponse, Response},
 };
 
-/// Allowed content types for mutation requests.
 const MUTATION_TYPES: [&str; 6] = [
     "application/json",
     "application/octet-stream",

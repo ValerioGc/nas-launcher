@@ -1,9 +1,6 @@
-# Traces memory, processor and times of the units of the NAS for the System Monitor, through
-# nas-os-axum --trace. It stays off after the installation, and the System Monitor turns it on and
-# off with performance-control.sh. From a console or over SSH it stops with
+# Performance tracing for the System Monitor, off after the installation. From a console or over SSH
+# it stops with
 #   sudo systemctl disable --now nas-os-trace.service
-# It writes its history to /var/lib/nas-os/trace.db and its alerts to the notifications of the
-# launcher, and only its events to the journal.
 
 [Unit]
 Description=nas-os performance tracing

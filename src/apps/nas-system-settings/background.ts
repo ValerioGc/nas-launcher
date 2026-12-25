@@ -4,9 +4,8 @@ import type { ClockPosition } from './types/general';
 import { inkShadow, over, readableInk } from '@/utils/contrast';
 
 /**
- * Local images allowed, the same ones accepted by the backend. The label is an i18n key: the
- * files are listed once, and the settings view reads the list instead of repeating it. The tone is
- * the average colour of the image, which decides the ink that is written over it.
+ * Images the backend accepts too. The label is an i18n key, the tone the average colour that
+ * decides the ink written over it.
  */
 export const WALLPAPERS = [
   { file: '/wallpapers/landscape.svg', label: 'landscape', tone: '#26465c' },
@@ -21,7 +20,6 @@ function wallpaperOf(file: string) {
   return WALLPAPERS.find((wallpaper) => wallpaper.file === file) ?? WALLPAPERS[0];
 }
 
-/** The values of a background within the limits the interface draws. */
 function bounded(value: DesktopBackground) {
   return {
     color: /^#[\da-f]{6}$/i.test(value.color) ? value.color : '#258ac0',
@@ -31,7 +29,6 @@ function bounded(value: DesktopBackground) {
   };
 }
 
-/** The centre of the ellipse of a direction, in percent. */
 function ellipseCentre(angle: number) {
   return {
     x: 50 + Math.cos((angle * Math.PI) / 180) * 30,
@@ -39,10 +36,7 @@ function ellipseCentre(angle: number) {
   };
 }
 
-/**
- * The pattern drawn in `tint`, with the size of its tile when it repeats. `size` is in pixels for
- * the tiles and in percent for the ellipses, `angle` in degrees.
- */
+/** `size` is in pixels for the tiles and in percent for the ellipses, `angle` in degrees. */
 function patternLayer(
   pattern: DesktopBackground['pattern'],
   tint: string,
@@ -83,9 +77,7 @@ function patternLayer(
   }
 }
 
-/**
- * Values come from bounded settings. Image paths are allowlisted on both sides.
- **/
+/** Values come from bounded settings. Image paths are allowlisted on both sides. */
 export function backgroundStyle(value: DesktopBackground): CSSProperties {
   const { color, opacity, size, angle } = bounded(value);
   const alpha = Math.round(opacity * 255)
@@ -96,7 +88,6 @@ export function backgroundStyle(value: DesktopBackground): CSSProperties {
   let backgroundImage: string;
   let backgroundSize = '100% 100%';
 
-  //  Background mode.
   if (value.mode === 'image') {
     backgroundImage = `url("${wallpaperOf(value.image).file}")`;
     backgroundSize = 'cover';
@@ -155,7 +146,6 @@ function tintAt(value: DesktopBackground, point: Point): number {
   }
 }
 
-/** The ink that reads best over a point of the background, and the halo behind it. */
 function inkAt(value: DesktopBackground, surface: string, point: Point) {
   const { color, opacity } = bounded(value);
   const effective =
@@ -168,12 +158,8 @@ function inkAt(value: DesktopBackground, surface: string, point: Point) {
 }
 
 /**
- * The ink of the desktop labels and the one of the clock, each for the part of the background it
- * is written on.
- *
- * @param value - The background as it is drawn.
- * @param surface - The theme colour underneath it, as `#rrggbb`.
- * @param clock - Where the clock is.
+ * The inks of the labels and of the clock, each for its part of the background. `surface` is the
+ * theme colour underneath, as `#rrggbb`.
  */
 export function desktopInk(value: DesktopBackground, surface: string, clock: ClockPosition) {
   return { labels: inkAt(value, surface, ICONS), clock: inkAt(value, surface, CLOCK[clock]) };

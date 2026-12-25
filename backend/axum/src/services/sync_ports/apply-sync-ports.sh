@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-# Reconciles local-network Syncthing ports in the nas_sync firewall set.
-# The launcher records active sync in /var/lib/nas-os/sync-ports/<id>.
-# Only fixed TCP/UDP 22000 and discovery UDP 21027 are managed.
-# Runs as root through nas-os-sync-ports.service after state changes and at startup.
+# Opens or closes TCP/UDP 22000 and UDP 21027 for Syncthing as /var/lib/nas-os/sync-ports/<id> says.
+# Runs as root through nas-os-sync-ports.service, after a change and at startup.
 
 set -euo pipefail
 

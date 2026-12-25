@@ -1,5 +1,3 @@
-//! SQLite database of the launcher
-
 use sqlx::{
     migrate::{MigrateError, Migrator},
     sqlite::{
@@ -13,11 +11,9 @@ use std::{
     time::Duration,
 };
 
-/// Migrations of `backend/axum/migrations`, embedded in the binary and applied at startup.
 pub static MIGRATOR: Migrator = sqlx::migrate!("./migrations");
 
 const FILE_NAME: &str = "launcher.db";
-/// Consistent backup location beside the live database.
 const COPY_NAME: &str = "copies/launcher.db";
 const COPY_EVERY: Duration = Duration::from_secs(24 * 60 * 60);
 
@@ -107,9 +103,7 @@ pub async fn open_in_memory() -> Result<SqlitePool, DatabaseError> {
     Ok(pool)
 }
 
-/// Creates a consistent database snapshot at `target` while the launcher remains active.
-/// `VACUUM INTO` includes the write-ahead log. The private output file is renamed
-/// atomically so an incomplete backup is never exposed.
+/// `VACUUM INTO` includes the write-ahead log, and the rename never leaves an incomplete copy.
 pub async fn copy(pool: &SqlitePool, target: &Path) -> Result<(), DatabaseError> {
     let mut aside = target.as_os_str().to_owned();
     aside.push(".new");
@@ -141,7 +135,7 @@ pub async fn copy(pool: &SqlitePool, target: &Path) -> Result<(), DatabaseError>
         .map_err(DatabaseError::Io)
 }
 
-/// Backup path beside the database, refreshed at startup and daily.
+/// Refreshed at startup and daily.
 pub async fn keep_copy(pool: SqlitePool, path: PathBuf) {
     let Some(target) = path.parent().map(|dir| dir.join(COPY_NAME)) else {
         return;

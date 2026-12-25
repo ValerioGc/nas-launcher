@@ -1,11 +1,5 @@
-/**
- * Notification tone: determines the icon and banner color.
- */
 export type NotificationTone = 'info' | 'success' | 'warning' | 'error';
 
-/**
- * Application notification
- */
 export interface AppNotification {
   id: string;
   title: string;
@@ -19,9 +13,6 @@ export interface AppNotification {
   log?: string | null;
 }
 
-/**
- * A notification shown on screen for a moment
- */
 export interface Toast {
   id: string;
   tone: NotificationTone;

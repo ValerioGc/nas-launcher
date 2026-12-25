@@ -1,5 +1,4 @@
-# Installs verified wizard, gateway, and launcher releases through a privileged helper.
-# The helper backs up state, stops services, installs updates, and restarts the NAS.
+# Installs the verified releases of the NAS through a helper that can put the previous ones back.
 
 [Unit]
 Description=nas-os: install the downloaded releases of the wizard, the gateway and the launcher

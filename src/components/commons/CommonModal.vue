@@ -21,10 +21,6 @@ const open = defineModel<boolean>({ required: true });
 const dialog = ref<HTMLElement | null>(null);
 let lastFocused: HTMLElement | null = null;
 
-/**
- * Traps the focus within the modal, ensuring that the user cannot tab out of it.
- * @param event The keyboard event triggered when the user presses a key within the modal.
- */
 function trapFocus(event: KeyboardEvent) {
   const elements = Array.from(
     dialog.value?.querySelectorAll<HTMLElement>(
@@ -58,9 +54,7 @@ function close() {
   open.value = false;
 }
 
-/**
- * The focus is trapped within the modal while it is open, and returns to the last focused element when the modal is closed.
- */
+/** The focus goes back where it was when the modal closes. */
 watch(
   open,
   async (isOpen) => {
@@ -182,8 +176,7 @@ watch(
     flex-shrink: 0;
   }
 
-  // It scrolls, so it would cut the focus ring of a control on its edge: the ring gets room, and
-  // the content stays where it was.
+  // Room for the focus ring, which the scroll would cut.
   .common_modal_content {
     flex: 1;
     min-height: 0;
@@ -232,7 +225,6 @@ watch(
   margin-top: $space_6;
 }
 
-// Modal transition animations *****************
 .common_modal-enter-active,
 .common_modal-leave-active {
   transition: opacity $duration_pop ease;

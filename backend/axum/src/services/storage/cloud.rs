@@ -52,13 +52,11 @@ fn validate(request: &CloudCredential) -> Result<(), String> {
     }
 }
 
-/// Hands a request to the root helper.
 pub async fn send(request: &CloudCredential) -> Result<(), String> {
     validate(request)?;
     crypt::send(request, ANSWER_WITHIN).await.map(drop)
 }
 
-/// Seals or removes the credentials of a disk, inside the root helper.
 pub(super) fn run(request: &CloudCredential) -> Result<Answer, String> {
     validate(request)?;
     match request {

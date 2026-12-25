@@ -1,6 +1,5 @@
-//! Debian package updates through privileged systemd helpers.
-//! The launcher reads available updates without privileges. Refresh and upgrade jobs
-//! run sequentially in the background when `NAS_APT_MODE=real`.
+//! Debian package updates. The launcher reads them without privileges, while refresh and upgrade
+//! run one at a time in root units when `NAS_APT_MODE=real`.
 
 use super::updates;
 use crate::{

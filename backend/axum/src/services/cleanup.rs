@@ -22,15 +22,11 @@ static LOCK: LazyLock<Mutex<()>> = LazyLock::new(|| Mutex::new(()));
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum Action {
-    /// The disk of the system by category, and the data disks.
     Overview,
-    /// Estimates reclaimable space without removing files.
     Preview,
-    /// Frees it, and says how much.
     Clean,
 }
 
-/// Allowed system cleanup operations.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum Item {
@@ -71,13 +67,10 @@ impl Item {
     ];
 }
 
-/// The two numbers of the settings of the Cleanup app.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Options {
-    /// The age, in days, past which a temporary file goes.
     pub temporary_days: u16,
-    /// The size, in MiB, the journal is brought down to.
     pub journal_mb: u32,
 }
 
@@ -116,13 +109,11 @@ impl Request {
     }
 }
 
-/// Measured item state before or after cleanup.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Outcome {
     pub item: Option<Item>,
     pub bytes: u64,
-    /// Files or packages, the first ones.
     pub entries: Vec<String>,
     /// Number of additional entries omitted from the detailed list.
     pub more: u64,
@@ -143,7 +134,6 @@ pub struct Disk {
     pub free: u64,
 }
 
-/// The disk of the system, with what takes room on it, and the data disks.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Overview {
@@ -153,7 +143,6 @@ pub struct Overview {
     pub disks: Vec<Disk>,
 }
 
-/// Cleanup result or failure written by the privileged helper.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Answer {
@@ -163,7 +152,6 @@ pub struct Answer {
     pub error: Option<String>,
 }
 
-/// Runs a request in `nas-os-cleanup.service` and returns its answer.
 pub async fn run(request: Request) -> Result<serde_json::Value, ApiFailure> {
     request.validate().map_err(ApiFailure::bad)?;
     if !utils::is_real(Mode::Apps) {

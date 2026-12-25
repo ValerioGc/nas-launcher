@@ -1,7 +1,5 @@
-//! Privileged execution of validated system cleanup requests.
-//! Runs `nas-os-axum --cleanup-job` through `nas-os-cleanup.service` using fixed
-//! paths and programs. Traversal excludes symlinks and other filesystems.
-//! Measures usage before and after cleanup and reports removed entries.
+//! Runs the validated cleanup requests as `nas-os-axum --cleanup-job` in `nas-os-cleanup.service`,
+//! with fixed paths and programs. Links and other filesystems are never followed.
 
 use super::{Action, Answer, Category, Disk, Item, Options, Outcome, Overview, Request};
 use std::{
@@ -15,9 +13,7 @@ use tokio::process::Command;
 
 pub const REQUEST: &str = "/var/lib/nas-os/cleanup.request.json";
 pub const RESULT: &str = "/var/lib/nas-os/cleanup.result.json";
-/// Maximum number of detailed entries included in an outcome.
 const SHOWN: usize = 200;
-/// Minimum age for update leftovers to become eligible for cleanup.
 const LEFT_FOR: Duration = Duration::from_secs(24 * 60 * 60);
 const ARCHIVES: &str = "/var/cache/apt/archives";
 const LOGS: &str = "/var/log";
@@ -60,7 +56,6 @@ impl Machine {
         }
     }
 
-    /// The same machine, with the ages counted from `now`.
     pub fn at_time(self, now: SystemTime) -> Self {
         Self {
             now: Some(now),
@@ -82,7 +77,6 @@ impl Machine {
             .map_or_else(|| PathBuf::from(name), |bin| bin.join(name))
     }
 
-    /// Captures output from a successful program.
     async fn output(&self, program: &str, arguments: &[&str]) -> Result<String, String> {
         let output = Command::new(self.program(program))
             .args(arguments)
@@ -103,7 +97,6 @@ impl Machine {
         Err(format!("{program} failed: {}", tail.trim()))
     }
 
-    /// Checks whether an active NAS update owns its backups and temporary files.
     async fn updating(&self) -> bool {
         self.output("systemctl", &["is-active", "--quiet", UPDATE_UNIT])
             .await
@@ -111,7 +104,6 @@ impl Machine {
     }
 }
 
-/// Measured cleanup item with its size, display details, and removal targets.
 #[derive(Debug, Default)]
 struct Plan {
     bytes: u64,
@@ -156,7 +148,6 @@ fn older_than(metadata: &fs::Metadata, age: Duration, now: SystemTime) -> bool {
     metadata.modified().is_ok_and(|modified| modified < limit) && changed < limit
 }
 
-/// Lists accepted entries without following symlinks or crossing filesystem boundaries.
 fn files_under(
     start: &Path,
     skip: &dyn Fn(&Path) -> bool,
@@ -192,7 +183,6 @@ fn files_under(
     found
 }
 
-/// The room a folder takes, on its own filesystem.
 fn size_of(path: &Path) -> u64 {
     files_under(path, &|_| false, &|_, _| true)
         .iter()
@@ -226,13 +216,11 @@ pub fn parse_size(text: &str) -> Option<u64> {
     Some((number * 1024f64.powi(power)) as u64)
 }
 
-/// The size `journalctl --disk-usage` reports.
 pub fn journal_usage(text: &str) -> Option<u64> {
     let (_, after) = text.split_once("take up ")?;
     parse_size(after.split_whitespace().next()?)
 }
 
-/// Parses package removals reported by an apt simulation.
 pub fn simulated(text: &str, verb: &str) -> Vec<(String, String)> {
     text.lines()
         .filter_map(|line| line.strip_prefix(verb)?.strip_prefix(' '))
@@ -249,7 +237,6 @@ pub fn simulated(text: &str, verb: &str) -> Vec<(String, String)> {
         .collect()
 }
 
-/// The room the packages take once installed, in bytes.
 async fn installed_size(machine: &Machine, packages: &[String]) -> u64 {
     if packages.is_empty() {
         return 0;
@@ -275,8 +262,7 @@ fn of_packages(packages: Vec<String>, bytes: u64) -> Plan {
     }
 }
 
-/// Selects old packaged kernels while preserving the running kernel, newer kernels, and its
-/// latest predecessor.
+/// Keeps the running kernel, the newer ones and the one before it.
 pub async fn old_kernels(machine: &Machine) -> Result<Vec<(String, u64)>, String> {
     let running = machine.output("uname", &["-r"]).await?;
     let running = format!("linux-image-{}", running.trim());
@@ -345,7 +331,6 @@ async fn newer(machine: &Machine, version: &str, than: &str) -> bool {
         .is_ok()
 }
 
-/// Files older than the age in the temporary folders, but what programs keep there.
 fn temporary_files(machine: &Machine, days: u16) -> Vec<(PathBuf, u64)> {
     let age = Duration::from_secs(u64::from(days) * 24 * 60 * 60);
     let now = machine.now();
@@ -392,7 +377,6 @@ fn old_backups(machine: &Machine) -> Vec<(PathBuf, u64)> {
     backups
 }
 
-/// Releases downloaded and versions of applications set aside by an update that did not finish.
 fn leftovers(machine: &Machine) -> Vec<(PathBuf, u64)> {
     let now = machine.now();
     let mut found: Vec<(PathBuf, u64)> = ["wizard", "gateway", "launcher"]
@@ -422,7 +406,6 @@ fn leftovers(machine: &Machine) -> Vec<(PathBuf, u64)> {
     found
 }
 
-/// Measures the current contents of a cleanup item.
 async fn plan(machine: &Machine, item: Item, options: Options) -> Result<Plan, String> {
     Ok(match item {
         Item::AptArchives => {
@@ -514,7 +497,6 @@ async fn plan(machine: &Machine, item: Item, options: Options) -> Result<Plan, S
     })
 }
 
-/// Removes what a plan holds, by the fixed command of its item or file by file.
 async fn remove(
     machine: &Machine,
     item: Item,
@@ -566,7 +548,6 @@ async fn remove(
     }
 }
 
-/// The size and free room of the filesystem of a path, as `df` says.
 async fn room(machine: &Machine, path: &Path) -> Option<(u64, u64)> {
     let text = machine
         .output(
@@ -579,8 +560,6 @@ async fn room(machine: &Machine, path: &Path) -> Option<(u64, u64)> {
     Some((numbers.next()?.parse().ok()?, numbers.next()?.parse().ok()?))
 }
 
-/// The disk of the system by category (only what sits on it), and the internal data disks of the
-/// registry.
 async fn overview(machine: &Machine) -> Overview {
     let system = machine.at("/");
     let device = fs::metadata(&system).map(|metadata| metadata.dev()).ok();
@@ -632,7 +611,6 @@ async fn overview(machine: &Machine) -> Overview {
     }
 }
 
-/// Executes an overview, preview, or cleanup request and returns its result.
 pub async fn handle(machine: &Machine, request: &Request) -> Result<serde_json::Value, String> {
     request.validate()?;
     let value = match (request.action, request.item) {
@@ -669,7 +647,6 @@ pub async fn handle(machine: &Machine, request: &Request) -> Result<serde_json::
     value.map_err(|error| error.to_string())
 }
 
-/// Reads the privileged job request and publishes its result beside the launcher database.
 pub async fn run() -> Result<(), String> {
     run_on(&Machine::native()).await
 }
@@ -699,8 +676,7 @@ pub async fn run_on(machine: &Machine) -> Result<(), String> {
     let result = machine.at(RESULT);
     let bytes = serde_json::to_vec(&answer).map_err(|error| error.to_string())?;
     fs::write(&result, bytes).map_err(|error| error.to_string())?;
-    // Publishes a launcher-readable result. Validation refusals are reported without failing
-    // the helper job.
+    // A refusal goes in the result and does not fail the unit.
     fs::set_permissions(&result, fs::Permissions::from_mode(0o644))
         .map_err(|error| error.to_string())
 }

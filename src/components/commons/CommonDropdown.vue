@@ -137,7 +137,6 @@ onBeforeUnmount(() => {
     }
   }
 
-  // Dropdown transition styles **************
   .common_dropdown-enter-active,
   .common_dropdown-leave-active {
     transition:

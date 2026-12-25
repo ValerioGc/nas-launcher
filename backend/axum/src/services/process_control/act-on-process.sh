@@ -1,17 +1,13 @@
 #!/usr/bin/env bash
-# Executes a validated process termination or service restart request.
-# The instance identifies the action, PID, and start time in clock ticks since boot.
-# The start time prevents a reused PID from matching another process.
-# Kernel threads and PID 1 are excluded. Essential services can only restart.
-# Restart requests require a service rather than a session or scope.
-# Terminating a NAS application stops its unit. Other targets receive SIGTERM.
-# Runs as root through nas-os-process@<instance>.service and repeats launcher checks.
-# Launcher and gateway restarts are queued so the requesting connection can complete.
+# Ends a process or restarts its service, as the instance `<action>-<pid>-<start time>` says. The
+# start time keeps a reused PID from matching another process, and essential services can only
+# restart.
+# Runs as root through nas-os-process@<instance>.service and repeats the checks of the launcher.
 
 set -euo pipefail
 
 readonly PROC=${NAS_PROC:-/proc}
-# The same list as ESSENTIAL in actions.rs.
+# The same list as ESSENTIAL in process_control.rs.
 readonly ESSENTIAL=(
   init.scope
   nas-os.service
@@ -36,8 +32,7 @@ instance=${1:-}
 readonly verb=${BASH_REMATCH[1]} pid=${BASH_REMATCH[2]} started=${BASH_REMATCH[3]}
 
 stat=$(cat -- "$PROC/$pid/stat" 2>/dev/null) || fail "process $pid is no longer running"
-# Finds proc fields after the final closing parenthesis because process names can contain
-# parentheses.
+# A name can hold parentheses, so the fields start after the last one.
 read -r -a fields <<<"${stat##*) }"
 parent=${fields[1]:-} start=${fields[19]:-}
 [[ $start == "$started" ]] || fail "process $pid is no longer the one shown"

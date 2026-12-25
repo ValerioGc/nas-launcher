@@ -1,6 +1,5 @@
-//! Privileged SMB mount requests and network-disk reconciliation.
-//! Passes passwords to `mount.cifs` through private runtime credential files.
-//! Credential files are removed after mounting and secrets are excluded from arguments.
+//! Mounts the SMB shares as root. The password reaches `mount.cifs` in a private file removed after
+//! the mount, never in the arguments.
 
 use super::{definitions, definitions_path, target, validate, Definition, NetworkRequest};
 use crate::services::storage::{
@@ -16,7 +15,6 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// Maximum mount duration passed to timeout, in seconds.
 const MOUNT_WITHIN: &str = "20";
 
 fn log_path() -> PathBuf {
@@ -31,8 +29,7 @@ fn credential(id: &str) -> PathBuf {
     credstore().join(credential_name(id))
 }
 
-/// Checks whether an address is in the private or link-local ranges allowed by the base
-/// firewall.
+/// The private and link-local ranges the base firewall allows.
 pub(super) fn is_local(address: IpAddr) -> bool {
     match address {
         IpAddr::V4(v4) => v4.is_private() || v4.is_link_local(),
@@ -43,7 +40,6 @@ pub(super) fn is_local(address: IpAddr) -> bool {
     }
 }
 
-/// The addresses of `getent ahosts`, once each.
 pub(super) fn addresses_of(listing: &str) -> Vec<IpAddr> {
     let mut found = Vec::new();
     for address in listing
@@ -58,8 +54,7 @@ pub(super) fn addresses_of(listing: &str) -> Vec<IpAddr> {
     found
 }
 
-/// The addresses of the server on the local network, and the base firewall told to let the
-/// kernel reach them on 445.
+/// Resolves the server on the local network and opens port 445 towards it in the base firewall.
 fn open_to(server: &str) -> Result<Vec<IpAddr>, String> {
     let listing = output("getent", &["ahosts", server])
         .map_err(|_| format!("{server} cannot be found on the network"))?;
@@ -91,7 +86,6 @@ fn open_to(server: &str) -> Result<Vec<IpAddr>, String> {
     Ok(local)
 }
 
-/// Builds CIFS mount arguments with the validated share, allowed address, and ownership.
 pub(super) fn mount_arguments(
     server: &str,
     share: &str,
@@ -114,7 +108,6 @@ pub(super) fn mount_arguments(
     ]
 }
 
-/// The lines of the credentials file of `mount.cifs`.
 pub(super) fn credentials_of(username: &str, password: &str, domain: Option<&str>) -> String {
     let mut text = format!("username={username}\npassword={password}\n");
     if let Some(domain) = domain {
@@ -130,7 +123,6 @@ struct Account<'a> {
     domain: Option<&'a str>,
 }
 
-/// Mounts the share on `target`, which it makes when missing.
 fn mount(
     account: &Account,
     password: &str,
@@ -211,7 +203,6 @@ fn is_mounted(target: &Path) -> bool {
     .is_ok_and(|fstype| matches!(fstype.as_str(), "cifs" | "smb3"))
 }
 
-/// Mounts a known share with its password and the owners of the data disks.
 async fn connect_definition(definition: &Definition) -> Result<(), String> {
     let (_, uid, gid) = owner()
         .await?
@@ -230,7 +221,6 @@ async fn connect_definition(definition: &Definition) -> Result<(), String> {
     )
 }
 
-/// Unmounts a share after making sure nothing uses it.
 fn disconnect_target(target: &Path) -> Result<(), String> {
     if !is_mounted(target) {
         return Ok(());
@@ -301,7 +291,6 @@ async fn save(request: &NetworkRequest) -> Result<Answer, String> {
     Ok(Answer::default())
 }
 
-/// Mounts the share on a folder of the runtime directory, reads it and unmounts it.
 fn test(request: &NetworkRequest) -> Result<Answer, String> {
     let NetworkRequest::NetworkTest {
         server,
@@ -381,8 +370,7 @@ pub(in crate::services::storage) async fn run(request: &NetworkRequest) -> Resul
     }
 }
 
-/// The shares mounted now, granted to Explorer with the firewall kept open towards their servers,
-/// and those that connect by themselves and the person did not disconnect, still to be mounted.
+/// The shares mounted now, and those that connect by themselves and still have to be mounted.
 pub(in crate::services::storage) fn mounted_shares() -> (Vec<Grant>, Vec<Definition>) {
     let closed = held();
     let mut grants = Vec::new();
@@ -411,7 +399,6 @@ fn grant(known: &Definition) -> Grant {
     }
 }
 
-/// Attempts pending share mounts within per-share and total time limits.
 pub(in crate::services::storage) fn connect_pending(
     pending: &[Definition],
     owners: (&str, &str),

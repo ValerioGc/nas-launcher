@@ -8,9 +8,7 @@ import type { AppNotification } from '@/apps/nas-notification-manager/types';
 import type { AccessRequest, RefusedSignIn } from '@/types/types';
 
 /**
- * What the security center may do to the access to the NAS, through the shell: the same routes
- * the console uses, with the session of the console. The application never reaches the launcher
- * or the gateway itself, and what it sends is checked here again before anything is asked.
+ * Access requests of the security center, checked here and sent with the session of the console.
  */
 
 const RULE_ID = /^\d{1,20}$/;
@@ -96,7 +94,6 @@ function savePolicy(payload: unknown): Call | null {
   return () => saveSignInPolicy(policy);
 }
 
-/** Each request, and the call it becomes for what it sent. */
 const CALLS: Record<AccessRequest, (payload: unknown) => Call | null> = {
   'access-settings': () => () => request('/settings/access'),
   'discovery-settings': () => () => request('/settings/discovery'),
@@ -115,10 +112,7 @@ const CALLS: Record<AccessRequest, (payload: unknown) => Call | null> = {
   ...CIPHER_CALLS,
 };
 
-/**
- * The call that answers a request of the security center, or null when what it sent is not one
- * the launcher takes: such a request gets no answer, like any other malformed message.
- */
+/** Null for a request the launcher does not take, which gets no answer. */
 export function accessCall(type: AccessRequest, payload: unknown): Call | null {
   return Object.hasOwn(CALLS, type) ? CALLS[type](payload) : null;
 }

@@ -1,10 +1,7 @@
-//! What the performance tracing notifies, and the thresholds past which a value is unusual.
-
 use crate::{http::error::ApiFailure, services::manifest};
 use serde::{Deserialize, Serialize};
 use std::ops::RangeInclusive;
 
-/// The most applications that can be left out of the alerts.
 const MAX_EXCLUDED: usize = 64;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
@@ -138,7 +135,6 @@ impl Settings {
         Ok(())
     }
 
-    /// Whether an alert of `group` about `unit` becomes a notification.
     pub fn notifies(&self, group: Group, unit: &str) -> bool {
         let wanted = match group {
             Group::Memory => self.memory,

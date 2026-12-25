@@ -1,6 +1,4 @@
-# Applies the Security Center discovery setting through apply-discovery.sh.
-# The helper opens or closes UDP 39877 in the nas_discovery firewall set.
-# The launcher starts it after setting changes and during startup.
+# Opens or closes UDP 39877 for NAS Finder through apply-discovery.sh, started by the launcher.
 
 [Unit]
 Description=Discovery of the NAS on the local network

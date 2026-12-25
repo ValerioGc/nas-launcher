@@ -1,6 +1,3 @@
-/**
- * Types for appearance settings.
- */
 export interface DesktopBackground {
   mode: 'image' | 'gradient';
   image: string;

@@ -1,5 +1,3 @@
-//! Google Drive as the tests need it, on a local port, with its accounts, folders and uploads.
-
 use super::{google::Google, vault::Vault, Cloud, Shared};
 use crate::services::database;
 use axum::{
@@ -50,7 +48,6 @@ impl Fake {
         self.0.lock().expect("drive")
     }
 
-    /// Starts the service and returns it with its address.
     pub async fn start() -> Self {
         let fake = Self::default();
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
@@ -86,7 +83,6 @@ impl Fake {
         }
     }
 
-    /// Cloud disks that speak to this service and keep their credentials in `folder`.
     pub async fn cloud(&self, folder: PathBuf) -> Cloud {
         Cloud {
             db: database::open_in_memory().await.expect("database"),
@@ -146,7 +142,6 @@ impl Drive {
         file
     }
 
-    /// The next refusal to give, or one for a token this service did not issue.
     fn check(&mut self, headers: &HeaderMap) -> Result<(), Response> {
         if !self.refusals.is_empty() {
             let (status, reason) = self.refusals.remove(0);

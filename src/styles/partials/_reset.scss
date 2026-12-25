@@ -17,8 +17,7 @@ a {
   color: inherit;
 }
 
-// Dragging the mouse over the interface selects nothing but fields, code and the text worth copying
-// that a component marks with `nas_selectable`.
+// Only fields, code and what has `nas_selectable` can be selected.
 body {
   -webkit-user-select: none;
   user-select: none;

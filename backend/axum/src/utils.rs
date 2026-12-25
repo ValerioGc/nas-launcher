@@ -1,5 +1,3 @@
-//! Helpers shared by the launcher, the applications and the widgets.
-
 use std::{
     path::PathBuf,
     time::{Duration, SystemTime, UNIX_EPOCH},
@@ -49,7 +47,6 @@ impl Mode {
     }
 }
 
-/// True only when the switch of that mode is `real`.
 pub fn is_real(mode: Mode) -> bool {
     says_real(std::env::var(mode.variable()).ok().as_deref())
 }
@@ -72,7 +69,6 @@ pub fn env_path(variable: &str, default: &str) -> PathBuf {
     std::env::var_os(variable).map_or_else(|| PathBuf::from(default), PathBuf::from)
 }
 
-/// The folder of the logs of the launcher and of its helpers.
 pub fn log_dir() -> PathBuf {
     env_path("NAS_LOG_DIR", "/var/log/nas-os")
 }
@@ -81,7 +77,6 @@ pub async fn systemctl(args: &[&str], timeout: Duration) -> Result<(), String> {
     systemctl_output(args, timeout).await.map(drop)
 }
 
-/// Runs systemctl and returns what it printed, or the first line of its error.
 pub async fn systemctl_output(args: &[&str], timeout: Duration) -> Result<String, String> {
     let command = Command::new("systemctl").args(args).output();
     match tokio::time::timeout(timeout, command).await {

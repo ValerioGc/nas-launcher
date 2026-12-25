@@ -43,10 +43,7 @@ function withWords(path: string, text = false) {
   };
 }
 
-/**
- * What the security center may ask of the encryption engine. The engine checks the passwords and
- * the words, the launcher only refuses what cannot be one.
- */
+/** Requests of the security center to the encryption engine, which checks passwords and words. */
 export const CIPHER_CALLS: Record<CipherRequest, (payload: unknown) => Call | null> = {
   'cipher-status': () => () => request('/cipher'),
   'cipher-install': () => () => request('/cipher/install', { method: 'POST' }),

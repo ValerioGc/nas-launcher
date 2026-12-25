@@ -1,9 +1,6 @@
-//! Allowed Debian dependencies for installed applications.
-//!
-//! Manifests request packages from [`INSTALLABLE`] through `permissions.packages`.
-//! The launcher stores validated requests in `app-packages/<id>`. A privileged helper
-//! installs missing dependencies and removes recorded packages no application needs.
-//! Packages present before launcher-managed installation are preserved.
+//! Debian packages the applications ask for, among those of [`INSTALLABLE`]. A root helper installs
+//! the missing ones and removes those no application needs any more, never a package that was there
+//! before.
 
 use crate::{
     services::{database, manifest},
@@ -11,7 +8,6 @@ use crate::{
 };
 use std::{path::PathBuf, time::Duration};
 
-/// Allowed packages for SMTP, antivirus, archives, Samba, Syncthing, and SMB mounts.
 pub const INSTALLABLE: [&str; 7] = [
     "msmtp",
     "clamav",
@@ -23,7 +19,6 @@ pub const INSTALLABLE: [&str; 7] = [
 ];
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 
-/// The packages a manifest may have installed, once each and in a fixed order, or why it may not.
 pub fn checked(asked: &[String]) -> Result<Vec<&'static str>, String> {
     let refused: Vec<_> = asked
         .iter()
@@ -54,8 +49,7 @@ async fn run(id: &str) -> Result<(), String> {
         .map_err(|reason| format!("the system packages of {id} were not set up: {reason}"))
 }
 
-/// Has what an application asks for installed, before the application takes its place. An
-/// application asking for nothing leaves the machine as it is.
+/// Runs before the application takes its place.
 pub async fn install(id: &str, packages: &[&str]) -> Result<(), String> {
     if packages.is_empty() || !utils::is_real(Mode::Apps) || !manifest::is_identifier(id) {
         return Ok(());

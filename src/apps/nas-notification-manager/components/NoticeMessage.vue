@@ -14,7 +14,6 @@ const emit = defineEmits<{ open: [] }>();
 
 const parts = computed(() => noticeParts(props.item));
 
-/** Opens the place the message names, on the page it is about. */
 function open() {
   const target = parts.value?.target;
   if (target) {

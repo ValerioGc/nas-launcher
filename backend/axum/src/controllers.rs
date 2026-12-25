@@ -15,7 +15,6 @@ pub mod terminal;
 use crate::http::state::AppState;
 use utoipa_axum::router::OpenApiRouter;
 
-/// Launcher routes, mounted under `/api`.
 pub fn routes() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .merge(caches::routes())

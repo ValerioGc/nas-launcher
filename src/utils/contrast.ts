@@ -1,23 +1,12 @@
 /**
- * Whether a label can be read over what is behind it.
- *
- * The desktop lets a colour, a pattern and an image be chosen freely, which means a label can end
- * up white on white. Rather than picking a text colour by hand for each wallpaper, the effective
- * background is worked out from the same values the background itself is drawn with, and the ink
- * that reads better over it wins.
- *
- * The numbers are the ones from WCAG: relative luminance with the sRGB transfer curve, and a
- * contrast ratio of `(lighter + 0.05) / (darker + 0.05)`.
+ * Chooses the ink that reads best over the background of the desktop, with the luminance and the
+ * contrast ratio of WCAG.
  */
 
-// Base inks for the desktop: near-black and near-white.
 export const DARK_INK = '#12191f';
 export const LIGHT_INK = '#f6faf8';
 
-/**
- * Converts a `#rrggbb` colour string to its three RGB channels.
- * @returns An array of three numbers representing the RGB channels, or black ([0, 0, 0]) for anything that is not a valid colour.
- */
+/** The RGB channels of `#rrggbb`, black for anything else. */
 export function channels(hex: string): [number, number, number] {
   const digits = /^#([\da-f]{6})$/i.exec(hex.trim())?.[1];
   if (!digits) {

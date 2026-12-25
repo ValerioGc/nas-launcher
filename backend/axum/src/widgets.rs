@@ -1,5 +1,3 @@
-//! State and routes for header widgets.
-
 pub mod controllers;
 pub mod services;
 

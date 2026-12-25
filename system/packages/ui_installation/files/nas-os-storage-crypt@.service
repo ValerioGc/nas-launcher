@@ -1,7 +1,5 @@
-# Handles data-disk formatting, LUKS2 volume operations, SMB network disks and the credentials of
-# cloud disks.
-# Passwords and keys pass through the socket and a root-only runtime directory.
-# They are excluded from command arguments and journal output.
+# Storage requests as root. Passwords and keys pass only through the socket and a private runtime
+# folder.
 
 [Unit]
 Description=Encryption of one NAS data disk

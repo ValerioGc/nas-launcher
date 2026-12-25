@@ -1,5 +1,4 @@
-# Tests of nas-os on every pull request towards main, Dependabot's included. A ruleset on main
-# that requires these jobs keeps a pull request from being merged until they pass.
+# Tests of every pull request towards main, required by its ruleset.
 name: CI
 
 on:

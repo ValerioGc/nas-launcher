@@ -36,7 +36,6 @@ const entry = ref<CatalogueEntry | null>(null);
 const position = ref<number | null>(null);
 const logos = reactive(new Map<string, File | null>());
 const logo = ref<File | null | undefined>();
-/** The tokens of single applications to set or remove at the save. */
 const tokens = reactive(new Map<string, string | null>());
 const appToken = ref<string | null | undefined>();
 
@@ -171,7 +170,6 @@ async function sendLogos() {
   keep(await request<CatalogueEntry[]>(CATALOGUE_PATH));
 }
 
-/** Saves the choice of the shortcuts with the general settings, when it changed. */
 async function saveShortcut() {
   const current = general.general;
   if (!current || current.createShortcut === createShortcut.value) {

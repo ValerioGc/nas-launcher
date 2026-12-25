@@ -4,7 +4,6 @@ use std::{collections::HashMap, path::PathBuf};
 
 pub const MAX_BYTES: usize = 256 * 1024;
 
-// Allowed formats for logos, with their MIME types.
 const FORMATS: [(&str, &str); 4] = [
     ("svg", "image/svg+xml"),
     ("png", "image/png"),
@@ -40,7 +39,6 @@ pub fn format(bytes: &[u8]) -> Option<&'static str> {
     (text.starts_with('<') && text.contains("<svg")).then_some("image/svg+xml")
 }
 
-/// Replaces the logo of an application of the catalogue.
 pub async fn store(db: &SqlitePool, id: &str, bytes: &[u8]) -> Result<(), ApiFailure> {
     if catalogue::find(db, id).await.is_none() {
         return Err(ApiFailure::missing(format!("unknown application: {id}")));

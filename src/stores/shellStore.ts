@@ -32,10 +32,7 @@ function readSavedShell(): SavedShell {
   }
 }
 
-/**
- * Manages the state of the shell, including open applications, the active application, and the desktop view.
- * It reads the registry from `appsStore` because a window without its application makes no sense.
- */
+/** Open applications, the active one and the desktop, from the registry of `appsStore`. */
 export const useShellStore = defineStore('shell', () => {
   const appsStore = useAppsStore();
   const saved = readSavedShell();
@@ -89,10 +86,7 @@ export const useShellStore = defineStore('shell', () => {
     { deep: true },
   );
 
-  /**
-   * Starts an external application, or finds it running. The launcher answers at once for one
-   * whose process already answers, so the page of a stopped one is never asked to find out.
-   */
+  /** The launcher answers at once when the process already runs. */
   function start(id: string) {
     if (updating.value.includes(id)) {
       return Promise.resolve();
@@ -121,10 +115,7 @@ export const useShellStore = defineStore('shell', () => {
     return task;
   }
 
-  /**
-   * Takes the applications being updated. Their pages are closed until the update ends, and the
-   * ones still open are then started again on the installed version.
-   */
+  /** Their pages close until the update ends, then the open ones start again on the new version. */
   function setUpdating(ids: string[]) {
     const ended = updating.value.filter((id) => !ids.includes(id));
     updating.value = ids;
@@ -136,10 +127,8 @@ export const useShellStore = defineStore('shell', () => {
   }
 
   /**
-   * Opens an application. A modal one takes the foreground without becoming a tab.
-   * @param id - The application to open; an unknown one is ignored.
-   * @param options - What the application is opened with: a search query, or for an external one
-   * the query string of the page it opens on, which replaces the one it had.
+   * A modal application takes the foreground without becoming a tab. `options` holds a search
+   * query, or the query string of the page an external one opens on.
    */
   function open(id: string, options: { query?: string; location?: string } = {}) {
     const app = appsStore.apps.find((item) => item.id === id);
@@ -172,11 +161,7 @@ export const useShellStore = defineStore('shell', () => {
     }
   }
 
-  /**
-   * Closes an application. Closing the active tab moves to the one on its left, so the workspace
-   * never goes blank while other applications are still open.
-   * @param id - The application to close; by default the one in the foreground.
-   */
+  /** Closing the active tab moves to the one on its left. */
   async function close(id = modalId.value ?? activeId.value) {
     if (id === modalId.value) {
       modalId.value = null;
@@ -239,9 +224,6 @@ export const useShellStore = defineStore('shell', () => {
     modalId.value = null;
   }
 
-  /**
-   * Closes every window of a session, when it begins or ends
-   */
   async function endSession() {
     openedIds.value = [];
     activeId.value = null;

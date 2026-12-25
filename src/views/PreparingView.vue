@@ -33,9 +33,6 @@ const unconfigured = computed(() => setup.state?.completed === false);
 
 useAppearance();
 
-/**
- * Asks where the steps are, and goes on to the sign-in once all of them succeeded.
- */
 async function refresh() {
   if (ready.value) {
     return;

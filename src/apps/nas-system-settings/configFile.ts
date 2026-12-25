@@ -50,9 +50,6 @@ async function keyFor(password: string, salt: Uint8Array<ArrayBuffer>, iteration
   );
 }
 
-/**
- * The text of the file for `content`, encrypted with `password`.
- */
 async function encryptConfig(value: ConfigContent, password: string): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -125,19 +122,13 @@ async function decryptConfig(file: EncryptedFile, password: string): Promise<Con
   return content(json(new TextDecoder().decode(clear)));
 }
 
-/**
- * The text of the file for `content` encrypted with `password`, or in clear without one.
- */
 export function writeConfig(value: ConfigContent, password = ''): Promise<string> {
   return password
     ? encryptConfig(value, password)
     : Promise.resolve(`${JSON.stringify(value, null, 2)}\n`);
 }
 
-/**
- * Whether the text of a file is an encrypted configuration, which needs its password to open; a
- * text that is not a configuration at all is refused here, before any password is asked.
- */
+/** Refuses a text that is not a configuration before any password is asked. */
 export function isEncrypted(text: string): boolean {
   const file = json(text);
   if (isRecord(file) && file.format === FORMAT) {
@@ -147,10 +138,7 @@ export function isEncrypted(text: string): boolean {
   return false;
 }
 
-/**
- * The configuration in the text of a file, decrypted with `password` when it is encrypted. The
- * shape of the settings inside is the launcher's to check, when they are imported.
- */
+/** The launcher checks the settings inside at the import. */
 export async function readConfig(text: string, password = ''): Promise<ConfigContent> {
   const file = json(text);
   return isRecord(file) && file.format === FORMAT

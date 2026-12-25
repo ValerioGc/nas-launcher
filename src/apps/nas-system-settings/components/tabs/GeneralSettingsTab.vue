@@ -180,7 +180,6 @@ onMounted(() => {
 
           <p class="muted settings_full">{{ t('themeHint') }}</p>
 
-          <!-- A row of its own, under the theme. -->
           <label class="settings_field settings_first_column">
             {{ t('language') }}
 

@@ -1,7 +1,5 @@
-# Encrypts the shared release token in the root-owned credential store.
-# The launcher writes a private request file and starts this unit through polkit.
-# The request file is removed after execution. The helper restarts the launcher
-# to load the updated credential. The unit is not enabled at boot.
+# Encrypts the shared release token in the credential store and restarts the launcher, which starts
+# this unit.
 
 [Unit]
 Description=nas-os: store the shared release token

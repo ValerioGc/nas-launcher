@@ -65,7 +65,6 @@ async fn start(Shared(engine): Shared<Arc<Engine>>, Json(body): Json<Value>) -> 
     )
 }
 
-/// A fake engine on its socket, shared by every test of this module.
 fn engine() -> Arc<Engine> {
     ENGINE
         .get_or_init(|| {

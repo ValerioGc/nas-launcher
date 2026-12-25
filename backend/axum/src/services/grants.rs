@@ -1,9 +1,6 @@
-//! Validated application permissions beyond the default systemd sandbox.
-//!
-//! Manifests request paths and network capabilities from [`GRANTABLE`]. Requests
-//! outside this list are rejected. Validated grants are stored in `app-grants/<id>`.
-//! The privileged `nas-os-app-grants@<id>.service` helper maps these entries to a
-//! fixed systemd drop-in through `apply-app-grants.sh`.
+//! Permissions of the applications beyond the systemd sandbox. A manifest asks for entries of
+//! [`GRANTABLE`], anything else is refused, and the root helper `apply-app-grants.sh` turns them
+//! into a drop-in.
 
 use crate::{
     services::{database, lifecycle, manifest::Manifest},
@@ -11,8 +8,7 @@ use crate::{
 };
 use std::{path::PathBuf, time::Duration};
 
-/// Allowed data-disk, hardware, SMTP, and local-sync permissions.
-/// Includes reduced runtime priority for applications with background work.
+/// `run:background` lowers the priority of an application with background work.
 pub const GRANTABLE: [&str; 7] = [
     "/srv/storage",
     "/proc",
@@ -24,8 +20,7 @@ pub const GRANTABLE: [&str; 7] = [
 ];
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(20);
 
-/// The paths of a manifest the launcher grants, once each and in a fixed order, and those it does
-/// not.
+/// The granted paths, once each and in a fixed order, and the refused ones.
 pub fn split(asked: &[String]) -> (Vec<&'static str>, Vec<String>) {
     let granted = GRANTABLE
         .iter()
@@ -40,7 +35,6 @@ pub fn split(asked: &[String]) -> (Vec<&'static str>, Vec<String>) {
     (granted, refused)
 }
 
-/// Validates permissions requested by a package before installation.
 pub fn checked(asked: &[String]) -> Result<Vec<&'static str>, String> {
     let (granted, refused) = split(asked);
     if refused.is_empty() {
@@ -53,7 +47,6 @@ pub fn checked(asked: &[String]) -> Result<Vec<&'static str>, String> {
     }
 }
 
-/// The request file `apply-app-grants.sh` reads.
 pub fn request_text(granted: &[&str]) -> String {
     granted.iter().map(|path| format!("{path}\n")).collect()
 }
@@ -66,15 +59,13 @@ fn unit_of(id: &str) -> String {
     format!("nas-os-app-grants@{id}.service")
 }
 
-/// The drop-in the helper writes for an application.
 fn dropin_of(id: &str) -> PathBuf {
     utils::env_path("NAS_APP_DROPINS", "/etc/systemd/system")
         .join(format!("nas-app@{id}.service.d"))
         .join("grants.conf")
 }
 
-/// Checks whether the installed drop-in matches the requested grants.
-/// Unapplied requests remain eligible for retry.
+/// A request not applied is tried again.
 pub fn in_place(nothing_granted: bool, dropin_exists: bool) -> bool {
     nothing_granted != dropin_exists
 }
@@ -85,8 +76,7 @@ async fn run(id: &str) -> Result<(), String> {
         .map_err(|reason| format!("the grants of {id} were not applied: {reason}"))
 }
 
-/// Persists and applies changed application grants.
-/// Returns whether the drop-in changed. Running applications require a restart.
+/// Says whether the drop-in changed, because a running application then needs a restart.
 pub async fn apply(id: &str, granted: &[&str]) -> Result<bool, String> {
     if !utils::is_real(Mode::Apps) || !crate::services::manifest::is_identifier(id) {
         return Ok(false);
@@ -115,7 +105,6 @@ pub async fn apply(id: &str, granted: &[&str]) -> Result<bool, String> {
     Ok(true)
 }
 
-/// Takes back what a removed application was granted.
 pub async fn revoke(id: &str) -> Result<(), String> {
     if !utils::is_real(Mode::Apps) || !crate::services::manifest::is_identifier(id) {
         return Ok(());
@@ -126,8 +115,7 @@ pub async fn revoke(id: &str) -> Result<(), String> {
     run(id).await
 }
 
-/// Reconciles installed application grants at startup.
-/// Restarts running applications after changes and logs entries no longer allowed.
+/// Applies the grants again at startup and restarts the running applications that changed.
 pub async fn sync(manifests: &[Manifest]) {
     for manifest in manifests {
         let (granted, refused) = split(&manifest.grants_asked());

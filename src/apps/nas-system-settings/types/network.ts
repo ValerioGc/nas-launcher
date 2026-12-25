@@ -1,6 +1,3 @@
-/**
- * Represents a network connection, including its type, status, and configuration details.
- */
 export interface NetworkConnection {
   kind: 'lan' | 'wifi';
   connected: boolean;
@@ -16,9 +13,6 @@ export interface NetworkConnection {
   speed: string | null;
 }
 
-/**
- * Represents a Wi-Fi network available for connection.
- */
 export interface WifiNetwork {
   ssid: string;
   signal: number;
@@ -26,7 +20,6 @@ export interface WifiNetwork {
   known: boolean;
 }
 
-/** A network card of the NAS */
 export interface NetworkAdapter {
   interface: string;
   kind: 'lan' | 'wifi';
@@ -36,9 +29,6 @@ export interface NetworkAdapter {
   canToggle: boolean;
 }
 
-/**
- * Represents the current state of the network, including the active connection, available Wi-Fi networks.
- */
 export interface NetworkState {
   connection: NetworkConnection;
   wifi: WifiNetwork[];

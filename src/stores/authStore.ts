@@ -12,19 +12,10 @@ function reportFailure(field: FailedLoginField) {
   request('/access/failures', { method: 'POST', body: JSON.stringify({ field }) }).catch(() => {});
 }
 
-/**
- * Store for handling authentication state and actions.
- */
 export const useAuthStore = defineStore('auth', () => {
   const isLoading = ref(false);
   const authenticated = ref(false);
 
-  /**
-   * Attempts to log in a user with the provided username and password.
-   * @param username - The username of the user attempting to log in.
-   * @param password - The password of the user attempting to log in.
-   * @returns A promise that resolves to a LoginResult indicating the success or failure of the login attempt.
-   */
   async function login(username: string, password: string): Promise<LoginResult> {
     if (isLoading.value) {
       return { success: false, code: 'busy', message: t('signInBusy') };
