@@ -1,8 +1,7 @@
 # API
 
 Base: `/api`. JSON UTF-8. Rust Axum backend, loopback `127.0.0.1:3000` (`PORT` configurable).
-The controllers extract requests and responses; services, catalogues and fixtures hold what is
-still simulated. No authentication: the gateway is in front of it.
+No authentication: the gateway is in front of it.
 
 The processes of the applications have no loopback. They reach a subset of these routes on the
 unix socket `NAS_LAUNCHER_SOCKET` (`/run/nas-os/launcher/apps.sock`), where the launcher knows them
@@ -11,8 +10,8 @@ by their unit and lets them write notifications and operations only as themselve
 
 **What survives a restart** lives in SQLite: settings (`/settings/*`, one row per section),
 installed applications, desktop shortcuts, the notification log, the list of allowed addresses and
-the register of ongoing operations. **What does not** is the updates section, which is shared
-between every client of the same process and resets when it restarts.
+the register of ongoing operations. **What does not** is the list of the available updates, which is
+read again.
 
 Mutating routes leave a notification behind.
 
@@ -61,7 +60,7 @@ its own, with its English text. `log` is the absolute path of a file that tells 
 segments, which nas-log-manager will open. A value ending in `At` is a time in milliseconds, and
 the interface formats it. **This is the way in for the applications
 and for the system**: whoever has something to report posts it here, and it lands in the same log
-the shell reads. It is not an authorisation boundary yet.
+the shell reads.
 
 `GET /notifications/{id}/log` is what nas-log-manager shows behind a warning or an error with a
 `log`: the last 256 KiB of that file, which has to resolve under `/var/log` (**400** otherwise,
@@ -90,7 +89,7 @@ refused. `general` holds:
 
 Delivery: `emailEnabled`, `email`, `webhookEnabled`, `webhook`. An enabled webhook has to be
 HTTPS. These are preferences and nothing more: **no outgoing request is made**, and the interface
-keeps the panel that edits them closed for that reason.
+does not show them.
 
 Schedule: `{ enabled, rules: [{ day, time: "HH:MM", action, active }] }`, at most 32 rules.
 `action`: `start`, `shutdown`, `restart`. The rules are executed by the scheduler in the backend.
@@ -236,8 +235,8 @@ Every icon is a row of `desktop_shortcuts`, so **it stays after a restart**:
 [{ "kind": "app", "target": "nas-notification-manager", "name": null, "position": 0 }]
 ```
 
-`kind` tells applications from folders, which will arrive with their path in `target` and their
-name in `name`; for an application the name comes from the register, so a name that later changes
+`kind` tells applications from folders, which have their path in `target` and their name in `name`
+and are added with `POST /desktop/folders`; for an application the name comes from the register, so a name that later changes
 is not left written here. `position` is the order of insertion.
 
 A freshly installed NAS starts with the system applications already on the desktop: migration
@@ -258,8 +257,8 @@ An installation also puts the application on the desktop when the `createShortcu
 asks for it: the backend does that, inside the installation, so one tick does not produce two
 writes.
 
-Disks, backups and the event log are not served from here any more: they are external
-applications, with their own process.
+Backups and the event log are not served from here: they are external applications, with their own
+process.
 
 ### The catalogue
 
@@ -288,8 +287,8 @@ received, once each, and saves the result as the catalogue of the manager.
 `provider` is `github` or `gitlab`, `repository` is `owner/name` the way both forges write it, and
 `asset` is the name of the release asset with `{version}` standing for the tag without its `v`.
 `preinstall: true` marks an application the NAS installs on its own right after the setup wizard.
-`category` files it in a folder of the menu: `media`, `files`, `storage`, `network`, `security`,
-`utilities` or `development`, or `null` for none; `/api/apps` answers with the category of each
+`category` files it in a folder of the menu: `media`, `storage`, `network`, `system` or
+`development`, or `null` for none; `/api/apps` answers with the category of each
 installed application, and `null` for the system ones, which have a folder of their own. The version
 of a system application is the one in its `src/apps/<id>/metadata.json`, not the launcher's.
 A catalogue saved from the App Manager takes the place of the file; its entries are refused
@@ -515,9 +514,6 @@ paused operations do not count toward the limit and are never removed by retenti
 completion replaces older finished operations with the same source, name and detail. Cleanup
 also runs at startup for previously stored records.
 `POST /tasks/finished` clears them now; `DELETE /tasks/{id}` removes one whatever state it is in.
-
-**Nothing registers an operation yet.** The facility is there and the widget is real; the first
-caller will be the package installer.
 
 ## Machine telemetry and privileged process control
 

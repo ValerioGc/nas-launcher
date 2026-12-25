@@ -29,7 +29,7 @@
   of `text.ts`, such as `discoveryOff` at the end of the wizard) are shown then, until closed, and
   marked as read so that they are not shown again.
 - `text.ts`: what a notification says in the language of the interface. The launcher writes a
-  `key` and its `params`; the catalogue `i18n/apps/notifications` holds `notice_<key>_title` and
+  `key` and its `params`; the catalogue `i18n/apps/nas-notification-manager` holds `notice_<key>_title` and
   `notice_<key>_message`, a value with a `noticeValue_<value>` entry is translated too (an action,
   a step), and a parameter ending in `At` is a time. A key without a translation, or no key at all,
   shows the text the notification came with. The source is named by `source_<id>` or by the label

@@ -1,8 +1,9 @@
 # What has been built, and when
 
-Each entry is a batch of work, with what it left behind. The order to build the rest in is in
-[ROADMAP.md](../../ROADMAP.md); the contracts are in [API.md](API.md) and the review in
-[SECURITY_REVIEW.md](SECURITY_REVIEW.md).
+A historical log, closed on 3 October 2026. Each entry describes the project as it was at its date,
+and some choices were replaced later. The current behaviour is in
+[DEVELOPMENT.md](../../DEVELOPMENT.md) and [API.md](API.md), the remaining work in
+[ROADMAP.md](../../ROADMAP.md).
 
 ## 3 October 2026: HTTPS and real mTLS
 

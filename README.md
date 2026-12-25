@@ -19,8 +19,8 @@ Machine-changing operations each require their own switch in `/etc/nas-os/nas-os
   adapters can be disabled except for the one in use (`NAS_NETWORK_MODE=real`).
 - **Allowed addresses.** Addresses and CIDR ranges are enforced by the launcher and an nftables
   set protecting the whole NAS (`NAS_FIREWALL_MODE=real`).
-- **Application packages.** A file-based catalog and optional bundled archives under `system/apps`
-  support GitHub/GitLab releases, downloads, checksum verification, extraction, and updates
+- **Application packages.** A catalog, editable in App Manager, and optional archives bundled at
+  build time in `system/apps` support GitHub/GitLab releases, downloads, checksum verification, extraction, and updates
   (`NAS_PACKAGES_MODE=real`).
 - **NAS updates.** A root service backs up databases and configuration, installs downloaded
   launcher, gateway, and wizard updates, checks the new launcher, and restarts the NAS when
@@ -172,5 +172,5 @@ modules under `backend/axum/tests/`.
 - [Gateway](../nas-gateway/README.md) and [wizard](../nas-wizard/README.md)
 - [User manual](docs/user_manual), included as a PDF in releases
 - [Roadmap](ROADMAP.md)
-- [Implementation and verification log](docs/development/IMPLEMENTATION.md)
+- [Implementation log up to October 2026](docs/development/IMPLEMENTATION.md)
 - [Security review](docs/development/SECURITY_REVIEW.md)

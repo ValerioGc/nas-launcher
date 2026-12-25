@@ -21,7 +21,7 @@ read shared state and call actions directly, without passing catalogue or view p
 - `components/modals/DetailModal.vue` reads metadata only when opened;
   `ConfirmationModal.vue` presents the pending action. Shared contracts live in `types.ts`.
 - `components/modals/ManagerSettings.vue`, opened from the gear in the toolbar, loads and saves
-  everything in it with one button at the bottom: `UpdateSchedule.vue` (the automatic update
+  everything in it with one button at the bottom. It is made of `UpdateSchedule.vue` (the automatic update
   check and how often it runs, and what happens each time the manager opens), `AppToken.vue` (the release token, write-only) and
   `CatalogueEditor.vue` (the applications on offer). Editing an entry opens
   `CatalogueEntryForm.vue` in place of the rest, with applying and cancelling in the footer. The

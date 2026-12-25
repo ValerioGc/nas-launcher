@@ -8,8 +8,8 @@ the loading and the error with a `retry` event. The default slot holds the contr
 network and the updates. It takes `loading` and `error`; `retryable` adds the retry button that
 emits `retry`, leaving the loading of the data to the calling component. Waiting is a spinner
 (`CommonSpinner`) and an error is a banner (`AlertBanner`), the same two everywhere.
-`components/SettingsSaveFooter.vue` shares the save button and the confirmation message between
-General and Access. Data, API calls and the state of the save stay in the individual tabs.
+Data, API calls and the state of the save stay in the individual tabs. General saves by itself
+after each change.
 `styles/_settings.scss` arranges the shared controls into groups and aligned fields, without
 touching the other applications. The navigation stays visible; the content scrolls separately. On a
 phone the tabs are laid out on two rows and the fields in one column.
@@ -17,23 +17,22 @@ phone the tabs are laid out on two rows and the fields in one column.
 theme before the save. `background.ts` builds the style from bounded values and local images, and
 works out the ink the desktop labels have to be written in for them to stay readable.
 
-GET/PUT `/api/settings/general`, `/access`, `/power`; updates on `/api/system/updates`; the list of
-allowed addresses on `/api/access/rules`. The notification channels belong to the notifications
-application. Types in `types/`.
+GET/PUT `/api/settings/general` and `/power`, the network on `/api/network`, updates on
+`/api/system/updates` and `/api/launcher/updates`, the account on the routes of the gateway. The access
+rules and the sign-in policy are edited in nas-security-center. Types in `types/`.
 
 **What is real and what is not.** Theme, language, accent colour and background are applied by the
 launcher itself. The network section reads, scans and joins for real. The power rules are executed
-by the scheduler in the backend. The list of allowed addresses is enforced by the launcher and, with
-`NAS_FIREWALL_MODE=real`, by `nftables`. The updates are the one section that still lives in memory
-and resets when the backend restarts. No SSH rule is applied from here.
+by the scheduler in the backend, and the updates are installed by root units. Each of them needs its
+`NAS_*_MODE=real` switch. No SSH rule is applied from here.
 
-The Configuration and factory reset tab (`RecoverySettingsTab.vue`, the last one) holds the export of the
-configuration, shown with a disabled button and a note that says it is still to be built: there is
-no API behind it yet. The reset that brings the NAS back to the wizard is in the roadmap.
+The Configuration and factory reset tab (`RecoverySettingsTab.vue`, the last one) holds the export and
+import of the configuration (`ConfigTransfer.vue`, `/api/system/config`) and the reset that brings the
+NAS back to the wizard (`FactoryReset.vue`, `/api/system/reset`). Both ask for the account password.
 
 The Updates tab shows `components/LauncherUpdates.vue` first, with the current and available
 versions and its own GET/POST `/api/launcher/updates` for the launcher software. Underneath are the
 system packages, with their own selection and API, in a table of bounded height whose rows scroll.
 Both sections check from a refresh icon with its name as tooltip and show `checkedAt`, the time of
 the last check kept by the backend in the `updates` section of the settings. The token line says in
-words whether a repository token is configured, with what that means as tooltip. Both operations are simulated in memory.
+words whether a repository token is configured, with what that means as tooltip.

@@ -79,11 +79,11 @@ Built-ins always exist and cannot be installed or removed. Other applications ha
 `installed_apps` rows. `/etc/nas-os/catalogue.json` lists installable releases.
 
 The manifest's `app.system` and catalog's `system` classify external applications as system
-applications without making them built-ins or changing their category. In the standard catalog,
-all external applications except Backup and Picture Manager are system applications. The others
-use `preinstall` and receive desktop shortcuts during initial setup. Terminal is the external
-`nas-system-terminal` application. `services/terminal.rs` retains its sessions, journal access,
-and stored preferences, exposed through the application Unix channel.
+applications without making them built-ins or changing their category. In the standard catalog the
+system applications are Disk Manager, Explorer, Log Manager, Security Center, System Monitor and
+Terminal. They use `preinstall` and receive desktop shortcuts during initial setup. Terminal is the
+external `nas-system-terminal` application. `services/terminal.rs` retains its sessions, journal
+access, and stored preferences, exposed through the application Unix channel.
 
 Installed applications are the union of database records and actual package directories. A
 manually unpacked package appears without a row, allowing unpublished builds to be tested. A row
@@ -266,8 +266,8 @@ keeping the strongest reading. Unavailable network data returns 503 and the UI o
 - Address restrictions are enforced by both the launcher middleware and, in real firewall mode,
   nftables protecting the NAS.
 - `access::record_failure` reads `notifyFailures` and records the address, wrong field, and time.
-- Notification delivery remains unimplemented. Webhook preferences may be stored, but the editor
-  is disabled so configuration does not imply delivery.
+- Notification delivery remains unimplemented. Its preferences may be stored, but the interface does
+  not show them, so configuration does not imply delivery.
 - Debian updates are read from apt and installed only in real apt mode. See [System updates](#system-updates).
 
 ## Search-engine exclusion
@@ -326,8 +326,8 @@ Real installations require `NAS_PACKAGES_MODE=real`. Use separate program argume
 long-running work as operations instead of holding an HTTP request open.
 
 `/etc/nas-os/catalogue.json` records ID, name, forge, repository, and asset naming. Installation
-writes it, only root edits it, and a missing file means an empty catalog. Requests reload the file
-so edits take effect without restart.
+writes it, only root edits it, and a missing file means an empty catalog. A catalog saved from App
+Manager is kept in the database and takes its place.
 
 `services/packages.rs` fetches the latest release, downloads the asset, compares its published
 `.sha256`, extracts into a separate directory, and only then renames it over the old package.
@@ -655,7 +655,7 @@ Page-level resource failures cannot depend on the unavailable backend's notifica
 writes. The shell uses this to refresh notification summaries without owning notification-app
 logic. Automatic reads use `usePolling`, which suspends work while hidden and refreshes
 immediately on visibility return. Every 15 seconds the header reads only unread notifications.
-The notification manager alone reads full history, up to 500 rows.
+The notification manager alone reads the full history, 100 rows at most.
 
 Applications use `useResource` for loading, errors, retry, and actions. Stale responses are
 ignored, previously loaded data remains visible after failures, and failed requests never invent
@@ -674,23 +674,23 @@ General settings use their domain store; forms edit a draft and apply only the s
 Only the launcher opens its SQLite `launcher.db`; the gateway owns its separate database.
 Do not duplicate system-owned state such as SSH, journal logs, or disk contents.
 
-| Data                                    | Storage                                       |
-| --------------------------------------- | --------------------------------------------- |
-| Notifications with old-entry cleanup    | SQLite                                        |
-| General UI and notification preferences | SQLite JSON per user and section              |
-| Desktop shortcuts and positions         | SQLite                                        |
-| Power rules                             | SQLite section document                       |
-| `notify_failures`                       | SQLite                                        |
-| Allowed addresses                       | SQLite plus generated nftables set            |
-| SSH enablement/port                     | Managed from the machine console              |
-| Installed applications                  | SQLite registry and `apps/` package directory |
-| Installable catalog                     | `/etc/nas-os/catalogue.json`                  |
-| Release token                           | Encrypted systemd credential                  |
-| Logs                                    | journald                                      |
-| Process metrics and temperatures        | Read on demand from `/proc` and `/sys`        |
-| Disks and updates                       | Read on demand from the system                |
-| Operation history                       | SQLite, 200 rows and one day of history       |
-| Account, Argon2id hashes, sessions      | Gateway SQLite database `gateway.db`          |
+| Data                                    | Storage                                            |
+| --------------------------------------- | -------------------------------------------------- |
+| Notifications with old-entry cleanup    | SQLite                                             |
+| General UI and notification preferences | SQLite JSON per user and section                   |
+| Desktop shortcuts and positions         | SQLite                                             |
+| Power rules                             | SQLite section document                            |
+| `notify_failures`                       | SQLite                                             |
+| Allowed addresses                       | SQLite plus generated nftables set                 |
+| SSH enablement/port                     | Managed from the machine console                   |
+| Installed applications                  | SQLite registry and `apps/` package directory      |
+| Installable catalog                     | `/etc/nas-os/catalogue.json`, or SQLite once saved |
+| Release token                           | Encrypted systemd credential                       |
+| Logs                                    | journald                                           |
+| Process metrics and temperatures        | Read on demand from `/proc` and `/sys`             |
+| Disks and updates                       | Read on demand from the system                     |
+| Operation history                       | SQLite, 30 finished rows and one day               |
+| Account, Argon2id hashes, sessions      | Gateway SQLite database `gateway.db`               |
 
 ### Database and environment configuration
 
@@ -717,19 +717,24 @@ source `config/development.env` with machine-changing switches disabled and expl
 overrides preserved, such as `PORT=3001 pnpm run backend:dev`. Add new variables to both files.
 End-to-end tests supply their own environment instead.
 
-| Switch                    | Behavior                          | Additional NAS requirements                                               |
-| ------------------------- | --------------------------------- | ------------------------------------------------------------------------- |
-| `NAS_POWER_MODE=real`     | Restart, shutdown, scheduled wake | Polkit 10, `nas-os-wake`, firmware RTC wake                               |
-| `NAS_NETWORK_MODE=real`   | Scan/connect networking           | NetworkManager, polkit 20                                                 |
-| `NAS_FIREWALL_MODE=real`  | Allowed-address nftables filter   | Wizard nftables, `nas-os-firewall`, polkit 30                             |
-| `NAS_PACKAGES_MODE=real`  | Application/NAS packages          | Forge access, `nas-os-update`, polkit 40                                  |
-| `NAS_APPS_MODE=real`      | Application lifecycle             | `nas-app@.service`, polkit 50                                             |
-| `NAS_APT_MODE=real`       | Debian updates                    | `nas-os-apt@.service`, polkit 60                                          |
-| `NAS_TERMINAL_MODE=real`  | Terminal console/journal          | Installed terminal support                                                |
-| `NAS_TOKEN_MODE=real`     | Encrypted systemd credentials     | `ui_configuration/install.sh`; development uses `NAS_LAUNCHER_TOKEN_PATH` |
-| `NAS_RESET_MODE=real`     | Reset and restart wizard          | `nas-os-reset`, polkit 75, installed wizard                               |
-| `NAS_PROCESSES_MODE=real` | Terminate/restart processes       | `nas-os-process@.service`, polkit 65                                      |
-| `NAS_LAUNCHER_REPOSITORY` | Launcher release repository       | `owner/name` identifier                                                   |
+| Switch                        | Behavior                          | Additional NAS requirements                                               |
+| ----------------------------- | --------------------------------- | ------------------------------------------------------------------------- |
+| `NAS_POWER_MODE=real`         | Restart, shutdown, scheduled wake | Polkit 10, `nas-os-wake`, firmware RTC wake                               |
+| `NAS_NETWORK_MODE=real`       | Scan/connect networking           | NetworkManager, polkit 20                                                 |
+| `NAS_FIREWALL_MODE=real`      | Allowed-address nftables filter   | Wizard nftables, `nas-os-firewall`, polkit 30                             |
+| `NAS_PACKAGES_MODE=real`      | Application/NAS packages          | Forge access, `nas-os-update`, polkit 40                                  |
+| `NAS_APPS_MODE=real`          | Application lifecycle             | `nas-app@.service`, polkit 50                                             |
+| `NAS_APT_MODE=real`           | Debian updates                    | `nas-os-apt@.service`, polkit 60                                          |
+| `NAS_TERMINAL_MODE=real`      | Terminal console/journal          | Installed terminal support                                                |
+| `NAS_TOKEN_MODE=real`         | Encrypted systemd credentials     | `ui_configuration/install.sh`; development uses `NAS_LAUNCHER_TOKEN_PATH` |
+| `NAS_RESET_MODE=real`         | Reset and restart wizard          | `nas-os-reset`, polkit 75, installed wizard                               |
+| `NAS_PROCESSES_MODE=real`     | Terminate/restart processes       | `nas-os-process@.service`, polkit 65                                      |
+| `NAS_HOSTNAME_MODE=real`      | Name of the NAS                   | `nas-os-hostname`, polkit 95                                              |
+| `NAS_STORAGE_MODE=real`       | Disk initialization and mounting  | `nas-os-storage-*` units, polkit 90                                       |
+| `NAS_ENCRYPTION_MODE=real`    | Data-disk encryption              | `nas-os-storage-crypt.socket`, HTTPS                                      |
+| `NAS_NETWORK_DISKS_MODE=real` | SMB network disks                 | `cifs-utils`                                                              |
+| `NAS_PERFORMANCE_MODE=real`   | Performance tracing and watchdog  | `nas-os-performance@.service`, polkit 64                                  |
+| `NAS_LAUNCHER_REPOSITORY`     | Launcher release repository       | `owner/name` identifier                                                   |
 
 Database, WAL, and SHM are one live database. Never copy the `.db` alone while running. Use
 `VACUUM INTO '/path/copy.db'`. `database::keep_copy` creates `copies/launcher.db` at startup and

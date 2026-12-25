@@ -1,7 +1,7 @@
 # Security review: UI, backend and installation
 
 Scope: the launcher, gateway, applications, API, reverse proxies, root helpers, systemd units and
-polkit rules as of 28 September 2026. This is a code and test review, not a penetration test.
+polkit rules, first written on 28 September 2026 and aligned with the code in December 2026. This is a code and test review, not a penetration test.
 
 ## Trust model
 
@@ -11,7 +11,7 @@ polkit rules as of 28 September 2026. This is a code and test review, not a pene
 | The root helpers            | root, started by a unit     | One job each; they re-validate what the launcher wrote, as if it were compromised |
 | An installed application    | a `DynamicUser`, no rights  | Its own state directory, its socket, writing as itself on the launcher's socket   |
 | The release of the launcher | root, through its installer | Everything: whoever can publish a release on the repository owns every NAS        |
-| The gateway                 | a `DynamicUser`, port 80    | Serving the interface, signing in and forwarding to the launcher                  |
+| The gateway                 | a `DynamicUser`, 80 and 443 | Serving the interface, signing in and forwarding to the launcher                  |
 | The browser                 | -                           | Nothing it sends is identity: `X-NAS-User` is written by the proxy                |
 
 ## Fixes applied
@@ -21,7 +21,7 @@ polkit rules as of 28 September 2026. This is a code and test review, not a pene
 | External apps        | A provisional same-origin iframe with scripts and `allow-same-origin`: no isolation          | Served under `/apps/<id>/` behind the session; same origin as the console, accepted: see below     |
 | App metadata         | Links and logo could carry arbitrary schemes                                                 | Only HTTP/HTTPS URLs are accepted; `noopener noreferrer` on external links                         |
 | App registry         | A lookup on an object could find inherited properties                                        | `Object.hasOwn` before resolving an internal component                                             |
-| Notifications        | Unbounded input and unbounded memory                                                         | A typed schema, bounded fields, and a log capped at 500 rows                                       |
+| Notifications        | Unbounded input and unbounded memory                                                         | A typed schema, bounded fields, and a log capped at 100 rows                                       |
 | API                  | Mutations callable from a browser form, unbounded bodies                                     | JSON required on mutations, 32 KiB limit                                                           |
 | API origin           | An application page is the same _site_ as the launcher, so `cross-site` alone let it through | Mutations only from `same-origin` (or a client that is not a browser)                              |
 | Errors               | Extractor answers were not uniform                                                           | Client errors normalised into `{ error }`                                                          |
@@ -69,17 +69,16 @@ without installing them.
   or a port of its own would isolate it, and neither reaches a browser that sees the NAS through one
   forwarded port. Accepted: applications come from repositories the administrator chose.
 - All the applications share the `nas-os` group so the launcher can open their sockets, so an
-  application can also connect to another one's socket directly, without the proxy. Applications
-  come from the catalogue, which only root writes: this is accepted until each gets a socket
-  directory of its own.
-- **Email and webhook are configuration and nothing else.** Before anything is really sent, they
-  will need full validation, secret handling, SSRF prevention and a policy for destinations and
-  redirects. The interface keeps that panel closed in the meantime.
-- The in-memory state (updates and ongoing operations) is global to the process and shared
-  between browsers. **It is not per-user isolation.**
+  application can also open the socket directory of another one. The backends refuse a peer that is
+  not root, the owner of that directory or the application itself (`nas-app-core`).
+- **The email and webhook preferences of the notifications send nothing**, and the interface does
+  not show them. The emails of the NAS leave from nas-mail-client.
+- The settings, the updates and the ongoing operations are shared between browsers. **It is not
+  per-user isolation.**
 - The base firewall in `nas_base` drops inbound, forwarded and outbound traffic by default. It
-  allows the gateway on port 80, local SSH on port 22, essential network protocols and HTTP/HTTPS
-  for the update users and application units. Per-app network permissions are still to come.
+  allows the gateway on HTTP and HTTPS, local SSH on port 22, essential network protocols and
+  HTTP/HTTPS for the update users and application units. The manifest of an application can ask for
+  mail and sync traffic only.
 - The firewall rules were loaded and reloaded in an isolated network namespace. Connectivity on
   an installed NAS still needs checking before the configuration is rolled out remotely.
 - The access list is enforced by `nftables`; the middleware of the launcher only sees loopback,
@@ -89,14 +88,14 @@ without installing them.
   those two actions. SSH is not exposed by the launcher: it is administered from the console.
 - `npm audit` reports no vulnerability; `cargo audit` runs weekly in `audit.yml` on both
   lockfiles. No other advisory was checked and no network attack was run.
-- The gateway is the one listener on the network, on port 80. It serves only files inside the
+- The gateway is the one web listener on the network, on ports 80 and 443. It serves only files inside the
   interface directory, asks for its session before forwarding `/api`, and forbids framing the
   console (`frame-ancestors 'none'`). It checks sign-in against its own account database. Passwords
   use Argon2id; an unknown name is checked against a decoy hash. Sessions use random tokens and
   store only their SHA-256 hashes. After five refusals in a row an address waits a minute (**429**).
   Account, session and policy queries use fixed SQL with bound values, without browser input in SQL
-  syntax. **The connection is still plain HTTP**: until TLS exists, use the NAS only on a trusted
-  network.
+  syntax. **Plain HTTP stays available** until **Force HTTPS** is on in the Security Center, and
+  should be used only on a trusted network.
 - The first configuration is the wizard's, a project of its own with a review of its own. It runs
   as root on port 80 before the gateway, like the setup page of a router: whoever reaches the NAS
   first can complete it, and it ends, handing the port to the gateway, as soon as it is done.
@@ -107,17 +106,14 @@ without installing them.
   and runs. It is saved in the launcher's database, the file under `/etc` stays root's, and every
   entry is validated before anything is written: identifiers, repositories and assets become
   directories, unit names, host names and forge paths, so none of them may carry a path or a `..`.
-  The token still goes only to the forges, and only for entries marked private.
+  The tokens still go only to the forges.
 - The terminal runs commands as the user named after the account of the wizard, never as `nas-os`
   and never as the administrator `nas`. Root creates it once (`terminal-user.sh`) without password
   and without `sudo`; each window connects to `nas-os-terminal.socket`, which only the `nas-os`
-  group may open, and systemd starts a `bash` as that user with `NoNewPrivileges`, so neither `sudo`
-  nor `su` work. A user that already exists and was not created for the terminal is refused, so the
+  group may open, and systemd starts the shell of nas-system-terminal as that user. `su - nas` works
+  with the password of the administrator, and gives the `sudo` that account already has. A user that already exists and was not created for the terminal is refused, so the
   wizard cannot hand the shell to an account that has privileges. The wizard checks the name before
-  installing anything, and the root helper checks again. Each window has a `bash` of its
-  own, stopped when the window goes away, four at most. A command is one line with
-  no control character, so it cannot carry a second one the page did not show, and it reaches only
-  a session that is open. Output is sent as text, which the page interpolates and never parses.
+  installing anything, and the root helper checks again.
   Without `NAS_TERMINAL_MODE=real` no shell is opened at all. Its log tab follows the system
   journal with a fixed `journalctl --follow` that takes nothing from the request; the service reads
   the journal through the `systemd-journal` group, which is all it gains, and the journal shows the
@@ -126,5 +122,4 @@ without installing them.
   encrypts it; from the App Manager it goes to the launcher, which leaves it readable by itself only
   for `nas-os-token.service`, and the unit encrypts it and removes the file however it ends. No
   route answers with it.
-- An authorisation policy, a full Content-Security-Policy and TLS are still to come
-  in the gateway. The launcher itself stays on the loopback.
+- An authorisation policy and a full Content-Security-Policy are still to come in the gateway. The launcher itself stays on the loopback.
