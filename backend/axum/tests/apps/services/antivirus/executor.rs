@@ -319,6 +319,51 @@ async fn validates_scopes_options_requests_and_persists_actual_counts() {
     assert!(super::run().await.is_err());
 }
 
+#[tokio::test]
+async fn turning_the_antivirus_on_or_off_retires_the_second_updater() {
+    let harness = Harness::new();
+    let calls = harness.root.join("calls");
+    harness.script("systemctl", &format!("echo \"$*\" >>'{}'", calls.display()));
+    let asked = || {
+        let text = fs::read_to_string(&calls).unwrap_or_default();
+        let _ = fs::remove_file(&calls);
+        text.lines()
+            .filter(|line| line.contains("clamav-freshclam-once"))
+            .map(str::to_owned)
+            .collect::<Vec<_>>()
+    };
+
+    harness.run(Job::Enable).await.expect("enabled");
+    assert!(asked().is_empty(), "a package without the second updater");
+
+    for unit in SINGLE_UPDATES {
+        fs::write(harness.root.join(unit), "").expect("unit");
+    }
+    for job in [
+        Job::Enable,
+        Job::Resume { enabled: true },
+        Job::Resume { enabled: false },
+        Job::Disable,
+    ] {
+        harness.run(job).await.expect("done");
+        assert_eq!(
+            asked(),
+            [
+                "disable --now clamav-freshclam-once.timer",
+                "reset-failed clamav-freshclam-once.timer",
+                "disable --now clamav-freshclam-once.service",
+                "reset-failed clamav-freshclam-once.service",
+            ]
+        );
+    }
+
+    harness.script("systemctl", "case \"$*\" in *once*) exit 1 ;; esac; exit 0");
+    harness
+        .run(Job::Resume { enabled: true })
+        .await
+        .expect("the updater that is kept starts anyway");
+}
+
 fn folder_job(folder: &Path, kind: ScanKind, skip_unchanged: bool) -> Job {
     Job::Scan {
         request: ScanRequest {

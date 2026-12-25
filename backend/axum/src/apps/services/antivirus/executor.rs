@@ -28,6 +28,11 @@ const STATE: &str = "/var/lib/nas-os-antivirus";
 const REQUEST: &str = "/var/lib/nas-os/antivirus.request.json";
 const RESULT: &str = "/var/lib/nas-os/antivirus.result.json";
 const DATA: &str = "/";
+/// The timer first, so that it cannot start the service again.
+const SINGLE_UPDATES: [&str; 2] = [
+    "clamav-freshclam-once.timer",
+    "clamav-freshclam-once.service",
+];
 const MAX_DETECTIONS: usize = 1000;
 /// Cached clean-file identities tracked by `scan_cache`.
 const SCAN_CACHE: &str = "scan-cache.sqlite3";
@@ -307,10 +312,29 @@ async fn configure(settings: &Settings) -> Result<(), String> {
     }
 }
 
+/// Turns off the second updater of the Debian package, which updates once and leaves. Both units
+/// start at boot and hold the same log, so the one that comes second fails, and this one has no way
+/// out through the base firewall: when it comes first, the signatures are not updated at all.
+async fn retire_single_updates() {
+    for unit in SINGLE_UPDATES {
+        if !native_path(&format!("/usr/lib/systemd/system/{unit}")).exists() {
+            continue;
+        }
+        // A refusal is in the journal and does not stop the updater that is kept.
+        let _ = command("systemctl", &["disable", "--now", unit]).await;
+        // The failure of an earlier start is forgotten. A unit no longer loaded has none.
+        let _ = Command::new(program("systemctl"))
+            .args(["reset-failed", unit])
+            .output()
+            .await;
+    }
+}
+
 async fn execute(job: Job, report: &mut Report) -> Result<(), String> {
     match job {
         Job::Configure { settings } => configure(&settings).await,
         Job::Enable => {
+            retire_single_updates().await;
             command("systemctl", &["stop", "clamav-freshclam.service"]).await?;
             let updated = command("freshclam", &["--stdout"]).await;
             if let Err(error) = updated {
@@ -328,6 +352,7 @@ async fn execute(job: Job, report: &mut Report) -> Result<(), String> {
             .await
         }
         Job::Resume { enabled: true } => {
+            retire_single_updates().await;
             command(
                 "systemctl",
                 &["enable", "--now", "clamav-freshclam.service"],
@@ -361,6 +386,7 @@ async fn execute(job: Job, report: &mut Report) -> Result<(), String> {
                 )
                 .await?;
             }
+            retire_single_updates().await;
             Ok(())
         }
         Job::Scan {
