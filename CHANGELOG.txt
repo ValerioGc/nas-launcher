@@ -5,6 +5,70 @@ All notable changes to nas-os are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.18]
+
+- A NAS name refused by the machine no longer stops the setup, and the error gives the reason.
+
+## [0.9.17]
+
+- Added notifications when the local network or the internet connection is missing.
+- The notification of a failed update gives the reason.
+
+## [0.9.16]
+
+- Revised the Italian texts of the update window.
+
+## [0.9.15]
+
+- The updates show the time of the last check.
+- The notifications menu has a fixed height.
+
+## [0.9.14]
+
+- Opening App Manager reuses a recent update check.
+
+## [0.9.13]
+
+- An application can have its own release token.
+- The updates page shows the installed and available version of each component.
+
+## [0.9.12]
+
+- Added the performance tracing and the optional watchdog of launcher and gateway.
+- Added the notification for processes that stop answering, with a restart button.
+
+## [0.9.11]
+
+- Added the management of the encryption engine.
+
+## [0.9.10]
+
+- Added the text editor to the application catalog.
+- The files of the interface are distributed compressed with gzip.
+
+## [0.9.9]
+
+- Open applications are closed during their update and opened again at the end.
+
+## [0.9.8]
+
+- The system packages to update are selected with switches.
+
+## [0.9.7]
+
+- Reorganized the account settings and added the NAS address to the general ones.
+- All system updates can be selected together.
+- A data volume left unmounted can be mounted again.
+
+## [0.9.6]
+
+- The factory reset reports its state and its failures.
+- The removal asks for confirmation before deleting the data.
+
+## [0.9.5]
+
+- Improved the rollback of the updates and the restoration at reset.
+
 ## [0.9.4]
 
 - Implemented tests in install.spec.ts to ensure uninstall.sh correctly removes all units, polkit, and udev rules created during installation.
