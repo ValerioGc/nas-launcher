@@ -22,7 +22,7 @@ fn an_update_of_more_components_names_them() {
     assert_eq!(notice.params["components"], "wizard, gateway, launcher");
     assert_eq!(
         notice.message,
-        "The NAS was updated (wizard, gateway, launcher). Running launcher version (0.2.0)."
+        "Update completed for wizard, gateway, launcher. Launcher at version 0.2.0."
     );
     assert_eq!(tone, Tone::Success);
 }

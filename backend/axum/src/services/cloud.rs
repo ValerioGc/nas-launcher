@@ -1,9 +1,6 @@
-//! Cloud disks, folders on an online service where the NAS keeps copies. They are never mounted.
-//! The launcher holds the credentials and talks to the service, while applications ask it through
-//! their socket and never see a token. Off until `NAS_CLOUD_MODE=real`.
-//!
-//! The owner registers a project of their own with the service, so the code carries no credential
-//! of its own. DEVELOPMENT.md describes the connection.
+//! Cloud disks, folders on an online service where the NAS keeps copies. They are never mounted,
+//! and only the launcher holds the credentials. Off until `NAS_CLOUD_MODE=real`. DEVELOPMENT.md
+//! describes the connection.
 
 pub mod google;
 pub mod vault;
@@ -74,7 +71,6 @@ pub enum Failure {
 }
 
 impl Failure {
-    /// Code the applications translate.
     pub fn code(self) -> &'static str {
         match self {
             Self::Off => "cloud_off",
@@ -245,7 +241,6 @@ pub enum CloudRequest {
 }
 
 impl CloudRequest {
-    /// Requires an encrypted connection for the secret of the client.
     pub fn carries_secret(&self) -> bool {
         match self {
             Self::CloudConnect { .. } => true,
@@ -295,7 +290,6 @@ struct Shared {
     secrets: Mutex<HashMap<String, Option<Secret>>>,
     access: tokio::sync::Mutex<HashMap<String, Access>>,
     pending: Mutex<Option<Pending>>,
-    /// Disks whose account no longer lets the NAS in.
     lost: Mutex<HashSet<String>>,
 }
 
@@ -338,15 +332,13 @@ fn google_drive() -> Result<Google, Failure> {
     })
 }
 
-/// Text of one line, without spaces around, of a limited length.
 fn plain(text: &str, longest: usize) -> bool {
     (1..=longest).contains(&text.chars().count())
         && text.trim() == text
         && !text.chars().any(char::is_control)
 }
 
-/// A client id or secret, or an identifier of the service, which has only letters, digits and a
-/// few signs.
+/// Accepts only letters, digits and a few signs.
 fn token_like(text: &str, longest: usize) -> bool {
     (1..=longest).contains(&text.len())
         && text
@@ -561,7 +553,6 @@ impl Cloud {
         self.list().await
     }
 
-    /// Asks the service for a code and follows the authorization in the background.
     async fn authorize(
         &self,
         id: Option<String>,
@@ -615,14 +606,12 @@ impl Cloud {
         Ok(())
     }
 
-    /// Whether the authorization was given up or replaced by another.
     fn dropped(&self, number: u64) -> bool {
         locked(&self.shared.pending)
             .as_ref()
             .is_none_or(|pending| pending.number != number)
     }
 
-    /// Waits for the person to type the code, then connects the disk.
     async fn follow(
         &self,
         number: u64,
@@ -668,7 +657,6 @@ impl Cloud {
             .map_err(Failure::code)
     }
 
-    /// Finds or makes the folder of the disk, then saves its credentials and the disk itself.
     async fn settle(
         &self,
         id: Option<String>,
@@ -712,9 +700,9 @@ impl Cloud {
         Ok(())
     }
 
-    /// Forgets a disk. Its files go first, while the access still works, and a failure there keeps
-    /// the disk. The access is withdrawn when no other disk uses the same client, since Google
-    /// withdraws it for all of them.
+    /// Its files go first, while the access still works, and a failure there keeps the disk. The
+    /// access is withdrawn only when no other disk uses the same client, since Google withdraws it
+    /// for all.
     async fn forget(&self, id: &str, trash_files: bool) -> Result<(), ApiFailure> {
         let known = self.known(id).await?;
         if trash_files {
@@ -769,7 +757,7 @@ impl Cloud {
                 "cloudDiskUnauthorized",
                 "Cloud disk to connect again",
                 format!(
-                    "The service of {} no longer accepts the NAS. The disk is connected again in the Disks app.",
+                    "Access authorisation for {} expired or revoked. The disk can be connected again in the Disks app.",
                     known.name
                 ),
             )
@@ -836,7 +824,6 @@ impl Cloud {
         .await
     }
 
-    /// The files of a folder, the one of the disk when none is named.
     pub async fn files(
         &self,
         id: &str,
@@ -851,8 +838,7 @@ impl Cloud {
         .await
     }
 
-    /// The folder of the disk, made again when the owner moved it to the trash, where new files
-    /// would end up too.
+    /// Made again when the owner moved it to the trash, where new files would end up too.
     async fn top(&self, known: &Known) -> Result<String, Failure> {
         let folder = self
             .authorized(&known.id, |google, token| async move {
@@ -870,7 +856,6 @@ impl Cloud {
         Ok(folder)
     }
 
-    /// The folder with that name, made when missing.
     pub async fn folder(
         &self,
         id: &str,
@@ -904,7 +889,6 @@ impl Cloud {
         .await
     }
 
-    /// The content of a file as it comes, with its size when the service tells it.
     pub async fn download(&self, id: &str, entry: &str) -> Result<(Body, Option<u64>), Failure> {
         self.known(id).await?;
         let response = self
@@ -926,8 +910,8 @@ impl Cloud {
         Ok((Body::from_stream(content), size))
     }
 
-    /// Uploads a content as it comes, one chunk in memory at a time. A content shorter or longer
-    /// than declared never becomes a file, and what the service kept is compared with what left.
+    /// Keeps one chunk in memory at a time. A content of another length than declared never becomes
+    /// a file, and what the service kept is compared with what was sent.
     pub async fn upload(&self, id: &str, file: NewFile, content: Body) -> Result<Entry, Failure> {
         let known = self.known(id).await?;
         if !valid_file_name(&file.name)

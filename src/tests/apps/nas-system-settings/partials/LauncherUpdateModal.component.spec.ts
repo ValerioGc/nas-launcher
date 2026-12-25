@@ -96,7 +96,6 @@ async function tick() {
   await flushPromises();
 }
 
-/** A window whose update was confirmed and accepted by the NAS. */
 async function started() {
   respond = (path) => (path === '/launcher/updates' ? { accepted: true, task: 'nas-update' } : []);
   const wrapper = mountModal();
@@ -218,7 +217,9 @@ describe('LauncherUpdateModal', () => {
     respond = () => installed('0.2.0', '0.1.3');
     await tick();
 
-    expect(byTestId('launcher_update_failed')?.textContent).toContain('annullato');
+    expect(byTestId('launcher_update_failed')?.textContent).toContain(
+      'versione precedente ripristinata',
+    );
     expect(endSession).not.toHaveBeenCalled();
     wrapper.unmount();
   });
@@ -258,7 +259,7 @@ describe('LauncherUpdateModal', () => {
     respond = (path) =>
       path === '/launcher/updates' ? { accepted: true, task: 'nas-update' } : [];
     const wrapper = mountModal(ENGINE);
-    expect(text()).toContain('la sessione non viene chiusa');
+    expect(text()).toContain('la sessione attiva');
     expect(planned('launcher_update_component_cipher')).toBe('Motore di cifratura 0.1.0 0.2.0');
     byTestId('launcher_update_start')?.click();
     await flushPromises();

@@ -12,7 +12,7 @@ const stopped: AppNotification = {
   key: 'processNotResponding',
   params: { process: 'nas-file-manager', name: 'Files' },
   title: 'Process not responding',
-  message: 'Files does not answer while its service still runs.',
+  message: 'Files does not answer, although its service is running.',
   tone: 'warning',
   at: 0,
   read: false,

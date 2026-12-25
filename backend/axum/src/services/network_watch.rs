@@ -1,8 +1,6 @@
-//! Notices when the NAS loses its router or its way out to the internet, and when they come back.
-//! Every two minutes the launcher reads the default routes and, with a router, opens a connection to
-//! the forge the updates come from. Two failed rounds in a row make a warning, and the first good
-//! round after it a notice with the start and the length of the outage. The routes and the error of
-//! the round go into the log of the notification.
+//! Notices when the NAS loses its router or the internet, and when they come back. Every two
+//! minutes it reads the default routes and tries the forge of the updates. Two failed rounds make a
+//! warning, and the first good one after it a notice with the length of the outage.
 
 use crate::{
     apps::services::nas_system_settings::updates,
@@ -38,7 +36,6 @@ pub enum Event {
     },
 }
 
-/// The failed rounds in a row, when the outage began and what was notified of it.
 #[derive(Debug, Default)]
 pub struct Watch {
     misses: u32,
@@ -47,7 +44,6 @@ pub struct Watch {
 }
 
 impl Watch {
-    /// Takes the result of one round and says what to notify, if anything.
     pub fn observe(&mut self, link: Link, now: i64) -> Option<Event> {
         if link == Link::Online {
             let since = self.since.take();
@@ -66,8 +62,8 @@ impl Watch {
     }
 }
 
-/// Whether one of the routing tables of `/proc/net` holds a default route through a router. A
-/// default route without a gateway, such as the one of an IPv4 link-local address, does not count.
+/// A default route without a gateway, such as the one of an IPv4 link-local address, does not
+/// count.
 pub fn has_router(ipv4: &str, ipv6: &str) -> bool {
     const UP_AND_GATEWAY: u32 = 0x3;
     let v4 = ipv4.lines().skip(1).any(|line| {
@@ -86,7 +82,6 @@ pub fn has_router(ipv4: &str, ipv6: &str) -> bool {
     v4 || v6
 }
 
-/// Opens a connection to the forge and closes it at once, or says why it could not.
 async fn reaches_forge() -> Result<(), String> {
     let (host, port) =
         forge::endpoint(updates::provider()).ok_or("the address of the forge cannot be read")?;
@@ -100,12 +95,10 @@ async fn reaches_forge() -> Result<(), String> {
     }
 }
 
-/// Whether the forge of the updates can be reached now.
 pub async fn online() -> bool {
     reaches_forge().await.is_ok()
 }
 
-/// One round, with the details that explain it.
 async fn probe() -> (Link, String) {
     let ipv4 = tokio::fs::read_to_string("/proc/net/route")
         .await
@@ -132,7 +125,7 @@ pub fn notice_for(event: Event, now: i64) -> (Notice, Tone) {
             Notice::new(
                 "networkNoRouter",
                 "Local network unavailable",
-                "No address from the router, or no active network link. Other devices cannot reach the NAS until the network is back.",
+                "No network link or no address received from the router. Other devices cannot reach the NAS.",
             ),
             Tone::Warning,
         ),
@@ -140,7 +133,7 @@ pub fn notice_for(event: Event, now: i64) -> (Notice, Tone) {
             Notice::new(
                 "networkNoInternet",
                 "No internet connection",
-                "The local network works but the internet cannot be reached. Update checks and application downloads are unavailable.",
+                "Local network active, internet unreachable. Update checks and downloads are unavailable.",
             ),
             Tone::Warning,
         ),
@@ -168,7 +161,6 @@ async fn report(db: &SqlitePool, event: Event, details: &str) {
     notifications::record(db, SOURCE, tone, notice).await;
 }
 
-/// Checks the network every two minutes for as long as the launcher runs.
 pub async fn run(db: SqlitePool) {
     if !utils::is_real(Mode::Network) {
         return;

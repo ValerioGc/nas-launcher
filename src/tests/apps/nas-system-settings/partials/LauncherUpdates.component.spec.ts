@@ -59,7 +59,7 @@ describe('launcher updates', () => {
     const token = wrapper.get('[data-testid="launcher_token"]');
     expect(token.text()).toContain('Token repository');
     expect(wrapper.get('[data-testid="launcher_token_state"]').text()).toBe('Configurato');
-    expect(token.attributes('title')).toContain('token impostato nel Gestore applicazioni');
+    expect(token.attributes('title')).toContain('Token impostato nel Gestore applicazioni');
     expect(wrapper.text()).not.toContain('controllati e aggiornati insieme');
     expect(wrapper.find('input[type="password"]').exists()).toBe(false);
     expect(versions(wrapper)).toEqual(['Launcher e interfaccia 1.0.0', 'Gateway -']);
@@ -85,8 +85,7 @@ describe('launcher updates', () => {
     await flushPromises();
 
     expect(wrapper.get('[data-testid="launcher_token_state"]').text()).toBe('Non configurato');
-    const hint =
-      'I repository pubblici non richiedono un token. Il token si imposta nelle impostazioni del Gestore applicazioni.';
+    const hint = 'Necessario solo per i repository privati. Si imposta nel Gestore applicazioni.';
     expect(wrapper.get('[data-testid="launcher_token"]').attributes('title')).toBe(hint);
     expect(wrapper.get('[data-testid="launcher_token"] .visually_hidden').text()).toBe(hint);
     wrapper.unmount();

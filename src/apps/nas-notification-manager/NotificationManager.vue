@@ -47,7 +47,6 @@ onMounted(() => {
           class="notifications_empty"
           :icon="notificationIcon"
           :title="t(notifications.filtered ? 'noMatches' : 'noNotifications')"
-          :hint="notifications.filtered ? undefined : t('noNotificationsHint')"
           testid="notifications_empty"
         />
       </div>

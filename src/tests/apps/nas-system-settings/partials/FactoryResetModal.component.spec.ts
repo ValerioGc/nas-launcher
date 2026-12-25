@@ -109,7 +109,7 @@ describe('FactoryResetModal', () => {
     await vi.advanceTimersByTimeAsync(2000);
     await flushPromises();
 
-    expect(byTestId('factory_reset_refused')?.textContent).toContain('non è partito');
+    expect(byTestId('factory_reset_refused')?.textContent).toContain('non avviato');
     expect(byTestId('factory_reset_running')).toBeNull();
     expect(byTestId('common_modal_close')).not.toBeNull();
     expect(assign).not.toHaveBeenCalled();

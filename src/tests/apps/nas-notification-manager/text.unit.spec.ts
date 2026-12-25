@@ -90,7 +90,7 @@ describe('the text of a notification', () => {
       /^Connection available again\. Outage started on .*26.*, lasting 13 min\.$/,
     );
     expect(noticeMessage(notice({ key: 'networkNoRouter' }))).toContain(
-      'No address from the router',
+      'No network link or no address received from the router',
     );
   });
 

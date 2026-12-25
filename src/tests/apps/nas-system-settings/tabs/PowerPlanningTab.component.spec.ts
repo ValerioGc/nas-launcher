@@ -56,7 +56,7 @@ describe('power schedule', () => {
     const simulated = mount(PowerPlanningTab);
     await flushPromises();
     expect(simulated.get('.settings_intro').text()).toContain(
-      'Regole personalizzate per accendere, spegnere o riavviare il NAS',
+      'Pianificazione di accensione, spegnimento e riavvio del NAS',
     );
     expect(simulated.get('[data-testid="power_mode"]').text()).toContain('simulata');
     simulated.unmount();

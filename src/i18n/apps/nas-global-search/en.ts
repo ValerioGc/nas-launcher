@@ -1,6 +1,6 @@
 export default {
   searchNoProvider: 'No installed application supports searching files.',
-  searchPartial: 'Applications that did not answer {apps}.',
+  searchPartial: 'Partial results, no answer from {apps}.',
   searchScope: 'Search scope',
   scopeAll: 'Everything',
   scopeApps: 'Applications',

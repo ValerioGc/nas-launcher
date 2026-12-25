@@ -1,6 +1,6 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AppManager from '@/apps/nas-app-manager/AppManager.vue';
 import { useAppsStore } from '@/stores/appsStore';
 import { request } from '@/api/client';
@@ -58,7 +58,17 @@ function paths() {
 }
 
 describe('application management', () => {
-  beforeEach(() => setLocale('it'));
+  beforeEach(() => {
+    // An install left under way would go on asking the backend during the next test.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    setLocale('it');
+  });
+
+  afterEach(() => {
+    vi.clearAllTimers();
+    vi.useRealTimers();
+  });
+
   it('protects system apps in the UI and confirms installs before calling the API', async () => {
     setActivePinia(createPinia());
     vi.mocked(request)
@@ -305,7 +315,7 @@ describe('application management', () => {
 
     expect(wrapper.get('[data-testid="app_manager_check"]').attributes('disabled')).toBeDefined();
     expect(wrapper.get('[data-testid="app_manager_offline"]').text()).toContain(
-      'Download dei pacchetti non attivo',
+      'Download dei pacchetti non disponibile',
     );
     expect(wrapper.find('[data-testid="app_manager_token_status"]').exists()).toBe(false);
     wrapper.unmount();

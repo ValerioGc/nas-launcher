@@ -219,7 +219,7 @@ describe('ConfigTransferModal', () => {
     await choose(new File(['{"hello":"world"}'], 'other.json'));
     await vi.waitFor(() => expect(byTestId('config_failed')).not.toBeNull());
 
-    expect(byTestId('config_failed')?.textContent).toContain('non è una configurazione');
+    expect(byTestId('config_failed')?.textContent).toContain('File non valido o modificato');
     expect(byTestId('config_transfer_confirm')?.hasAttribute('disabled')).toBe(true);
     wrapper.unmount();
   });

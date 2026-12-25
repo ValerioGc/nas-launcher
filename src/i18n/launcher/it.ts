@@ -1,5 +1,4 @@
-// Texts of the shell (header, search, desktop, menu, windows and widgets) and the entries shared
-// by several applications, such as save, cancel, loading and the password recovery.
+// Texts of the shell and entries shared by several applications.
 export default {
   systemTerminal: 'Terminale',
   logViewer: 'Visualizzatore log',
@@ -7,7 +6,7 @@ export default {
   externalDisks: 'Dischi esterni',
   ejectDisk: 'Espelli',
   diskEjectLocked: 'Disco non rimovibile',
-  confirmEjectDisk: 'Espellere {name}? Il disco può essere scollegato dopo la conferma.',
+  confirmEjectDisk: 'Espellere {name}? Il disco si può scollegare al termine dell’operazione.',
 
   requestFailed: 'Operazione non riuscita. Il NAS non ha risposto.',
   loading: 'Caricamento in corso',
@@ -30,8 +29,7 @@ export default {
   closeApp: 'Chiudi {name}',
   appCloseFailed: 'Chiusura dell’applicazione non riuscita',
   appUnreachable: 'Applicazione non raggiungibile',
-  appUnreachableHint:
-    'L’applicazione non risponde. È possibile avviarla o riavviarla dal Gestore applicazioni.',
+  appUnreachableHint: 'È possibile avviarla o riavviarla dal Gestore applicazioni.',
   openApps: 'Applicazioni aperte',
   moreOpenApps: 'Altre schede a destra',
   moreOpenAppsBefore: 'Altre schede a sinistra',
@@ -147,7 +145,7 @@ export default {
   task_pending: 'In attesa',
   unconfiguredTitle: 'NAS non configurato',
   unconfiguredIntro:
-    'Il NAS non è ancora configurato. Al termine della configurazione guidata la pagina si aggiorna automaticamente.',
+    'Al termine della configurazione guidata la pagina si aggiorna automaticamente.',
   preparingTitle: 'Preparazione del NAS',
   preparingIntro:
     'Completamento della configurazione e installazione delle applicazioni di sistema. L’operazione può richiedere alcuni minuti.',
@@ -158,11 +156,10 @@ export default {
   goToSignIn: 'Vai all’accesso',
   forgotPassword: 'Password dimenticata?',
   passwordRecoveryTitle: 'Recupero della password',
-  passwordRecoveryIntro:
-    'Il codice di recupero viene inviato all’email di recupero verificata dell’account indicato.',
+  passwordRecoveryIntro: 'Il codice viene inviato all’email di recupero verificata dell’account.',
   passwordRecoverySend: 'Invia codice',
   passwordRecoverySent:
-    'Se l’account ha un’email di recupero, il codice è stato inviato. Il codice è valido 15 minuti.',
+    'Se l’account ha un’email di recupero, il codice è stato inviato ed è valido 15 minuti.',
   passwordRecoveryCode: 'Codice',
   passwordRecoveryNew: 'Nuova password',
   passwordRecoveryRepeat: 'Ripeti la nuova password',

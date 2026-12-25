@@ -48,7 +48,7 @@ describe('FactoryReset', () => {
   it.each([
     ['disabled', 'non disponibile in questa installazione'],
     ['noWizard', 'la configurazione guidata non è installata'],
-    ['noOriginalState', 'non ha una copia della configurazione originale'],
+    ['noOriginalState', 'manca la copia della configurazione originale'],
   ] as const)('explains why it cannot reset: %s', async (reason, text) => {
     const wrapper = await mountWith({ available: false, reason, running: false, failed: false });
 

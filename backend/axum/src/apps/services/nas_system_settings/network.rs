@@ -1,8 +1,5 @@
-//! Network settings backed by [`machine`]. Unreadable state returns an error.
-//!
-//! Wired connectivity takes precedence over Wi-Fi. An adapter can be disabled only
-//! when another connection remains available. Reconciliation preserves disabled
-//! state but reactivates an adapter if connectivity would otherwise be lost.
+//! Network settings backed by [`machine`]. The cable takes precedence over Wi-Fi, and an adapter
+//! can be turned off only while another connection is available.
 
 mod machine;
 
@@ -134,7 +131,6 @@ pub struct AdapterRequest {
     pub enabled: bool,
 }
 
-/// The cards turned off from the page, by interface name.
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct NetworkSettings {
@@ -148,7 +144,6 @@ async fn disabled(db: &SqlitePool) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// Adapter state including launcher-managed disable flags.
 fn adapters(devices: &[machine::Device], carrying: &str, off: &[String]) -> Vec<Adapter> {
     let editable = utils::is_real(Mode::Network);
     devices
@@ -185,7 +180,6 @@ pub async fn status(db: &SqlitePool, rescan: bool) -> Result<NetworkState, ApiFa
     let wifi_off = devices
         .iter()
         .any(|device| device.wireless && off.contains(&device.name));
-    // Skips network discovery on disabled adapters.
     let (found, wifi_problem) = if wifi_off {
         (Vec::new(), Some(WifiProblem::Disabled))
     } else {
@@ -386,7 +380,6 @@ fn disabled_now(interface: &str, off: &[String]) -> bool {
     off.iter().any(|name| name == interface)
 }
 
-/// Changes adapter enable state while protecting the active NAS connection.
 pub async fn set_adapter(
     db: &SqlitePool,
     request: AdapterRequest,
@@ -441,7 +434,7 @@ pub async fn set_adapter(
         Notice::new(
             key,
             title,
-            format!("Network card {} {message}.", device.name),
+            format!("Network adapter {} {message}.", device.name),
         )
         .with("interface", device.name.clone()),
     )
@@ -449,20 +442,17 @@ pub async fn set_adapter(
     status(db, false).await
 }
 
-/// Calculates whether disabled-adapter reconciliation should disconnect, reactivate, or
-/// preserve an adapter.
+/// Whether to disconnect the adapter, bring it back or leave it alone.
 fn keep_off(device: &machine::Device, carrying: Option<&str>) -> Option<bool> {
     let connected = AdapterState::from_nmcli(&device.state) == AdapterState::Connected;
     match carrying {
-        // Reactivates the adapter when no other connection remains available.
         None => (!connected).then_some(true),
         Some(route) if route != device.name && connected => Some(false),
         _ => None,
     }
 }
 
-/// Keeps the cards turned off from the page off while another card carries the network, and
-/// brings one back when the NAS would otherwise be unreachable. Only where changes are real.
+/// Keeps the adapters turned off from the page off while another one carries the network.
 pub async fn keep_disabled(db: SqlitePool) {
     if !utils::is_real(Mode::Network) {
         return;
@@ -493,7 +483,7 @@ async fn refused(db: &SqlitePool, reason: String) -> ApiFailure {
         Tone::Error,
         Notice::new(
             "networkFailed",
-            "Network not changed",
+            "Network change failed",
             format!("Network connection unchanged ({reason})."),
         )
         .with("reason", reason.clone())

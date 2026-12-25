@@ -1,5 +1,4 @@
-// Texts of the shell (header, search, desktop, menu, windows and widgets) and the entries shared
-// by several applications, such as save, cancel, loading and the password recovery.
+// Texts of the shell and entries shared by several applications.
 export default {
   systemTerminal: 'Terminal',
   logViewer: 'Log viewer',
@@ -7,7 +6,7 @@ export default {
   externalDisks: 'External disks',
   ejectDisk: 'Eject',
   diskEjectLocked: 'Disk not removable',
-  confirmEjectDisk: 'Eject {name}? The disk can be unplugged once the ejection is confirmed.',
+  confirmEjectDisk: 'Eject {name}? The disk can be unplugged once the operation ends.',
 
   requestFailed: 'Operation failed. The NAS did not answer.',
   loading: 'Loading',
@@ -30,8 +29,7 @@ export default {
   closeApp: 'Close {name}',
   appCloseFailed: 'Application not closed',
   appUnreachable: 'Application unreachable',
-  appUnreachableHint:
-    'The application does not answer. It can be started or restarted from the Application manager.',
+  appUnreachableHint: 'It can be started or restarted from the Application manager.',
   openApps: 'Open applications',
   moreOpenApps: 'More tabs to the right',
   moreOpenAppsBefore: 'More tabs to the left',
@@ -146,8 +144,7 @@ export default {
   security: 'Security',
   task_pending: 'Waiting',
   unconfiguredTitle: 'NAS not configured',
-  unconfiguredIntro:
-    'The NAS is not configured yet. Once the setup wizard ends, the page updates automatically.',
+  unconfiguredIntro: 'Once the setup wizard ends, the page updates automatically.',
   preparingTitle: 'Preparing the NAS',
   preparingIntro:
     'Completion of the configuration and installation of the system applications. This can take a few minutes.',
@@ -158,11 +155,10 @@ export default {
   goToSignIn: 'Go to sign-in',
   forgotPassword: 'Forgotten password?',
   passwordRecoveryTitle: 'Password recovery',
-  passwordRecoveryIntro:
-    'The recovery code is sent to the verified recovery email of the given account.',
+  passwordRecoveryIntro: 'The code is sent to the verified recovery email of the account.',
   passwordRecoverySend: 'Send code',
   passwordRecoverySent:
-    'If the account has a recovery email, the code has been sent. The code is valid for 15 minutes.',
+    'If the account has a recovery email, the code has been sent and is valid for 15 minutes.',
   passwordRecoveryCode: 'Code',
   passwordRecoveryNew: 'New password',
   passwordRecoveryRepeat: 'Repeat the new password',

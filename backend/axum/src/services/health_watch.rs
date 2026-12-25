@@ -1,7 +1,5 @@
-//! Notices the processes of the NAS that stop answering while their unit still runs. Once a minute
-//! the launcher sends a request to every running application and to the encryption engine. After
-//! three misses in a row a notification offers to restart it, at most once an hour for the same
-//! process. The restart happens only if the process still does not answer.
+//! Notices the processes that stop answering while their unit still runs. Each one is asked once a
+//! minute, and after three misses a notification offers to restart it, at most once an hour.
 
 use crate::{
     apps::services::cipher,
@@ -61,7 +59,6 @@ pub async fn answers(socket: &Path) -> bool {
         .is_some()
 }
 
-/// The misses of every process and when each was last notified.
 #[derive(Debug, Default)]
 pub struct Watch {
     misses: HashMap<String, u32>,
@@ -69,7 +66,6 @@ pub struct Watch {
 }
 
 impl Watch {
-    /// Takes the answer of one probe and says whether it is time to notify.
     pub fn observe(&mut self, id: &str, answered: bool, now: Instant) -> bool {
         if answered {
             self.misses.remove(id);
@@ -90,7 +86,6 @@ impl Watch {
         quiet
     }
 
-    /// Forgets a process that no longer runs.
     pub fn keep_only(&mut self, running: &[String]) {
         self.misses.retain(|id, _| running.contains(id));
     }
@@ -102,7 +97,6 @@ async fn engine_running() -> bool {
         .is_ok()
 }
 
-/// The running processes the launcher manages, with their socket and the name shown.
 async fn watched() -> Vec<(String, String, std::path::PathBuf)> {
     let apps = manifest::all().await;
     let ids: Vec<String> = apps.iter().map(|app| app.id.clone()).collect();
@@ -131,7 +125,7 @@ async fn notify(db: &SqlitePool, id: &str, name: &str) {
         Notice::new(
             NOTICE,
             "Process not responding",
-            format!("{name} does not answer while its service still runs."),
+            format!("{name} does not answer, although its service is running."),
         )
         .with("process", id)
         .with("name", name),
@@ -139,7 +133,6 @@ async fn notify(db: &SqlitePool, id: &str, name: &str) {
     .await;
 }
 
-/// One round of probes.
 pub async fn check(db: &SqlitePool, watch: &mut Watch) {
     let processes = watched().await;
     let ids: Vec<String> = processes.iter().map(|(id, _, _)| id.clone()).collect();
@@ -154,7 +147,6 @@ pub async fn check(db: &SqlitePool, watch: &mut Watch) {
     }
 }
 
-/// Probes the processes once a minute for as long as the launcher runs.
 pub async fn run(db: SqlitePool) {
     if !utils::is_real(Mode::Apps) {
         return;
@@ -199,7 +191,6 @@ async fn engine_process() -> Result<(u32, u64), ApiFailure> {
     Ok((pid, started))
 }
 
-/// Restarts a process that still does not answer, from the button of its notification.
 pub async fn recover(id: &str) -> Result<Recovery, ApiFailure> {
     if id == ENGINE {
         if answers(&cipher::socket()).await {

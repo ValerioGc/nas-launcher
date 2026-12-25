@@ -3,12 +3,12 @@ export default {
   general: 'Generali',
   nasName: 'Nome del NAS',
   nasNameHint:
-    'Nome del NAS nel launcher, nelle applicazioni e nella rete. Sono ammessi lettere, numeri e trattini.',
-  nasNameAddress: 'Dalla rete locale il NAS si apre anche con l’indirizzo {host}.',
+    'Identifica il NAS nell’interfaccia e nella rete locale. Sono ammessi lettere, numeri e trattini.',
+  nasNameAddress: 'Nella rete locale il NAS è raggiungibile anche da {host}.',
   power: 'Alimentazione',
   networkSettings: 'Rete',
   powerIntro:
-    'Regole personalizzate per accendere, spegnere o riavviare il NAS in giorni e orari stabiliti, e spegnimento automatico dello schermo collegato.',
+    'Pianificazione di accensione, spegnimento e riavvio del NAS e spegnimento automatico dello schermo collegato.',
   networkReadOnly: 'Modifica della rete non disponibile in questa installazione.',
   currentNetwork: 'Connessione attuale',
   availableNetworks: 'Reti disponibili',
@@ -26,23 +26,22 @@ export default {
   linkSpeed: 'Velocità',
   updates: 'Aggiornamenti',
   recovery: 'Configurazione e ripristino',
-  recoveryNote:
-    'Esportazione e importazione della configurazione del NAS e ripristino di fabbrica allo stato della prima installazione.',
+  recoveryNote: 'Esportazione e importazione della configurazione e ripristino di fabbrica.',
   configTransfer: 'Esporta e importa la configurazione',
   configTransferNote:
-    'Le impostazioni del NAS e delle applicazioni selezionate vengono salvate in un file, cifrato se protetto da password, da importare in un secondo momento. Nome del NAS, rete, account e token restano esclusi.',
+    'Le impostazioni del NAS e delle applicazioni selezionate vengono salvate in un file, cifrato se protetto da password. Nome del NAS, rete, account e token sono esclusi.',
   configExportAction: 'Esporta',
   configImportAction: 'Importa',
   configExportTitle: 'Esporta la configurazione',
   configExportNote:
-    'Il file include impostazioni generali, indirizzi ammessi, regola degli accessi, pianificazione dell’alimentazione, aggiornamento dei widget, desktop e impostazioni delle applicazioni selezionate.',
+    'Il file include impostazioni generali, indirizzi ammessi, regola degli accessi, alimentazione, controllo automatico degli aggiornamenti, widget, desktop e impostazioni delle applicazioni selezionate.',
   configExported: 'Configurazione esportata nel file {file}.',
   configImportTitle: 'Importa una configurazione',
   configImportNote: 'Le impostazioni attuali vengono sostituite da quelle del file.',
   configImportAddresses:
     'Se il file non ammette l’indirizzo in uso, il NAS smette di rispondere a questo dispositivo.',
   configImportApps:
-    'Se il file include il Gestore applicazioni, le applicazioni vengono installate o rimosse in base al file, tranne quelle di sistema e preinstallate.',
+    'Se il file include il Gestore applicazioni, le applicazioni vengono installate o rimosse di conseguenza, tranne quelle di sistema e preinstallate.',
   configImportKept: 'Nome del NAS e rete restano invariati.',
   configFile: 'File della configurazione',
   configChooseFile: 'Scegli il file',
@@ -50,15 +49,15 @@ export default {
   configFileHint: 'File JSON esportato dal NAS.',
   configApps: 'Applicazioni',
   configAppsNote:
-    'Le impostazioni delle applicazioni selezionate vengono incluse nel file. Il Gestore applicazioni include anche il catalogo e l’elenco delle applicazioni installate.',
+    'Il Gestore applicazioni include anche il catalogo e l’elenco delle applicazioni installate.',
   configAppNoSettings: 'Nessuna impostazione da esportare',
-  configNotAFile: 'Il file non è una configurazione esportata dal NAS oppure è stato modificato.',
+  configNotAFile: 'File non valido o modificato dopo l’esportazione.',
   configWrongFilePassword:
     'Password del file non corretta. È richiesta la password scelta durante l’esportazione.',
   filePassword: 'Password del file',
   filePasswordOptional: 'Password del file (facoltativa)',
   filePasswordExportNote:
-    'Con una password il file viene cifrato e per importarlo serve la stessa password. Senza password il file resta in chiaro e chiunque lo apra può leggere le impostazioni.',
+    'La password cifra il file ed è richiesta per importarlo. Senza password le impostazioni sono leggibili da chiunque apra il file.',
   filePasswordImportNote: 'File cifrato. È richiesta la password scelta durante l’esportazione.',
   configPasswordNote: 'Richiesta per autorizzare l’operazione.',
   accountPassword: 'Password dell’account',
@@ -69,7 +68,7 @@ export default {
   factoryReset_disabled: 'Ripristino non disponibile in questa installazione.',
   factoryReset_noWizard: 'Ripristino non disponibile, la configurazione guidata non è installata.',
   factoryReset_noOriginalState:
-    'Ripristino non disponibile, questa installazione non ha una copia della configurazione originale del sistema.',
+    'Ripristino non disponibile, manca la copia della configurazione originale del sistema.',
   factoryResetTitle: 'Ripristinare il NAS alle impostazioni di fabbrica?',
   factoryResetIntro:
     'Launcher e gateway tornano allo stato della prima installazione e la configurazione guidata si avvia di nuovo.',
@@ -81,13 +80,13 @@ export default {
     'Impostazioni del launcher, catalogo delle applicazioni e token delle release',
   factoryResetKeepsTitle: 'Dati conservati',
   factoryResetKeeps:
-    'I dischi dati e i relativi file restano invariati. Al termine la configurazione guidata richiede di nuovo account, tema, rete e token e installa le versioni più recenti.',
+    'I dischi dati e i relativi file restano invariati. La configurazione guidata richiede di nuovo account, tema, rete e token e installa le versioni più recenti.',
   factoryResetPasswordNote: 'Richiesta per confermare il ripristino.',
   factoryResetConfirm: 'Ripristina',
   factoryResetRunning:
-    'Ripristino di fabbrica in corso. Tornano il nome e la rete originali, quindi l’indirizzo con il nome attuale non è più raggiungibile. Se la pagina si disconnette, la configurazione guidata si apre con l’indirizzo IP del NAS.',
+    'Ripristino di fabbrica in corso. Nome e rete tornano quelli originali e l’indirizzo attuale potrebbe non essere più raggiungibile. In caso di disconnessione, la configurazione guidata si apre dall’indirizzo IP del NAS.',
   factoryResetRefused:
-    'Il ripristino di fabbrica non è partito e nessun dato è stato rimosso. Il motivo è nel journal dell’unità nas-os-reset.service.',
+    'Ripristino di fabbrica non avviato, nessun dato rimosso. Il motivo è nel journal dell’unità nas-os-reset.service.',
   wrongAccountPassword: 'La password non è corretta.',
   tooManyPasswordAttempts: 'Troppi tentativi non riusciti. Riprovare tra qualche minuto.',
   gradient: 'Gradiente',
@@ -121,7 +120,7 @@ export default {
   screen: 'Schermo collegato',
   screenOffMinutes: 'Spegnimento schermo (minuti)',
   screenNote:
-    'Lo schermo si spegne dopo i minuti indicati senza attività di tastiera o mouse. Alla riattivazione è richiesto un nuovo accesso.',
+    'Spegnimento dopo i minuti indicati senza attività di tastiera o mouse. Alla riattivazione è richiesto un nuovo accesso.',
   newPowerRule: 'Nuova regola',
   powerRules: 'Regole pianificate',
   weekdays: 'Giorni feriali',
@@ -136,11 +135,10 @@ export default {
   launcherUpdates: 'Aggiornamenti del NAS',
   systemUpdates: 'Aggiornamenti di sistema',
   automaticCheck: 'Controllo automatico',
-  automaticCheckNote:
-    'Ricerca degli aggiornamenti con una notifica unica quando ce ne sono da installare.',
+  automaticCheckNote: 'Ricerca automatica degli aggiornamenti, segnalati con un’unica notifica.',
   checkOnStart: 'Controllo all’avvio del NAS',
   automaticCheckApps:
-    'Il controllo riguarda i componenti del NAS, i pacchetti di sistema e le applicazioni. Con il controllo periodico del Gestore applicazioni attivo, le applicazioni hanno una notifica separata.',
+    'Sono inclusi i componenti del NAS, i pacchetti di sistema e le applicazioni. Se il controllo periodico del Gestore applicazioni è attivo, le applicazioni vengono segnalate separatamente.',
   nasComponent_launcher: 'Launcher e interfaccia',
   nasComponent_gateway: 'Gateway',
   nasComponent_wizard: 'Wizard',
@@ -153,7 +151,7 @@ export default {
   selectAllUpdates: 'Seleziona tutti',
   updatesChosen: '{count} di {total} selezionati',
   package: 'Pacchetto',
-  systemUpToDate: 'Nessun aggiornamento disponibile. Il sistema è aggiornato.',
+  systemUpToDate: 'Il sistema è aggiornato.',
   aptRefreshing: 'Aggiornamento dell’elenco dei pacchetti in corso',
   aptUpgrading: 'Installazione degli aggiornamenti in corso',
   aptReadOnly: 'Installazione degli aggiornamenti non disponibile in questa installazione.',
@@ -163,7 +161,7 @@ export default {
   noNetworksFound: 'Nessuna rete trovata',
   wifiProblem_noDevice: 'Nessuna scheda di rete rilevata',
   wifiProblem_noNetworkManager: 'Servizio di rete non disponibile.',
-  wifiProblemHint_noNetworkManager: 'Senza il servizio di rete non è possibile cercare reti.',
+  wifiProblemHint_noNetworkManager: 'La ricerca delle reti non è possibile.',
   wifiProblem_listFailed: 'Ricerca non riuscita.',
   wifiProblemHint_listFailed: 'La scheda Wi-Fi non ha restituito l’elenco delle reti.',
   themeType: 'Tipo tema',
@@ -190,9 +188,9 @@ export default {
   theme_graphite: 'Grafite',
   theme_midnight: 'Notte',
   theme_forest: 'Bosco',
-  themeHint: 'Il tema cambia sfondi e superfici. Il colore di rilievo resta quello scelto.',
+  themeHint: 'Il tema modifica sfondi e superfici, non il colore di rilievo.',
   accentColor: 'Colore di rilievo',
-  accentHint: 'Colore usato dal launcher e dalle applicazioni per evidenziare gli elementi.',
+  accentHint: 'Colore degli elementi in evidenza nel launcher e nelle applicazioni.',
   useThemeAccent: 'Usa quello del tema',
   aurora: 'Aurora',
   shapes: 'Forme',
@@ -201,13 +199,12 @@ export default {
   launcherToken: 'Token repository',
   launcherTokenSet: 'Configurato',
   launcherTokenMissing: 'Non configurato',
-  launcherTokenSetHint:
-    'I controlli degli aggiornamenti usano il token impostato nel Gestore applicazioni.',
+  launcherTokenSetHint: 'Token impostato nel Gestore applicazioni.',
   launcherTokenMissingHint:
-    'I repository pubblici non richiedono un token. Il token si imposta nelle impostazioni del Gestore applicazioni.',
+    'Necessario solo per i repository privati. Si imposta nel Gestore applicazioni.',
   lastCheck: 'Ultimo controllo {when}',
   neverChecked: 'Nessun controllo eseguito',
-  updatesIntro: 'Versioni disponibili per i componenti del NAS e per i pacchetti di sistema.',
+  updatesIntro: 'Aggiornamento dei componenti del NAS e dei pacchetti di sistema.',
   launcherNoRepository:
     'Nessun repository configurato per il launcher, aggiornamento non disponibile.',
   disconnectWifi: 'Disconnetti il Wi-Fi',
@@ -221,7 +218,7 @@ export default {
   adapterEnabled: 'Scheda {name} attiva',
   adapterInUseHint: 'La scheda in uso non può essere disattivata.',
   wifiProblem_disabled: 'Scheda Wi-Fi disattivata',
-  wifiWhileWired: 'Con il cavo di rete collegato non è possibile collegarsi anche al Wi-Fi.',
+  wifiWhileWired: 'Con il cavo di rete collegato la connessione Wi-Fi non è disponibile.',
   launcherUpdateTitle: 'Aggiornamento del NAS',
   launcherUpdateConfirm:
     'Durante l’aggiornamento il NAS non è raggiungibile per qualche minuto. Al termine è richiesto un nuovo accesso.',
@@ -229,21 +226,19 @@ export default {
   updateStep_downloading: 'Download in corso',
   updateStep_downloadingComponent: 'Download e verifica di {component} in corso',
   updateStep_verifying: 'Verifica dell’integrità del pacchetto in corso',
-  updateStep_installing: 'Copia di sicurezza e installazione in corso',
+  updateStep_installing: 'Backup e installazione in corso',
   updateStep_installingCipher: 'Installazione del motore di cifratura in corso',
   updateStep_restarting:
     'Installazione e riavvio del NAS in corso. Al termine si apre la pagina di accesso.',
-  cipherUpdateConfirm:
-    'Il NAS resta raggiungibile durante l’aggiornamento e la sessione non viene chiusa.',
+  cipherUpdateConfirm: 'Durante l’aggiornamento il NAS resta raggiungibile e la sessione attiva.',
   cipherUpdated: 'Motore di cifratura aggiornato.',
   launcherRolledBack:
-    'Aggiornamento non riuscito e annullato. È attiva la versione precedente, il motivo è indicato nelle notifiche.',
+    'Aggiornamento non riuscito, versione precedente ripristinata. Il motivo è indicato nelle notifiche.',
   account: 'Account',
-  accountNote:
-    'Nome utente e password di accesso al NAS e indirizzo email per il recupero della password.',
+  accountNote: 'Credenziali di accesso al NAS e indirizzo email per il recupero della password.',
   accountUsername: 'Nome utente',
   accountUsernameNote:
-    'Cambia solo il nome di accesso. L’utente del terminale e le cartelle sui dischi restano quelli della prima configurazione.',
+    'La modifica riguarda solo l’accesso. Utente del terminale e cartelle sui dischi restano invariati.',
   accountNewUsername: 'Nuovo nome utente',
   accountUsernameRules: 'Da 3 a 25 caratteri.',
   accountUsernameInvalid:
@@ -260,7 +255,7 @@ export default {
   accountPasswordChanged: 'Password cambiata. Le altre sessioni sono state chiuse.',
   accountEmail: 'Email di recupero',
   accountEmailNote:
-    'Indirizzo a cui viene inviato il codice per reimpostare la password dalla pagina di accesso. L’indirizzo diventa utilizzabile dopo la verifica.',
+    'Riceve il codice per reimpostare la password. L’indirizzo va verificato prima dell’uso.',
   accountRecoverySwitch: 'Recupero della password via email',
   accountRecoveryOn:
     'Recupero via email attivo. La password si reimposta dalla pagina di accesso con il codice inviato all’indirizzo verificato.',
@@ -279,6 +274,5 @@ export default {
   accountEmailVerified: 'Indirizzo verificato e utilizzabile per il recupero della password.',
   accountRemoveEmail: 'Rimuovi indirizzo',
   accountEmailRemoved: 'Indirizzo di recupero rimosso.',
-  accountMailNotSent:
-    'Email con il codice non inviata. Verificare il server di posta nell’app Email.',
+  accountMailNotSent: 'Codice non inviato. Verificare il server di posta nell’app Email.',
 } as const;

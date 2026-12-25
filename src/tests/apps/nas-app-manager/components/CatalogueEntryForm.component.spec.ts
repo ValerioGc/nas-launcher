@@ -110,7 +110,7 @@ it('asks for a token of its own behind a checkbox, with a short note on the syst
   expect(checkbox.attributes('type')).toBe('checkbox');
   expect(checkbox.element.checked).toBe(false);
   expect(wrapper.get('[data-testid="catalogue_token"]').text()).toContain(
-    'Se non è impostato vale quello di sistema',
+    'In sua assenza viene usato il token di sistema',
   );
   expect(wrapper.find('[data-testid="catalogue_token_input"]').exists()).toBe(false);
 

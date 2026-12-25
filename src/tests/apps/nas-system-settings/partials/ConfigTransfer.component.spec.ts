@@ -21,7 +21,7 @@ it('says what the file carries and opens the export or the import', async () => 
   const wrapper = mount(ConfigTransfer, { attachTo: document.body });
 
   expect(wrapper.text()).toContain('Le impostazioni del NAS e delle applicazioni selezionate');
-  expect(wrapper.text()).toContain('Nome del NAS, rete, account e token restano esclusi');
+  expect(wrapper.text()).toContain('Nome del NAS, rete, account e token sono esclusi');
   await wrapper.get('[data-testid="config_import_button"]').trigger('click');
   await flushPromises();
   expect(document.querySelector('[data-testid="config_file"]')).not.toBeNull();

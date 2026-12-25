@@ -1,7 +1,6 @@
 export default {
   notifications: 'Notifiche',
   noNotifications: 'Nessuna notifica',
-  noNotificationsHint: 'Le notifiche del sistema e delle applicazioni vengono elencate qui.',
   unread: 'Non lette',
   markAllRead: 'Segna tutte lette',
   clearRead: 'Elimina lette',
@@ -21,11 +20,10 @@ export default {
   noMatches: 'Nessuna notifica trovata',
   viewNotification: 'Vedi',
   noUnreadNotifications: 'Nessuna notifica da leggere',
-  noUnreadNotificationsHint:
-    'Le nuove notifiche vengono elencate qui, le altre restano nell’app Notifiche.',
+  noUnreadNotificationsHint: 'Le notifiche già lette restano nell’app Notifiche.',
   noNotificationsOfLevel: 'Nessuna notifica di questo livello',
   openLog: 'Apri il log',
-  openLogUnavailable: 'Apertura del log disponibile con l’applicazione Log installata',
+  openLogUnavailable: 'L’apertura del log richiede l’applicazione Log.',
   source_system: 'Sistema',
   source_access: 'Accesso',
   restartProcess: 'Riavvia',
@@ -40,7 +38,7 @@ export default {
   noticeValue_shutdown: 'spegnimento',
   noticeValue_username: 'nome utente',
   noticeValue_password: 'password',
-  'noticeValue_backing-up': 'copia di sicurezza',
+  'noticeValue_backing-up': 'backup',
   noticeValue_installing: 'installazione',
   'noticeValue_installing-wizard': 'installazione della configurazione guidata',
   'noticeValue_installing-gateway': 'installazione del gateway',
@@ -59,7 +57,7 @@ export default {
   noticeValue_updateRelease: 'il pacchetto scaricato non è valido',
   noticeValue_updatePending: 'l’aggiornamento precedente non è ancora stato verificato',
   noticeValue_updateServices: 'i servizi del NAS non si sono fermati',
-  noticeValue_updateOther: 'il motivo è nei dettagli della notifica',
+  noticeValue_updateOther: 'motivo indicato nei dettagli della notifica',
   noticeValue_general: 'generali',
   noticeValue_notifications: 'delle notifiche',
   noticeValue_access: 'di accesso',
@@ -76,7 +74,7 @@ export default {
   noticeArea_apps: 'applicazioni',
   notice_searchWatchesNear_title: 'Ricerca dell’app File vicina al limite',
   notice_searchWatchesNear_message:
-    'Cartelle monitorate dall’app File {watched} su un limite di {limit}. Oltre il limite, la ricerca nelle cartelle aggiuntive si aggiorna ogni 10 minuti.',
+    'L’app File monitora {watched} cartelle su un massimo di {limit}. Oltre il limite, la ricerca nelle cartelle aggiuntive si aggiorna ogni 10 minuti.',
   notice_searchWatchesOver_title: 'Ricerca dell’app File oltre il limite',
   notice_searchWatchesOver_message:
     '{folders} cartelle superano il limite di monitoraggio ({limit}). In queste cartelle la ricerca si aggiorna ogni 10 minuti.',
@@ -89,20 +87,21 @@ export default {
     'Azione pianificata di {action} rimandata per {count} operazioni in corso. L’attesa massima è di un’ora, salvo aggiornamenti e operazioni sui dischi.',
   notice_powerInterrupting_title: 'Operazioni interrotte',
   notice_powerInterrupting_message:
-    'Azione pianificata di {action} eseguita dopo un’ora di attesa. Operazioni interrotte {operations}.',
+    'Azione pianificata di {action} eseguita dopo un’ora di attesa, con interruzione di {operations}.',
   notice_scheduleFailed_title: 'Azione pianificata non eseguita',
   notice_scheduleFailed_message: 'Azione pianificata di {action} non eseguita ({reason}).',
   notice_wakeFailed_title: 'Accensione automatica non impostata',
-  notice_wakeFailed_message: 'Spegnimento senza riaccensione automatica ({reason}).',
+  notice_wakeFailed_message:
+    'Accensione automatica non programmata ({reason}). Dopo lo spegnimento il NAS va acceso manualmente.',
   notice_wakeSet_title: 'Accensione automatica impostata',
-  notice_wakeSet_message: 'Riaccensione automatica del NAS programmata per il {wakeAt}.',
+  notice_wakeSet_message: 'Accensione del NAS programmata per il {wakeAt}.',
   notice_signInRefused_title: 'Accesso rifiutato',
   notice_signInRefused_message:
     'Tentativo di accesso da {from} rifiutato per credenziali non valide ({field}).',
   notice_discoveryOff_title: 'Rilevamento in rete disattivato',
   notice_discoveryOff_message:
-    'Per ragioni di sicurezza, al termine della prima configurazione NAS Finder non rileva più il NAS nella rete locale. L’impostazione resta attiva fino al ripristino del sistema ed è modificabile da {link}.',
-  notice_discoveryOff_link: 'Security Center, sezione Accesso',
+    'Al termine della prima configurazione il NAS non è più rilevabile da NAS Finder. L’impostazione si modifica da {link}.',
+  notice_discoveryOff_link: 'Centro sicurezza, sezione Accesso',
   notice_accessRulesFailed_title: 'Regole di accesso non applicate',
   notice_accessRulesFailed_message:
     'Indirizzi ammessi salvati ma non ancora applicati al filtro di rete ({reason}).',
@@ -117,13 +116,13 @@ export default {
     'Il disco cifrato si apre solo su questo NAS. Password e chiave di recupero si impostano nell’app Dischi.',
   notice_cloudDiskUnauthorized_title: 'Disco cloud da ricollegare',
   notice_cloudDiskUnauthorized_message:
-    'Il servizio di {name} non consente più l’accesso del NAS. Il disco si ricollega dall’app Dischi.',
+    'Autorizzazione di accesso a {name} scaduta o revocata. Il disco si ricollega dall’app Dischi.',
   notice_developmentMode_title: 'NAS in modalità sviluppo',
   notice_developmentMode_message:
-    'NAS installato senza sistema cifrato né TPM 2.0. I dati dei dischi sono leggibili da chi ne entra in possesso.',
+    'Installazione senza disco di sistema cifrato né TPM 2.0. In caso di furto o smarrimento i dati dei dischi sono leggibili.',
   notice_systemUnprotected_title: 'Disco di sistema non protetto',
   notice_systemUnprotected_message:
-    'Il sistema del NAS non è su un disco cifrato o manca un TPM 2.0. I dati dei dischi sono leggibili da chi ne entra in possesso.',
+    'Disco di sistema non cifrato o TPM 2.0 assente. In caso di furto o smarrimento i dati dei dischi sono leggibili.',
   notice_appNotStarted_title: 'Applicazione non avviata',
   notice_appNotStarted_message: '{app} installata, avvio non riuscito ({reason}).',
   notice_settingsSaved_title: 'Impostazioni salvate',
@@ -134,13 +133,13 @@ export default {
   notice_configImported_message: 'Impostazioni del NAS sostituite con quelle del file importato.',
   notice_launcherUpdateAvailable_title: 'Aggiornamento del launcher disponibile',
   notice_launcherUpdateAvailable_message:
-    'Nuova versione del launcher disponibile ({version}). L’aggiornamento si esegue dalla sezione Aggiornamenti delle Impostazioni.',
+    'Versione {version} installabile dalla sezione Aggiornamenti delle Impostazioni.',
   notice_systemUpdatesAvailable_title: 'Aggiornamenti di sistema disponibili',
   notice_systemUpdatesAvailable_message:
-    '{count} aggiornamenti di sistema disponibili, di cui {security} di sicurezza. L’installazione si esegue dalla sezione Aggiornamenti delle Impostazioni.',
+    '{count} aggiornamenti, di cui {security} di sicurezza, installabili dalla sezione Aggiornamenti delle Impostazioni.',
   notice_cipherUpdateAvailable_title: 'Aggiornamento del motore di cifratura disponibile',
   notice_cipherUpdateAvailable_message:
-    'Nuova versione del motore di cifratura disponibile ({version}). L’aggiornamento si esegue dalla sezione Aggiornamenti delle Impostazioni.',
+    'Versione {version} installabile dalla sezione Aggiornamenti delle Impostazioni.',
   notice_nasUpdatesAvailable_title: 'Aggiornamenti del NAS disponibili',
   notice_nasUpdatesAvailable_message:
     'Nuove versioni installabili dalla sezione Aggiornamenti delle Impostazioni.',
@@ -150,24 +149,24 @@ export default {
   notice_updatesAvailable_link: 'sezione Aggiornamenti delle Impostazioni',
   notice_componentUpdateAvailable_title: 'Aggiornamento del NAS disponibile',
   notice_componentUpdateAvailable_message:
-    'Nuova versione del {component} disponibile ({version}). L’aggiornamento si esegue dalla sezione Aggiornamenti delle Impostazioni.',
+    'Versione {version} del {component} installabile dalla sezione Aggiornamenti delle Impostazioni.',
   notice_nasUpdated_title: 'NAS aggiornato',
   notice_nasUpdated_message:
-    'NAS aggiornato ({components}). Versione del launcher in uso {version}.',
+    'Aggiornamento completato per {components}. Launcher alla versione {version}.',
   notice_launcherUpdated_title: 'Launcher aggiornato',
   notice_launcherUpdated_message: 'Launcher aggiornato alla versione {version}.',
   notice_launcherRolledBack_title: 'Aggiornamento del launcher annullato',
   notice_launcherRolledBack_message:
     'Aggiornamento non riuscito {stage}, {cause}. È stata ripristinata la versione precedente ({version}).',
-  notice_launcherRollbackFailed_title: 'Aggiornamento del launcher non ripristinato',
+  notice_launcherRollbackFailed_title: 'Ripristino della versione precedente non riuscito',
   notice_launcherRollbackFailed_message:
-    'Aggiornamento non riuscito {stage}, {cause}. Ripristino della versione precedente incompleto, il NAS va verificato dalla console.',
+    'Aggiornamento non riuscito {stage}, {cause}. Il ripristino della versione precedente è incompleto e richiede una verifica dalla console del NAS.',
   notice_launcherUpdateFailed_title: 'Aggiornamento del launcher non riuscito',
   notice_launcherUpdateFailed_message:
     'Aggiornamento non avviato, {cause}. Nessuna modifica applicata.',
   notice_launcherUpdateInterrupted_title: 'Aggiornamento del launcher interrotto',
   notice_launcherUpdateInterrupted_message:
-    'Aggiornamento interrotto durante la fase di {step}. Versione in uso {version}.',
+    'Aggiornamento interrotto durante la fase di {step}. Resta in uso la versione {version}.',
   notice_systemPackagesUpdated_title: 'Pacchetti di sistema aggiornati',
   notice_systemPackagesUpdated_message: 'Aggiornati {count} pacchetti di sistema.',
   notice_networkWireless_title: 'Rete cambiata',
@@ -182,26 +181,26 @@ export default {
   notice_networkAdapterOff_message: 'Scheda di rete {interface} disattivata.',
   notice_hostnameNotApplied_title: 'Nome del NAS non applicato',
   notice_hostnameNotApplied_message:
-    'Il nome {name} non è stato applicato alla macchina, che mantiene il nome precedente. Si può impostare di nuovo dalla sezione Generali delle Impostazioni.',
+    'Nome {name} non applicato, resta attivo quello precedente. Il nome si modifica dalla sezione Generali delle Impostazioni.',
   notice_networkNoRouter_title: 'Rete locale non disponibile',
   notice_networkNoRouter_message:
-    'Nessun indirizzo ricevuto dal router o nessun collegamento di rete attivo. Il NAS non è raggiungibile dagli altri dispositivi finché la rete non torna.',
+    'Nessun collegamento di rete o nessun indirizzo ricevuto dal router. Il NAS non è raggiungibile dagli altri dispositivi.',
   notice_networkNoInternet_title: 'Connessione a internet assente',
   notice_networkNoInternet_message:
-    'Rete locale attiva ma internet non raggiungibile. Controllo degli aggiornamenti e download delle applicazioni non sono disponibili.',
+    'Rete locale attiva, internet non raggiungibile. Controllo degli aggiornamenti e download non disponibili.',
   notice_networkRestored_title: 'Rete ripristinata',
   notice_networkRestored_message:
     'Connessione di nuovo disponibile. Interruzione iniziata il {downAt}, durata {minutes} min.',
-  notice_networkFailed_title: 'Rete non cambiata',
-  notice_networkFailed_message: 'Collegamento di rete invariato ({reason}).',
+  notice_networkFailed_title: 'Cambio di rete non riuscito',
+  notice_networkFailed_message: 'Resta attivo il collegamento precedente ({reason}).',
   notice_appUpdatesAvailable_title: 'Aggiornamenti disponibili',
   notice_appUpdatesAvailable_message:
-    'Aggiornamenti disponibili per alcune applicazioni nel Gestore applicazioni.',
+    'Nuove versioni di {apps} installabili dal Gestore applicazioni.',
   notice_packageNotVerified_title: 'Pacchetto non verificato',
   notice_packageNotVerified_message:
-    'Pacchetto di {app} installato senza verifica di integrità, il repository {repository} non pubblica il codice di controllo di {asset}.',
+    'Pacchetto di {app} installato senza verifica di integrità. Il repository {repository} non pubblica il checksum di {asset}.',
   notice_appInstalled_title: 'Applicazione installata',
-  notice_appInstalled_message: 'Nuova versione di {app} installata ({version}).',
+  notice_appInstalled_message: '{app} installata alla versione {version}.',
   notice_appRemoved_title: 'Applicazione rimossa',
   notice_appRemoved_message: '{app} rimossa dal NAS.',
   notice_diskRenameFailed_title: 'Rinomina del volume non riuscita',
@@ -214,14 +213,13 @@ export default {
   notice_antivirusClean_message: '{scanned} file controllati. Nessuna minaccia rilevata.',
   notice_antivirusThreats_title: 'Allarme antivirus',
   notice_antivirusThreats_message:
-    '{count} minacce rilevate. Dettagli nella sezione Antivirus di Security Center.',
+    '{count} minacce rilevate. Dettagli nella sezione Antivirus del Centro sicurezza.',
   notice_antivirusFailed_title: 'Operazione antivirus non riuscita',
   notice_antivirusFailed_message: '{reason}',
   notice_antivirusJobSkipped_title: 'Scansione periodica non eseguita',
   notice_antivirusJobSkipped_message: 'Scansione {job} non eseguita ({reason}).',
   notice_processNotResponding_title: 'Processo non raggiungibile',
-  notice_processNotResponding_message:
-    '{name} non risponde, anche se il suo servizio risulta ancora attivo.',
+  notice_processNotResponding_message: '{name} non risponde, anche se il servizio risulta attivo.',
   notice_serviceFailed_title: 'Servizio interrotto da un errore',
   notice_serviceFailed_message:
     '{unit} terminato con un errore e non ancora ripristinato. Motivo nel log della notifica.',
@@ -233,9 +231,9 @@ export default {
   notice_antivirusOutdated_title: 'Firme antivirus non aggiornate',
   notice_antivirusOutdated_message:
     'Ultimo aggiornamento delle firme antivirus del {updatedAt}. Le minacce più recenti potrebbero non essere rilevate. Dettagli nella {link}.',
-  notice_antivirusOutdated_link: 'sezione Antivirus di Security Center',
+  notice_antivirusOutdated_link: 'sezione Antivirus del Centro sicurezza',
   notice_antivirusUpdated_title: 'Firme antivirus aggiornate',
-  notice_antivirusUpdated_message: 'Firme antivirus di nuovo aggiornate.',
+  notice_antivirusUpdated_message: 'Il rilevamento include di nuovo le minacce più recenti.',
   notice_diskSpaceLow_title: 'Spazio su disco in esaurimento',
   notice_diskSpaceLow_message: 'Spazio occupato al {percent}% su {disk}.',
   notice_diskSpaceCritical_title: 'Spazio su disco quasi esaurito',
@@ -279,7 +277,7 @@ export default {
     'Processore del NAS occupato al {value} senza interruzioni, oltre la soglia del {normal}.',
   notice_performanceOperationSlow_title: 'Operazione più lenta del solito',
   notice_performanceOperationSlow_message:
-    'Operazione di {unit} completata in {value}, di solito ne servono {normal}.',
+    'Operazione di {unit} completata in {value}, contro una durata abituale di {normal}.',
   notice_performanceOperationStalled_title: 'Operazione ferma',
   notice_performanceOperationStalled_message: 'Operazione di {unit} senza avanzamenti da {value}.',
   notice_performanceUnresponsive_title: 'Servizio non raggiungibile',

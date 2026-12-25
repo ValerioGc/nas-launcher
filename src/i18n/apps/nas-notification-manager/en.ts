@@ -1,7 +1,6 @@
 export default {
   notifications: 'Notifications',
   noNotifications: 'No notifications',
-  noNotificationsHint: 'System and application notifications are listed here.',
   unread: 'Unread',
   markAllRead: 'Mark all read',
   clearRead: 'Delete read',
@@ -21,11 +20,10 @@ export default {
   noMatches: 'No notifications found',
   viewNotification: 'View',
   noUnreadNotifications: 'Nothing to read',
-  noUnreadNotificationsHint:
-    'New notifications are listed here, the others stay in the Notifications app.',
+  noUnreadNotificationsHint: 'Notifications already read stay in the Notifications app.',
   noNotificationsOfLevel: 'No notifications of this level',
   openLog: 'Open the log',
-  openLogUnavailable: 'Opening the log requires the Log application',
+  openLogUnavailable: 'Opening the log requires the Log application.',
   source_system: 'System',
   source_access: 'Access',
   restartProcess: 'Restart',
@@ -58,7 +56,7 @@ export default {
   noticeValue_updateRelease: 'the downloaded package is not valid',
   noticeValue_updatePending: 'the previous update has not been checked yet',
   noticeValue_updateServices: 'the NAS services did not stop',
-  noticeValue_updateOther: 'the reason is in the details of the notification',
+  noticeValue_updateOther: 'reason given in the notification details',
   'noticeValue_installing-launcher': 'installation of the launcher',
   noticeValue_general: 'general',
   noticeValue_notifications: 'notification',
@@ -76,7 +74,7 @@ export default {
   noticeArea_apps: 'applications',
   notice_searchWatchesNear_title: 'Files search near its limit',
   notice_searchWatchesNear_message:
-    'Folders watched by Files {watched} out of a limit of {limit}. Past the limit, the search in the extra folders updates every 10 minutes.',
+    'Files watches {watched} folders out of a maximum of {limit}. Past the limit, the search in the extra folders updates every 10 minutes.',
   notice_searchWatchesOver_title: 'Files search past its limit',
   notice_searchWatchesOver_message:
     '{folders} folders are past the watch limit ({limit}). In these folders the search updates every 10 minutes.',
@@ -89,19 +87,20 @@ export default {
     'Scheduled {action} postponed for {count} operations in progress. The wait lasts one hour at most, except for updates and disk operations.',
   notice_powerInterrupting_title: 'Operations interrupted',
   notice_powerInterrupting_message:
-    'Scheduled {action} run after one hour of waiting. Interrupted operations {operations}.',
+    'Scheduled {action} run after one hour of waiting, with {operations} interrupted.',
   notice_scheduleFailed_title: 'Scheduled action not run',
   notice_scheduleFailed_message: 'Scheduled {action} not run ({reason}).',
   notice_wakeFailed_title: 'Automatic power-on not set',
-  notice_wakeFailed_message: 'Shutdown without automatic power-on ({reason}).',
+  notice_wakeFailed_message:
+    'Automatic power-on not scheduled ({reason}). After the shutdown the NAS has to be turned on manually.',
   notice_wakeSet_title: 'Automatic power-on set',
-  notice_wakeSet_message: 'Automatic power-on of the NAS scheduled for {wakeAt}.',
+  notice_wakeSet_message: 'Power-on of the NAS scheduled for {wakeAt}.',
   notice_signInRefused_title: 'Sign-in refused',
   notice_signInRefused_message:
     'Sign-in attempt from {from} refused for invalid credentials ({field}).',
   notice_discoveryOff_title: 'Network discovery off',
   notice_discoveryOff_message:
-    'For security, at the end of the first configuration NAS Finder no longer finds the NAS on the local network. The setting stays until the system is reset and can be changed in {link}.',
+    'After the first configuration NAS Finder can no longer find the NAS. The setting can be changed in {link}.',
   notice_discoveryOff_link: 'Security Center, Access section',
   notice_accessRulesFailed_title: 'Access rules not applied',
   notice_accessRulesFailed_message:
@@ -117,13 +116,13 @@ export default {
     'The encrypted disk opens only on this NAS. Password and recovery key are set in the Disks app.',
   notice_cloudDiskUnauthorized_title: 'Cloud disk to connect again',
   notice_cloudDiskUnauthorized_message:
-    'The service of {name} no longer accepts the NAS. The disk is connected again in the Disks app.',
+    'Access authorisation for {name} expired or revoked. The disk can be connected again in the Disks app.',
   notice_developmentMode_title: 'NAS in development mode',
   notice_developmentMode_message:
-    'NAS installed without an encrypted system or a TPM 2.0. The data on its disks is readable by whoever obtains them.',
+    'Installation without an encrypted system disk or a TPM 2.0. In case of theft or loss the data on the disks is readable.',
   notice_systemUnprotected_title: 'System disk not protected',
   notice_systemUnprotected_message:
-    'The NAS system is not on an encrypted disk or there is no TPM 2.0. The data on its disks is readable by whoever obtains them.',
+    'System disk not encrypted or TPM 2.0 missing. In case of theft or loss the data on the disks is readable.',
   notice_appNotStarted_title: 'Application not started',
   notice_appNotStarted_message: '{app} installed, start failed ({reason}).',
   notice_settingsSaved_title: 'Settings saved',
@@ -134,13 +133,13 @@ export default {
   notice_configImported_message: 'NAS settings replaced with those of the imported file.',
   notice_launcherUpdateAvailable_title: 'Launcher update available',
   notice_launcherUpdateAvailable_message:
-    'New launcher version available ({version}). The update runs from the Updates section of the Settings.',
+    'Version {version} can be installed from the Updates section of the Settings.',
   notice_systemUpdatesAvailable_title: 'System updates available',
   notice_systemUpdatesAvailable_message:
-    '{count} system updates available, {security} of them for security. The installation runs from the Updates section of the Settings.',
+    '{count} updates, {security} of them for security, can be installed from the Updates section of the Settings.',
   notice_cipherUpdateAvailable_title: 'Encryption engine update available',
   notice_cipherUpdateAvailable_message:
-    'New encryption engine version available ({version}). The update runs from the Updates section of the Settings.',
+    'Version {version} can be installed from the Updates section of the Settings.',
   notice_nasUpdatesAvailable_title: 'NAS updates available',
   notice_nasUpdatesAvailable_message:
     'New versions can be installed from the Updates section of the Settings.',
@@ -150,22 +149,22 @@ export default {
   notice_updatesAvailable_link: 'Updates section of the Settings',
   notice_componentUpdateAvailable_title: 'NAS update available',
   notice_componentUpdateAvailable_message:
-    'New version of the {component} available ({version}). The update runs from the Updates section of the Settings.',
+    'Version {version} of the {component} can be installed from the Updates section of the Settings.',
   notice_nasUpdated_title: 'NAS updated',
-  notice_nasUpdated_message: 'NAS updated ({components}). Launcher version in use {version}.',
+  notice_nasUpdated_message: 'Update completed for {components}. Launcher at version {version}.',
   notice_launcherUpdated_title: 'Launcher updated',
   notice_launcherUpdated_message: 'Launcher updated to version {version}.',
   notice_launcherRolledBack_title: 'Launcher update rolled back',
   notice_launcherRolledBack_message:
     'Update failed {stage}, {cause}. The previous version was restored ({version}).',
-  notice_launcherRollbackFailed_title: 'Launcher update not restored',
+  notice_launcherRollbackFailed_title: 'Previous version not restored',
   notice_launcherRollbackFailed_message:
-    'Update failed {stage}, {cause}. The previous version was not fully restored, the NAS needs a check from its console.',
+    'Update failed {stage}, {cause}. The previous version was not fully restored and a check from the NAS console is required.',
   notice_launcherUpdateFailed_title: 'Launcher update failed',
   notice_launcherUpdateFailed_message: 'Update not started, {cause}. No changes applied.',
   notice_launcherUpdateInterrupted_title: 'Launcher update interrupted',
   notice_launcherUpdateInterrupted_message:
-    'Update interrupted during the {step} step. Version in use {version}.',
+    'Update interrupted during the {step} step. Version {version} stays in use.',
   notice_systemPackagesUpdated_title: 'System packages updated',
   notice_systemPackagesUpdated_message: '{count} system packages updated.',
   notice_networkWireless_title: 'Network changed',
@@ -174,32 +173,32 @@ export default {
   notice_networkWired_message: 'NAS connected to the wired network.',
   notice_networkLeft_title: 'Network disconnected',
   notice_networkLeft_message: 'NAS disconnected from the wireless network {network}.',
-  notice_networkAdapterOn_title: 'Network card on',
-  notice_networkAdapterOn_message: 'Network card {interface} turned on.',
+  notice_networkAdapterOn_title: 'Network adapter on',
+  notice_networkAdapterOn_message: 'Network adapter {interface} turned on.',
   notice_hostnameNotApplied_title: 'NAS name not applied',
   notice_hostnameNotApplied_message:
-    'The name {name} was not applied to the machine, which keeps its previous name. It can be set again in the General section of the Settings.',
+    'Name {name} not applied, the previous one stays active. The name can be changed in the General section of the Settings.',
   notice_networkNoRouter_title: 'Local network unavailable',
   notice_networkNoRouter_message:
-    'No address from the router, or no active network link. Other devices cannot reach the NAS until the network is back.',
+    'No network link or no address received from the router. Other devices cannot reach the NAS.',
   notice_networkNoInternet_title: 'No internet connection',
   notice_networkNoInternet_message:
-    'The local network works but the internet cannot be reached. Update checks and application downloads are unavailable.',
+    'Local network active, internet unreachable. Update checks and downloads are unavailable.',
   notice_networkRestored_title: 'Network restored',
   notice_networkRestored_message:
     'Connection available again. Outage started on {downAt}, lasting {minutes} min.',
-  notice_networkAdapterOff_title: 'Network card off',
-  notice_networkAdapterOff_message: 'Network card {interface} turned off.',
-  notice_networkFailed_title: 'Network not changed',
-  notice_networkFailed_message: 'Network connection unchanged ({reason}).',
+  notice_networkAdapterOff_title: 'Network adapter off',
+  notice_networkAdapterOff_message: 'Network adapter {interface} turned off.',
+  notice_networkFailed_title: 'Network change failed',
+  notice_networkFailed_message: 'The previous connection stays active ({reason}).',
   notice_appUpdatesAvailable_title: 'Updates available',
   notice_appUpdatesAvailable_message:
-    'Updates available for some applications in the Application manager.',
+    'New versions of {apps} can be installed from the Application manager.',
   notice_packageNotVerified_title: 'Package not verified',
   notice_packageNotVerified_message:
-    'Package of {app} installed without integrity check, the repository {repository} does not publish the checksum of {asset}.',
+    'Package of {app} installed without integrity check. The repository {repository} does not publish the checksum of {asset}.',
   notice_appInstalled_title: 'Application installed',
-  notice_appInstalled_message: 'New version of {app} installed ({version}).',
+  notice_appInstalled_message: '{app} installed at version {version}.',
   notice_appRemoved_title: 'Application removed',
   notice_appRemoved_message: '{app} removed from the NAS.',
   notice_diskRenameFailed_title: 'Volume rename failed',
@@ -218,7 +217,7 @@ export default {
   notice_antivirusJobSkipped_title: 'Scheduled scan not run',
   notice_antivirusJobSkipped_message: 'Scan {job} not run ({reason}).',
   notice_processNotResponding_title: 'Process not responding',
-  notice_processNotResponding_message: '{name} does not answer while its service still runs.',
+  notice_processNotResponding_message: '{name} does not answer, although its service is running.',
   notice_serviceFailed_title: 'Service stopped by an error',
   notice_serviceFailed_message:
     '{unit} ended with an error and has not recovered yet. The notification log holds the reason.',
@@ -232,7 +231,7 @@ export default {
     'Antivirus signatures last updated on {updatedAt}. The most recent threats may not be detected. Details in the {link}.',
   notice_antivirusOutdated_link: 'Antivirus section of Security Center',
   notice_antivirusUpdated_title: 'Antivirus signatures updated',
-  notice_antivirusUpdated_message: 'The antivirus signatures are up to date again.',
+  notice_antivirusUpdated_message: 'Detection covers the most recent threats again.',
   notice_diskSpaceLow_title: 'Low disk space',
   notice_diskSpaceLow_message: '{percent}% of the space on {disk} is in use.',
   notice_diskSpaceCritical_title: 'Disk space almost exhausted',
@@ -276,7 +275,7 @@ export default {
     'NAS processor busy at {value} without pause, above the {normal} threshold.',
   notice_performanceOperationSlow_title: 'Operation slower than usual',
   notice_performanceOperationSlow_message:
-    'Operation of {unit} completed in {value}, usually {normal}.',
+    'Operation of {unit} completed in {value}, against a usual duration of {normal}.',
   notice_performanceOperationStalled_title: 'Operation stalled',
   notice_performanceOperationStalled_message: 'Operation of {unit} without progress for {value}.',
   notice_performanceUnresponsive_title: 'Service unreachable',

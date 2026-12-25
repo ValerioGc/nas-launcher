@@ -1,9 +1,5 @@
-//! NAS Finder discovery on UDP 39877, controlled by Security Center settings.
-//!
-//! The wizard exposes discovery during setup and closes it during handover.
-//! Afterward the gateway answers queries permitted by the base firewall.
-//! The launcher persists the setting and starts a privileged helper to reconcile
-//! the fixed discovery port in the `nas_discovery` set.
+//! NAS Finder discovery on UDP 39877. The wizard answers during the setup, the gateway afterwards.
+//! The launcher saves the setting and starts a root helper that opens or closes the port.
 
 use crate::{
     http::error::ApiFailure,
@@ -25,7 +21,6 @@ const COMMAND_TIMEOUT: Duration = Duration::from_secs(30);
 const STATUS_TIMEOUT: Duration = Duration::from_secs(5);
 /// UDP port NAS Finder asks on, the same in the wizard, the gateway and the helper.
 pub const PORT: u16 = 39877;
-/// UDP sockets of the machine, readable without privileges.
 const SOCKETS: &str = "/proc/net/udp";
 /// The application the option lives in, which the notification names.
 const APP: &str = "nas-security-center";
@@ -64,7 +59,6 @@ pub async fn status() -> DiscoveryStatus {
     }
 }
 
-/// Tells whether a table in the format of `/proc/net/udp` has a socket bound on `port`.
 pub fn holds_port(table: &str, port: u16) -> bool {
     let wanted = format!("{port:04X}");
     table.lines().skip(1).any(|line| {
@@ -75,7 +69,6 @@ pub fn holds_port(table: &str, port: u16) -> bool {
     })
 }
 
-/// Reads the outcome systemd kept of the last run of the helper, `success` when it went through.
 async fn last_result() -> Option<bool> {
     let result = utils::systemctl_output(
         &["show", UNIT, "--property=Result", "--value"],
@@ -149,14 +142,12 @@ pub async fn apply_saved(db: &SqlitePool) {
     }
 }
 
-/// Records the post-setup notification explaining how discovery can be enabled.
 pub async fn announce_off(db: &SqlitePool) {
     let notice = Notice::new(
         "discoveryOff",
         "Network discovery off",
-        "For security the NAS can no longer be found on the local network by NAS Finder, now that \
-         its first configuration is done. It stays so until the system is reset; Security Center \
-         can turn it on again in its settings.",
+        "NAS Finder can no longer find the NAS now that its first configuration is done. The \
+         setting can be changed in Security Center.",
     );
     notifications::record(db, APP, Tone::Info, notice).await;
 }

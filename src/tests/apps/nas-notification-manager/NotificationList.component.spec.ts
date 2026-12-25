@@ -57,7 +57,7 @@ describe('NotificationList', () => {
     const actions = wrapper.get('[data-testid="notification_5"] .notification_actions');
     expect(actions.get('[data-testid="notice_recover_5"]').text()).toBe('Restart');
     expect(wrapper.get('[data-testid="notification_5"] .notification_content p').text()).toBe(
-      'Files does not answer while its service still runs.',
+      'Files does not answer, although its service is running.',
     );
   });
 
@@ -87,7 +87,7 @@ describe('NotificationList', () => {
     const updated = wrapper.get('[data-testid="notification_3"]');
     expect(updated.get('strong').text()).toBe('Launcher update interrupted');
     expect(updated.get('.notification_content p').text()).toBe(
-      'Update interrupted during the installation step. Version in use 0.1.2.',
+      'Update interrupted during the installation step. Version 0.1.2 stays in use.',
     );
     expect(updated.get('[data-testid="notification_source_3"]').text()).toBe('Settings');
     const unknown = wrapper.get('[data-testid="notification_4"]');

@@ -286,7 +286,7 @@ describe('network settings', () => {
 
     await wrapper.get('[data-testid="network_connect_Ospiti"]').trigger('click');
     expect(wrapper.get('[data-testid="network_blocked_Ospiti"]').text()).toBe(
-      'Con il cavo di rete collegato non è possibile collegarsi anche al Wi-Fi.',
+      'Con il cavo di rete collegato la connessione Wi-Fi non è disponibile.',
     );
     expect(wrapper.find('[data-testid="network_password"]').exists()).toBe(false);
     await wrapper.get('[data-testid="network_connect_Studio"]').trigger('click');

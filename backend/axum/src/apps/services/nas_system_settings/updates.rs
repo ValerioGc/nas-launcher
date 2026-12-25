@@ -1,10 +1,6 @@
-//! Coordinated updates for the wizard, gateway, launcher and encryption engine.
-//!
-//! Downloads available component releases and verifies their published checksums.
-//! The privileged update unit installs them in wizard, gateway, launcher order.
-//! A shared backup supports rollback if installation or health checks fail. The encryption engine,
-//! installed only once activated, goes first through its own unit, which puts its previous
-//! version back when the new one does not start.
+//! Coordinated updates of wizard, gateway, launcher and encryption engine. The releases are checked
+//! against their published checksum, then a root unit installs them in that order and puts the
+//! backup back when something fails. The engine goes first, through its own unit.
 
 use crate::{
     http::error::ApiFailure,
@@ -23,8 +19,7 @@ use sqlx::SqlitePool;
 use std::{collections::BTreeMap, path::PathBuf, time::Duration};
 use tokio::process::Command;
 
-/// The unit that installs the downloaded releases and restarts what they replaced, installed by
-/// `system/packages/ui_installation/`.
+/// The unit that installs the downloaded releases and restarts what they replaced.
 const UPDATE_UNIT: &str = "nas-os-update.service";
 /// Written and enabled by the update helper before it installs, it checks the NAS after the restart.
 const VERIFY_UNIT: &str = "nas-os-update-verify.service";
@@ -45,7 +40,6 @@ pub enum Component {
 }
 
 impl Component {
-    /// The order the settings show them in.
     pub const SHOWN: [Self; 4] = [Self::Launcher, Self::Gateway, Self::Wizard, Self::Cipher];
 
     pub fn id(self) -> &'static str {
@@ -85,12 +79,10 @@ impl Component {
         std::env::var(variable).unwrap_or_else(|_| default.to_owned())
     }
 
-    /// Staged component release path consumed by the privileged update installer.
     pub fn archive(self) -> String {
         format!("{}-update.tar", self.id())
     }
 
-    /// The program that says the version installed on the machine.
     fn binary(self) -> Option<PathBuf> {
         let (variable, default) = match self {
             Self::Launcher => return None,
@@ -104,7 +96,6 @@ impl Component {
         Some(utils::env_path(variable, default))
     }
 
-    /// Installed component state with an optional known version.
     pub async fn installed(self) -> Option<Option<String>> {
         let Some(binary) = self.binary() else {
             return Some(Some(env!("CARGO_PKG_VERSION").to_owned()));
@@ -185,7 +176,6 @@ pub async fn checks(db: &SqlitePool) -> Checks {
         .unwrap_or_default()
 }
 
-/// Records now as the time of the check `part` picks.
 pub async fn record_check(db: &SqlitePool, part: fn(&mut Checks) -> &mut Option<i64>) {
     let mut done = checks(db).await;
     *part(&mut done) = Some(now_ms());
@@ -201,7 +191,6 @@ pub fn provider() -> Provider {
     }
 }
 
-/// The installed components, in the order the settings show them.
 async fn installed() -> Vec<(Component, Option<String>)> {
     let mut found = Vec::new();
     for component in Component::SHOWN {
@@ -273,10 +262,8 @@ fn available_notice(component: Component, version: &str, current: Option<&str>) 
     .with("current", current)
 }
 
-/// The newer release of each component, with the version installed when it is known.
 pub type NewReleases = BTreeMap<Component, (String, Option<String>)>;
 
-/// The one notification of the newer releases of the components, whatever their number.
 pub fn updates_notice(found: &NewReleases) -> Notice {
     let components = found
         .iter()
@@ -362,7 +349,6 @@ pub async fn check(db: &SqlitePool, session: &Session) -> Result<NasUpdates, Api
     Ok(state(db, &*session.0.read().await).await)
 }
 
-/// Downloads every available update and hands them over to the unit that installs them together.
 pub async fn install_updates(
     db: &SqlitePool,
     session: &mut SessionData,
@@ -420,7 +406,6 @@ pub async fn install_updates(
     Ok(task)
 }
 
-/// Downloads a component release and verifies its published checksum before installation.
 pub async fn download(component: Component, version: &str) -> Result<PathBuf, String> {
     let token = credentials::launcher().await;
     let release = forge::latest(provider(), &component.repository(), token.as_deref()).await?;
@@ -495,8 +480,8 @@ async fn fetch_and_hand_over(
     utils::systemctl(&["start", "--no-block", UPDATE_UNIT], COMMAND_TIMEOUT).await
 }
 
-/// What made an update fail, as one of the words the notification catalogue translates, from the
-/// reason the helper wrote. The first part of the reason decides, the parts after it only follow.
+/// The cause of a failure, as a word the notification catalogue translates. The first part of the
+/// reason decides.
 pub fn cause(reason: &str) -> &'static str {
     let first = reason
         .strip_prefix("after the restart ")
@@ -534,7 +519,6 @@ pub fn cause(reason: &str) -> &'static str {
     }
 }
 
-/// The cause in the words of the English message.
 fn cause_text(cause: &str) -> &'static str {
     match cause {
         "updateInstaller" => "a component failed to install",
@@ -553,7 +537,6 @@ fn cause_text(cause: &str) -> &'static str {
     }
 }
 
-/// When an update failed, after the restart or while it installed.
 fn stage(reason: &str) -> (&'static str, &'static str) {
     if reason.starts_with("after the restart") {
         ("updateAfterRestart", "after the restart")
@@ -584,7 +567,7 @@ pub fn outcome(status: &str, version: &str) -> (Notice, Tone) {
                     "nasUpdated",
                     "NAS updated",
                     format!(
-                        "The NAS was updated ({components}). Running launcher version ({version})."
+                        "Update completed for {components}. Launcher at version {version}."
                     ),
                 )
                 .with("components", components),
@@ -606,9 +589,9 @@ pub fn outcome(status: &str, version: &str) -> (Notice, Tone) {
         "rollback-failed" => (
             Notice::new(
                 "launcherRollbackFailed",
-                "Launcher update not restored",
+                "Previous version not restored",
                 format!(
-                    "Update failed {when}, {because}. The previous version was not fully restored, the NAS needs a check from its console."
+                    "Update failed {when}, {because}. The previous version was not fully restored and a check from the NAS console is required."
                 ),
             )
             .with("stage", stage)
@@ -628,7 +611,7 @@ pub fn outcome(status: &str, version: &str) -> (Notice, Tone) {
             Notice::new(
                 "launcherUpdateInterrupted",
                 "Launcher update interrupted",
-                format!("Update interrupted during the {step} step. Running version ({version})."),
+                format!("Update interrupted during the {step} step. Version {version} stays in use."),
             )
             .with("step", step),
             Tone::Warning,
@@ -637,18 +620,16 @@ pub fn outcome(status: &str, version: &str) -> (Notice, Tone) {
     (notice.with("version", version).with("reason", reason), tone)
 }
 
-/// Polling interval and retry count for updates still active during launcher startup.
 const SETTLE_EVERY: Duration = Duration::from_secs(3);
 const SETTLE_TRIES: u32 = 200;
 
-/// Terminal update steps distinguished from active or interrupted work.
 fn finished(status: &str) -> bool {
     let step = status.split_once(' ').map_or(status, |(step, _)| step);
     matches!(step, "done" | "rolled-back" | "rollback-failed" | "failed")
 }
 
-/// The unit whose journal tells how the update ended, the check after the restart when it was
-/// the one that put the previous version back.
+/// The unit whose journal tells how the update ended, the check after the restart when it did the
+/// rollback.
 fn journal_of(status: &str) -> &'static str {
     let reason = status.split_once(' ').map_or("", |(_, reason)| reason);
     if reason.starts_with("after the restart") || reason.starts_with("the update was cut short") {
@@ -658,8 +639,8 @@ fn journal_of(status: &str) -> &'static str {
     }
 }
 
-/// Whether an update is under way. The unit that installs is a oneshot, `activating` for as long as
-/// it works, and the check stays enabled from before the installation to the end of its own work.
+/// The unit that installs is a oneshot, `activating` while it works, and the check stays enabled
+/// until its own end.
 async fn update_running() -> bool {
     if !utils::is_real(Mode::Packages) {
         return false;
@@ -683,14 +664,12 @@ async fn update_running() -> bool {
             .is_ok()
 }
 
-/// Whether one of the states printed by `systemctl show` belongs to a unit at work.
 fn in_progress(states: &str) -> bool {
     states
         .lines()
         .any(|state| matches!(state.trim(), "activating" | "active" | "deactivating"))
 }
 
-/// Reports the last completed update after its unit exits, preserving active update state.
 pub async fn report_previous(db: &SqlitePool) {
     let Some(path) = database::beside("launcher-update.status") else {
         return;
@@ -701,8 +680,8 @@ pub async fn report_previous(db: &SqlitePool) {
     });
 }
 
-/// Waits, `every` at a time and `tries` times at most, while `running` says the update is still
-/// going, then records how it ended and removes the status.
+/// Waits while `running`, `every` at a time and `tries` times at most, then records how the update
+/// ended.
 pub async fn settle<F, Running>(
     db: &SqlitePool,
     path: &std::path::Path,
