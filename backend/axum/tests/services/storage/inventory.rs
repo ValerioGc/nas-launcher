@@ -217,3 +217,22 @@ fn a_backslash_that_starts_no_octal_escape_is_kept() {
     assert_eq!(unescape_mount(r"/mnt/a\xyzb"), r"/mnt/a\xyzb");
     assert_eq!(unescape_mount(r"/mnt/end\0"), r"/mnt/end\0");
 }
+
+#[test]
+fn only_fixed_disks_with_a_model_have_a_health_to_read() {
+    let devices: Devices = serde_json::from_value(serde_json::json!({ "blockdevices": [
+        { "name": "sda", "type": "disk", "model": " WD Red ", "serial": "A1", "size": 100, "ro": false },
+        { "name": "sdb", "type": "disk", "model": "Card Reader", "rm": true, "ro": false },
+        { "name": "zram0", "type": "disk", "ro": false },
+        { "name": "sr0", "type": "rom", "model": "DVD", "ro": false }
+    ]}))
+    .expect("devices");
+    assert_eq!(
+        fixed(&devices.blockdevices),
+        [WholeDisk {
+            device: "sda".to_owned(),
+            name: "WD Red".to_owned(),
+            identity: "/A1/100".to_owned()
+        }]
+    );
+}

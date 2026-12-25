@@ -28,6 +28,7 @@ function localized(name: string, value: string) {
  */
 const NOTICE_LINKS: Record<string, NoticeTarget> = {
   discoveryOff: { app: 'nas-security-center', location: '?section=access' },
+  antivirusOutdated: { app: 'nas-security-center', location: '?section=antivirus' },
 };
 
 /** Where the link of a notification leads. */

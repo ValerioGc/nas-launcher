@@ -41,6 +41,8 @@ const STORAGE_UNIT: &str = "nas-os-storage.service";
 const SHARES_UNIT: &str = "nas-os-smb-shares.service";
 /// Reconciliation time budget for automatic network-disk connections.
 const NETWORK_BUDGET: Duration = Duration::from_secs(30);
+/// One reading at a time, since every reading goes through the same request and result files.
+static SMART_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 static INITIALIZE_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 #[derive(Debug, Clone, Deserialize, Serialize, utoipa::ToSchema)]
@@ -533,6 +535,7 @@ pub async fn smart_data(input: SmartRequest) -> Result<serde_json::Value, ApiFai
     if !valid_device_name(&input.device) {
         return Err(ApiFailure::bad("invalid device"));
     }
+    let _reading = SMART_LOCK.lock().await;
     let path = smart_request_path();
     tokio::fs::write(
         &path,
@@ -546,17 +549,16 @@ pub async fn smart_data(input: SmartRequest) -> Result<serde_json::Value, ApiFai
     let _ = tokio::fs::remove_file(&error_path).await;
     let outcome = utils::systemctl(&["start", SMART_UNIT], Duration::from_secs(30)).await;
     let _ = tokio::fs::remove_file(path).await;
-    if let Err(fallback) = outcome {
+    // The unit ends well also when the disk cannot be read, and the reason is in its own file.
+    let Ok(bytes) = tokio::fs::read(&result_path).await else {
         let reason = tokio::fs::read_to_string(&error_path)
             .await
             .ok()
             .filter(|reason| !reason.trim().is_empty())
-            .unwrap_or(fallback);
+            .or(outcome.err())
+            .unwrap_or_else(|| "S.M.A.R.T. result is unavailable".to_owned());
         return Err(ApiFailure::unavailable(reason));
-    }
-    let bytes = tokio::fs::read(&result_path)
-        .await
-        .map_err(|_| ApiFailure::unavailable("S.M.A.R.T. result is unavailable"))?;
+    };
     serde_json::from_slice(&bytes)
         .map_err(|_| ApiFailure::unavailable("S.M.A.R.T. returned invalid data"))
 }
@@ -966,6 +968,7 @@ pub async fn reconcile() -> Result<(), String> {
         }
     }
     record_unmounted(&unmounted_path(), &failures);
+    record_usage(&usage_path(), &grants);
     let (shares, pending) = network::root::mounted_shares();
     grants.extend(shares);
     seal_unmounted(Path::new(VOLUMES_ROOT));
@@ -1003,6 +1006,155 @@ fn record_unmounted(path: &Path, failures: &[(String, String)]) {
     if fs::read_to_string(path).ok().as_deref() != Some(content.as_str()) {
         let _ = fs::write(path, content);
     }
+}
+
+fn usage_path() -> PathBuf {
+    state_file("storage-usage.tsv")
+}
+
+/// How full the filesystem below each path is, by mountpoint, out of
+/// `df --output=pcent,target`.
+fn parse_usage(text: &str) -> Vec<(String, u8)> {
+    text.lines()
+        .skip(1)
+        .filter_map(|line| {
+            let (percent, target) = line.trim().split_once('%')?;
+            Some((target.trim().to_owned(), percent.trim().parse().ok()?))
+        })
+        .collect()
+}
+
+/// Writes how full each data volume is, one `id<TAB>name<TAB>percent` line each. The folders of
+/// the volumes are closed to the launcher, which could not ask on its own.
+fn record_usage(path: &Path, grants: &[Grant]) {
+    let folders: Vec<String> = grants
+        .iter()
+        .map(|grant| format!("{VOLUMES_ROOT}/{}", grant.id))
+        .collect();
+    let mut content = String::new();
+    if !folders.is_empty() {
+        let mut arguments = vec!["--output=pcent,target"];
+        arguments.extend(folders.iter().map(String::as_str));
+        let Ok(text) = output("df", &arguments) else {
+            return;
+        };
+        for (target, percent) in parse_usage(&text) {
+            let volume = grants
+                .iter()
+                .zip(&folders)
+                .find(|(_, folder)| **folder == target);
+            if let Some((grant, _)) = volume {
+                let name = grant.name.replace(['\t', '\n'], " ");
+                content.push_str(&format!("{}\t{name}\t{percent}\n", grant.id));
+            }
+        }
+    }
+    if fs::read_to_string(path).ok().as_deref() != Some(content.as_str()) {
+        let _ = fs::write(path, content);
+    }
+}
+
+/// A filesystem of the NAS and how full it is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Usage {
+    pub id: String,
+    pub name: String,
+    pub percent: u8,
+}
+
+fn read_usage(text: &str) -> Vec<Usage> {
+    text.lines()
+        .filter_map(|line| {
+            let mut fields = line.split('\t');
+            Some(Usage {
+                id: fields.next()?.to_owned(),
+                name: fields.next()?.to_owned(),
+                percent: fields.next()?.parse().ok()?,
+            })
+        })
+        .collect()
+}
+
+/// How full the filesystems of the system and the data volumes are.
+pub async fn usage() -> Result<Vec<Usage>, String> {
+    let answer = tokio::process::Command::new("df")
+        .args(["--output=pcent,target", "/", "/boot", "/var"])
+        .output()
+        .await
+        .map_err(|error| format!("df: {error}"))?;
+    let mut found: Vec<Usage> = Vec::new();
+    // Folders on the same filesystem answer with the same mountpoint.
+    for (target, percent) in parse_usage(&String::from_utf8_lossy(&answer.stdout)) {
+        if !found.iter().any(|known| known.id == target) {
+            found.push(Usage {
+                id: target.clone(),
+                name: target,
+                percent,
+            });
+        }
+    }
+    if found.is_empty() {
+        return Err("df gave no filesystem of the system".to_owned());
+    }
+    if let Ok(text) = tokio::fs::read_to_string(usage_path()).await {
+        found.extend(read_usage(&text));
+    }
+    Ok(found)
+}
+
+/// A volume the last discovery could not mount, still connected.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Unmounted {
+    pub uuid: String,
+    pub name: String,
+    pub reason: String,
+}
+
+fn still_unmounted(text: &str, disks: &[Disk]) -> Vec<Unmounted> {
+    text.lines()
+        .filter_map(|line| {
+            let (uuid, reason) = line.split_once('\t')?;
+            let disk = disks.iter().find(|disk| {
+                disk.mount.is_none()
+                    && disk
+                        .uuid
+                        .as_deref()
+                        .is_some_and(|known| known.eq_ignore_ascii_case(uuid))
+            })?;
+            Some(Unmounted {
+                uuid: uuid.to_owned(),
+                name: disk.name.clone(),
+                reason: reason.to_owned(),
+            })
+        })
+        .collect()
+}
+
+/// The data volumes that stayed unmounted, with the reason the discovery recorded.
+pub async fn unmounted() -> Result<Vec<Unmounted>, String> {
+    let text = match tokio::fs::read_to_string(unmounted_path()).await {
+        Ok(text) => text,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => return Err(error.to_string()),
+    };
+    if text.is_empty() {
+        return Ok(Vec::new());
+    }
+    let disks = current_disks().await.map_err(|failure| failure.1)?;
+    Ok(still_unmounted(&text, &disks))
+}
+
+/// Whether the volume `uuid` is mounted now.
+pub async fn is_mounted(uuid: &str) -> bool {
+    current_disks().await.is_ok_and(|disks| {
+        disks.iter().any(|disk| {
+            disk.mount.is_some()
+                && disk
+                    .uuid
+                    .as_deref()
+                    .is_some_and(|known| known.eq_ignore_ascii_case(uuid))
+        })
+    })
 }
 
 /// Why the last discovery left the volume `uuid` unmounted.

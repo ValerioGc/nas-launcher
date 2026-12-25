@@ -633,6 +633,22 @@ forge of the updates. Two failed rounds write `networkNoRouter` or `networkNoInt
 routes and the error in the notification log, and the first good round after a notified outage
 writes `networkRestored` with `downAt` and `minutes`. It runs with `NAS_NETWORK_MODE=real`.
 
+`services/system_watch.rs` looks every two minutes for problems of the machine and never repairs
+them. `units.rs` lists the failed units, without the helpers that run for a request and already
+report their failure, and the applications, gateway and engine that restarted three times since the
+previous round. `antivirus/definitions.rs` reads the date of the ClamAV signatures, only with the
+antivirus on. `storage::usage` and `storage::unmounted` read the space and the unmounted volumes that
+`nas-os-storage.service` writes to `storage-usage.tsv` and `storage-unmounted.tsv`. `health.rs`
+assesses the S.M.A.R.T. data of each fixed disk once a day, without waking a disk in standby, and
+`kernel.rs` compares the running kernel with those in `/boot`.
+
+A problem is notified after a number of rounds that depends on its kind (`Problem::lasts`), again
+only if it gets worse, and is over after three rounds without it. A check that gives no answer ends
+nothing. The notice of the end is written only when the service, the volume or the signatures really
+work again. What was notified stays in `system-watch.json` beside the database, so a restart does
+not repeat it. Services and signatures run with `NAS_APPS_MODE=real`, disks with
+`NAS_STORAGE_MODE=real`, the kernel with `NAS_APT_MODE=real`.
+
 `services/performance/` is the performance tracing. `nas-os-axum --trace` runs as
 `nas-os-trace.service` (off by default, `MemoryMax=48M`) and in `trace.rs` reads every ten seconds
 the cgroups of the units named in `cgroups.rs`, keeps them in `trace.db` through `store.rs` (its

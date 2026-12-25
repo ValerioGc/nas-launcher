@@ -22,5 +22,6 @@ pub mod shares;
 pub mod storage;
 pub mod sync_ports;
 pub mod system_packages;
+pub mod system_watch;
 pub mod terminal;
 pub mod watchdog;

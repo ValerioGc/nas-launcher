@@ -8167,6 +8167,11 @@
           },
           "installed": {
             "type": "boolean"
+          },
+          "definitions_at": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "When the signatures on the machine were built, or `null` without any."
           }
         }
       },

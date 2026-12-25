@@ -428,6 +428,12 @@ describe('the systemd units', () => {
     );
   });
 
+  it('does not count a disk without S.M.A.R.T. as a failed unit', () => {
+    expect(code('files/nas-os-storage-smart.service')).toMatch(
+      /^ExecStart=-\/usr\/local\/bin\/nas-os-axum --read-storage-smart /m,
+    );
+  });
+
   it('hides from every application what the launcher does not grant it', () => {
     expect(template).toMatch(
       /^TemporaryFileSystem=\/srv:ro \/mnt:ro \/media:ro \/var\/log:ro \/var\/lib\/nas-os:ro$/m,

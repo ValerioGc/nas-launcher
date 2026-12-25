@@ -374,3 +374,41 @@ fn the_discovery_records_why_each_volume_stayed_unmounted() {
     assert_eq!(fs::read_to_string(&path).unwrap(), "");
     fs::remove_dir_all(folder).unwrap();
 }
+
+#[test]
+fn the_usage_of_the_volumes_is_read_by_mountpoint() {
+    let text = "Use% Mounted on\n 91% /\n  4% /srv/nas-volumes/v-ab 12\n  - /proc\n";
+    assert_eq!(
+        parse_usage(text),
+        [
+            ("/".to_owned(), 91),
+            ("/srv/nas-volumes/v-ab 12".to_owned(), 4)
+        ]
+    );
+    assert_eq!(
+        read_usage("v-ab\tPhotos\t97\nbroken\nv-cd\tMusic\tfull\n"),
+        [Usage {
+            id: "v-ab".to_owned(),
+            name: "Photos".to_owned(),
+            percent: 97
+        }]
+    );
+}
+
+#[test]
+fn a_failed_volume_counts_only_while_it_is_connected_and_unmounted() {
+    let mounted = Disk {
+        mount: Some("/srv/nas-volumes/v-cd".to_owned()),
+        uuid: Some("CD-34".to_owned()),
+        ..volume("sdd1")
+    };
+    let text = "ab-12\tbad superblock\ncd-34\tbusy\nef-56\tgone\n";
+    assert_eq!(
+        still_unmounted(text, &[volume("sdc1"), mounted]),
+        [Unmounted {
+            uuid: "ab-12".to_owned(),
+            name: "Dati".to_owned(),
+            reason: "bad superblock".to_owned()
+        }]
+    );
+}

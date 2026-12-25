@@ -36,6 +36,9 @@ use std::{
 pub const CAPABILITY: &str = "mail-events";
 const DELIVERY_TIMEOUT: Duration = Duration::from_secs(30);
 const REFRESH_TIMEOUT: Duration = Duration::from_secs(10 * 60);
+/// The package index is asked again after a failure, such as at boot before the network is ready.
+const REFRESH_TRIES: u32 = 3;
+const REFRESH_AGAIN: Duration = Duration::from_secs(5 * 60);
 const WATCH_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 
 #[derive(Serialize)]
@@ -264,13 +267,23 @@ pub fn upgrades_list(packages: &[Package]) -> String {
         .join("\n")
 }
 
+async fn refresh_index() {
+    for attempt in 1..=REFRESH_TRIES {
+        let refreshed =
+            utils::systemctl(&["start", "nas-os-apt@refresh.service"], REFRESH_TIMEOUT).await;
+        let Err(reason) = refreshed else {
+            return;
+        };
+        eprintln!("the package index was not refreshed: {reason}");
+        if attempt < REFRESH_TRIES {
+            tokio::time::sleep(REFRESH_AGAIN).await;
+        }
+    }
+}
+
 /// Refreshes the index, and announces the upgrades not announced yet. Returns what it found.
 async fn check_system(db: &SqlitePool, announced: BTreeSet<String>) -> BTreeSet<String> {
-    if let Err(reason) =
-        utils::systemctl(&["start", "nas-os-apt@refresh.service"], REFRESH_TIMEOUT).await
-    {
-        eprintln!("the package index was not refreshed: {reason}");
-    }
+    refresh_index().await;
     let packages = match system_updates::upgradable().await {
         Ok(packages) => packages,
         Err(failure) => {

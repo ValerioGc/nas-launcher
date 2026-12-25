@@ -93,6 +93,20 @@ describe('the text of a notification', () => {
     );
   });
 
+  it('names the disk of the system and opens the antivirus from old signatures', () => {
+    const low = notice({ key: 'diskSpaceLow', params: { disk: 'systemDisk', percent: '91' } });
+    expect(noticeMessage(low)).toBe('91% of the space on the system disk is in use.');
+    const old = notice({
+      key: 'antivirusOutdated',
+      params: { updatedAt: String(Date.UTC(2026, 11, 10)) },
+    });
+    expect(noticeMessage(old)).toMatch(/last updated on .*26/);
+    expect(noticeParts(old)?.target).toEqual({
+      app: 'nas-security-center',
+      location: '?section=antivirus',
+    });
+  });
+
   it('has no link for a notification without a known key', () => {
     expect(noticeParts(notice({}))).toBeNull();
     expect(noticeParts(notice({ key: 'settingsSaved' }))).toBeNull();

@@ -506,6 +506,36 @@ pub(super) fn inventory(
     disks
 }
 
+/// A physical disk, the one of the system included.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WholeDisk {
+    pub device: String,
+    pub name: String,
+    pub identity: String,
+}
+
+/// The fixed disks among `devices`. A virtual block without a model, such as zram, and a removable
+/// card have no health to read.
+fn fixed(devices: &[Device]) -> Vec<WholeDisk> {
+    devices
+        .iter()
+        .filter(|device| {
+            device.kind == "disk" && !device.rm.unwrap_or(false) && !device.ro.unwrap_or(false)
+        })
+        .filter_map(|device| {
+            Some(WholeDisk {
+                device: device.name.clone()?,
+                name: clean(device.model.clone())?,
+                identity: identity(device),
+            })
+        })
+        .collect()
+}
+
+pub fn fixed_disks() -> Result<Vec<WholeDisk>, String> {
+    Ok(fixed(&list()?.blockdevices))
+}
+
 /// The disks of the machine of one kind (`local` or `external`), or all of them.
 pub fn disks(kind: Option<&str>) -> Result<Vec<Disk>, String> {
     let devices = list()?;

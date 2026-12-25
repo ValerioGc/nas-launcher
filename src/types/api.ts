@@ -2664,6 +2664,11 @@ export interface components {
       operation: components['schemas']['Operation'];
       report: components['schemas']['Report'];
       installed: boolean;
+      /**
+       * Format: int64
+       * @description When the signatures on the machine were built, or `null` without any.
+       */
+      definitions_at?: number | null;
     };
     /** @description One step, as the page that waits for them lists it. */
     Step: {

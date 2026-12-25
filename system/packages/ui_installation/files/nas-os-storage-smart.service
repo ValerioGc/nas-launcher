@@ -4,7 +4,8 @@ After=local-fs.target nas-os.service
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/nas-os-axum --read-storage-smart /var/lib/nas-os/storage-smart.json
+# A disk without S.M.A.R.T. is an answer, not a failure of the unit: the reason goes to a file.
+ExecStart=-/usr/local/bin/nas-os-axum --read-storage-smart /var/lib/nas-os/storage-smart.json
 TimeoutStartSec=30
 CapabilityBoundingSet=CAP_SYS_ADMIN CAP_SYS_RAWIO CAP_DAC_READ_SEARCH
 NoNewPrivileges=yes

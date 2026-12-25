@@ -295,6 +295,8 @@ pub struct Status {
     pub operation: Operation,
     pub report: Report,
     pub installed: bool,
+    /// When the signatures on the machine were built, or `null` without any.
+    pub definitions_at: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

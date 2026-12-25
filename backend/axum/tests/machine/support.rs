@@ -363,7 +363,7 @@ impl Machine {
                         { "name": "sdy1", "path": "/dev/sdy1", "type": "part", "fstype": "ext4",
                           "mountpoints": [null], "ro": false }
                     ]},
-                    { "name": "sdz", "path": "/dev/sdz", "type": "disk", "ro": false },
+                    { "name": "sdz", "path": "/dev/sdz", "type": "disk", "ro": false, "model": "WD Red" },
                     { "name": "sdv", "path": "/dev/sdv", "type": "disk", "ro": false, "children": [
                         { "name": "sdv1", "path": "/dev/sdv1", "type": "part", "fstype": "ext4",
                           "uuid": "OLD-V", "mountpoints": [null], "ro": false }

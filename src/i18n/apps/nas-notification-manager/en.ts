@@ -35,6 +35,7 @@ export default {
   noticeValue_launcher: 'Launcher',
   noticeValue_gateway: 'Gateway',
   'noticeValue_nas-cipher': 'Encryption engine',
+  noticeValue_systemDisk: 'the system disk',
   noticeValue_restart: 'restart',
   noticeValue_shutdown: 'shutdown',
   noticeValue_username: 'user name',
@@ -206,6 +207,41 @@ export default {
   notice_antivirusJobSkipped_message: 'Scan {job} not run ({reason}).',
   notice_processNotResponding_title: 'Process not responding',
   notice_processNotResponding_message: '{name} does not answer while its service still runs.',
+  notice_serviceFailed_title: 'Service stopped by an error',
+  notice_serviceFailed_message:
+    '{unit} ended with an error and has not recovered yet. The notification log holds the reason.',
+  notice_serviceRestarting_title: 'Service restarting repeatedly',
+  notice_serviceRestarting_message:
+    '{unit} ends with an error right after every start. The notification log holds the reason.',
+  notice_serviceRestored_title: 'Service restored',
+  notice_serviceRestored_message: '{unit} is working again.',
+  notice_antivirusOutdated_title: 'Antivirus signatures out of date',
+  notice_antivirusOutdated_message:
+    'Antivirus signatures last updated on {updatedAt}. The most recent threats may not be detected. Details in the {link}.',
+  notice_antivirusOutdated_link: 'Antivirus section of Security Center',
+  notice_antivirusUpdated_title: 'Antivirus signatures updated',
+  notice_antivirusUpdated_message: 'The antivirus signatures are up to date again.',
+  notice_diskSpaceLow_title: 'Low disk space',
+  notice_diskSpaceLow_message: '{percent}% of the space on {disk} is in use.',
+  notice_diskSpaceCritical_title: 'Disk space almost exhausted',
+  notice_diskSpaceCritical_message:
+    '{percent}% of the space on {disk} is in use. Applications and services may be unable to save data.',
+  notice_diskSpaceFreed_title: 'Disk space available again',
+  notice_diskSpaceFreed_message: 'Enough free space is available again on {disk}.',
+  notice_diskNotMounted_title: 'Volume not available',
+  notice_diskNotMounted_message:
+    'Volume {disk} is connected but not mounted, so its files and shared folders cannot be opened. The notification log holds the reason.',
+  notice_diskMounted_title: 'Volume available again',
+  notice_diskMounted_message: 'Volume {disk} is mounted.',
+  notice_diskDamaged_title: 'Disk errors detected',
+  notice_diskDamaged_message:
+    'Damaged sectors or read errors on {disk}. A backup of the data is recommended.',
+  notice_diskFailing_title: 'Disk close to failure',
+  notice_diskFailing_message:
+    'The S.M.A.R.T. diagnosis of {disk} reports a failure. An immediate backup of the data and the replacement of the disk are recommended.',
+  notice_restartRequired_title: 'Restart required',
+  notice_restartRequired_message:
+    'System update installed ({version}), active from the next restart of the NAS.',
   notice_performanceRequests_title: 'Slow requests',
   notice_performanceRequests_message:
     'Slow answers from {unit} for {value} of the requests, above the {normal} threshold.',

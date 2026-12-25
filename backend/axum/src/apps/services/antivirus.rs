@@ -1,4 +1,5 @@
 //! Security Center's optional ClamAV client. All machine changes run in a dedicated root unit.
+pub mod definitions;
 pub mod executor;
 pub mod scan_cache;
 pub mod scheduler;
@@ -15,7 +16,7 @@ use crate::{
     utils::{self, Mode},
 };
 use sqlx::SqlitePool;
-use std::{sync::LazyLock, time::Duration};
+use std::{path::Path, sync::LazyLock, time::Duration};
 use tokio::sync::Mutex;
 pub use types::*;
 
@@ -50,6 +51,7 @@ pub async fn status(db: &SqlitePool) -> Result<Status, ApiFailure> {
         operation,
         report,
         installed,
+        definitions_at: definitions::updated_at(Path::new(definitions::FOLDER)).await,
     })
 }
 

@@ -35,6 +35,7 @@ export default {
   noticeValue_launcher: 'Launcher',
   noticeValue_gateway: 'Gateway',
   'noticeValue_nas-cipher': 'Motore di cifratura',
+  noticeValue_systemDisk: 'disco di sistema',
   noticeValue_restart: 'riavvio',
   noticeValue_shutdown: 'spegnimento',
   noticeValue_username: 'nome utente',
@@ -209,6 +210,41 @@ export default {
   notice_processNotResponding_title: 'Processo non raggiungibile',
   notice_processNotResponding_message:
     '{name} non risponde, anche se il suo servizio risulta ancora attivo.',
+  notice_serviceFailed_title: 'Servizio interrotto da un errore',
+  notice_serviceFailed_message:
+    '{unit} terminato con un errore e non ancora ripristinato. Motivo nel log della notifica.',
+  notice_serviceRestarting_title: 'Servizio in riavvio continuo',
+  notice_serviceRestarting_message:
+    '{unit} termina con un errore subito dopo ogni avvio. Motivo nel log della notifica.',
+  notice_serviceRestored_title: 'Servizio ripristinato',
+  notice_serviceRestored_message: '{unit} di nuovo in funzione.',
+  notice_antivirusOutdated_title: 'Firme antivirus non aggiornate',
+  notice_antivirusOutdated_message:
+    'Ultimo aggiornamento delle firme antivirus del {updatedAt}. Le minacce più recenti potrebbero non essere rilevate. Dettagli nella {link}.',
+  notice_antivirusOutdated_link: 'sezione Antivirus di Security Center',
+  notice_antivirusUpdated_title: 'Firme antivirus aggiornate',
+  notice_antivirusUpdated_message: 'Firme antivirus di nuovo aggiornate.',
+  notice_diskSpaceLow_title: 'Spazio su disco in esaurimento',
+  notice_diskSpaceLow_message: 'Spazio occupato al {percent}% su {disk}.',
+  notice_diskSpaceCritical_title: 'Spazio su disco quasi esaurito',
+  notice_diskSpaceCritical_message:
+    'Spazio occupato al {percent}% su {disk}. Applicazioni e servizi potrebbero non riuscire a salvare i dati.',
+  notice_diskSpaceFreed_title: 'Spazio su disco di nuovo disponibile',
+  notice_diskSpaceFreed_message: 'Spazio libero di nuovo sufficiente su {disk}.',
+  notice_diskNotMounted_title: 'Volume non disponibile',
+  notice_diskNotMounted_message:
+    'Volume {disk} collegato ma non montato, file e cartelle condivise non accessibili. Motivo nel log della notifica.',
+  notice_diskMounted_title: 'Volume di nuovo disponibile',
+  notice_diskMounted_message: 'Volume {disk} montato correttamente.',
+  notice_diskDamaged_title: 'Errori rilevati sul disco',
+  notice_diskDamaged_message:
+    'Settori danneggiati o errori di lettura su {disk}. È consigliato un backup dei dati.',
+  notice_diskFailing_title: 'Disco prossimo al guasto',
+  notice_diskFailing_message:
+    'Guasto segnalato dalla diagnosi S.M.A.R.T. di {disk}. Sono consigliati un backup immediato dei dati e la sostituzione del disco.',
+  notice_restartRequired_title: 'Riavvio necessario',
+  notice_restartRequired_message:
+    'Aggiornamento del sistema installato ({version}), attivo dal prossimo riavvio del NAS.',
   notice_performanceRequests_title: 'Richieste lente',
   notice_performanceRequests_message:
     'Risposte lente di {unit} per il {value} delle richieste, oltre la soglia del {normal}.',

@@ -190,7 +190,8 @@ Files outside that area are neither exposed nor modified. Unsupported/unformatte
 are excluded. The registry contains ready volumes only; inspect mount failures with
 `journalctl -u nas-os-storage.service`. Each run also writes the reason of every volume left
 unmounted to `/var/lib/nas-os/storage-unmounted.tsv`, which `POST /api/storage/disks/mount` reads
-after starting the same unit again, so the disk manager has no other way to mount a volume. Unmounted placeholder directories under `/srv/nas-volumes`
+after starting the same unit again, so the disk manager has no other way to mount a volume. How full
+each volume is goes to `storage-usage.tsv` for the notifications of the launcher. Unmounted placeholder directories under `/srv/nas-volumes`
 and `/srv/storage` use mode `000`, preventing disconnected disks from becoming writable system-disk
 directories. Registry changes reapply Samba shares; `apply-smb-shares.sh` excludes unmounted disks.
 
@@ -401,6 +402,11 @@ FreshClam runs for signature updates while enabled and stops/disables when antiv
 Because the base firewall does not normally allow user `clamav` outbound web access, the antivirus
 unit and installed `clamav-freshclam.service.d/nas-os-firewall.conf` add their cgroups to
 `nas_apps_out` using `NFTSet=`, like application units.
+
+The Debian package also enables `clamav-freshclam-once.service` and its timer. They hold the same log
+as `clamav-freshclam.service`, so the unit that starts second fails, and they have no way out through
+the base firewall. The executor turns both off whenever antivirus is enabled, disabled or resumed at
+the start of the launcher.
 
 `/var/lib/nas-os-antivirus` quarantine remains root-private and survives launcher removal.
 Permanent isolated-file deletion requires confirmation through the Antivirus page.

@@ -49,6 +49,10 @@ Machine-changing operations each require their own switch in `/etc/nas-os/nas-os
 - **Network.** Every two minutes the launcher checks the route to the router and the way out to the
   internet, notifies an outage that lasts and says when the network is back and for how long it
   was missing.
+- **Problems of the system.** Every two minutes the launcher looks for services stopped by an error
+  or restarting repeatedly, antivirus signatures older than seven days, filesystems over 90% and
+  95%, volumes that could not be mounted, disks with S.M.A.R.T. errors and a kernel waiting for a
+  restart. A problem that lasts makes one notification, and most of them one more when it is over.
 
 SQLite preserves section settings, installed application versions, desktop shortcuts,
 notifications, allowed addresses, and the operation register across restarts. The development
