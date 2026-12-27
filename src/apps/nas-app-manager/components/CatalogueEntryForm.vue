@@ -9,6 +9,7 @@ import type { CatalogueEntry, Provider } from '@/apps/nas-app-manager/types';
 import CommonField from '@/components/commons/CommonField.vue';
 import CommonIcon from '@/components/commons/CommonIcon.vue';
 import CommonPasswordInput from '@/components/commons/CommonPasswordInput.vue';
+import CommonSwitch from '@/components/commons/CommonSwitch.vue';
 import successIcon from '@/assets/icons/status/success.svg';
 import deleteIcon from '@/assets/icons/navigation/delete.svg';
 
@@ -230,15 +231,11 @@ onMounted(() => {
     </CommonField>
 
     <fieldset class="catalogue_token" data-testid="catalogue_token">
-      <label>
-        <input
-          v-model="customToken"
-          type="checkbox"
-          name="catalogue_token_custom"
-          data-testid="catalogue_token_custom"
-        />
-        {{ t('customToken') }}
-      </label>
+      <CommonSwitch
+        v-model="customToken"
+        :label="t('customToken')"
+        testid="catalogue_token_custom"
+      />
       <p class="muted catalogue_token_note">{{ t('customTokenNote') }}</p>
 
       <template v-if="customToken">

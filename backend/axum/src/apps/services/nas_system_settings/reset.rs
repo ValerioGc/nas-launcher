@@ -1,6 +1,7 @@
-//! Factory reset, which keeps the data disks and starts the setup wizard again. The gateway
-//! confirms the password of the account, then `nas-os-reset.service` runs `factory-reset.sh`, which
-//! also stops the launcher.
+//! Factory reset, which starts the setup wizard again, and removal of the whole NAS. Both keep the
+//! data disks. The gateway confirms the password of the account, then a root unit does the work and
+//! stops the launcher on its way. `nas-os-reset.service` runs `factory-reset.sh`, and
+//! `nas-os-removal.service` the `uninstall.sh` installed with the wizard.
 
 use crate::{
     http::error::ApiFailure,
@@ -16,13 +17,15 @@ use serde::Serialize;
 use std::{os::unix::fs::PermissionsExt, path::PathBuf, time::Duration};
 use tokio::{sync::Mutex, task::JoinHandle};
 
-pub const UNIT: &str = "nas-os-reset.service";
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(10);
 /// How long a confirmed reset waits for the download of a newer wizard before it goes without.
 const DOWNLOAD_WAIT: Duration = Duration::from_secs(5);
-/// Operations a reset must not interrupt. Keep in step with factory-reset.sh and uninstall.sh of
-/// the wizard.
-const BUSY_UNITS: [&str; 9] = [
+/// Operations neither may interrupt, each other included. Keep in step with factory-reset.sh and
+/// uninstall.sh of the wizard, which goes on as `nas-os-uninstall.service`.
+const BUSY_UNITS: [&str; 12] = [
+    "nas-os-reset.service",
+    "nas-os-removal.service",
+    "nas-os-uninstall.service",
     "nas-os-update.service",
     "nas-os-update-verify.service",
     "nas-os-apt@*.service",
@@ -36,16 +39,50 @@ const BUSY_UNITS: [&str; 9] = [
 
 /// The download of a newer wizard, started once when the reset is first shown.
 static PREPARING: Mutex<Option<JoinHandle<()>>> = Mutex::const_new(None);
-/// The run of the unit before the request, so an older failure is not taken for its answer.
-static REQUESTED: Mutex<Option<String>> = Mutex::const_new(None);
+/// What was asked for and the run of its unit before the request, so an older failure is not taken
+/// for its answer.
+static REQUESTED: Mutex<Option<(Action, String)>> = Mutex::const_new(None);
 
-/// Why the NAS cannot be reset here.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Action {
+    /// Back to the setup wizard.
+    Reset,
+    /// Back to the machine of before the NAS.
+    Removal,
+}
+
+impl Action {
+    pub fn unit(self) -> &'static str {
+        match self {
+            Self::Reset => "nas-os-reset.service",
+            Self::Removal => "nas-os-removal.service",
+        }
+    }
+
+    fn mode(self) -> Mode {
+        match self {
+            Self::Reset => Mode::Reset,
+            Self::Removal => Mode::Removal,
+        }
+    }
+
+    /// The scripts of the wizard it runs.
+    fn helpers(self) -> &'static [&'static str] {
+        const RESTORE: &str = "packages/os_configuration/scripts/uninstall.sh";
+        match self {
+            Self::Reset => &[RESTORE],
+            Self::Removal => &[RESTORE, "packages/uninstall.sh"],
+        }
+    }
+}
+
+/// Why the NAS cannot be reset or removed here.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, utoipa::ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum ResetBlock {
-    /// Reset operations are disabled because `NAS_RESET_MODE` is not `real`.
+    /// Its switch, `NAS_RESET_MODE` or `NAS_REMOVAL_MODE`, is not `real`.
     Disabled,
-    /// The unit of the wizard is not on the machine, so nothing would configure the NAS again
+    /// The wizard and its scripts are not on the machine, or are too old
     NoWizard,
     /// The state from before the installation was never saved
     NoOriginalState,
@@ -54,27 +91,27 @@ pub enum ResetBlock {
 impl ResetBlock {
     fn explain(self) -> &'static str {
         match self {
-            Self::Disabled => "The reset is not available on this installation.",
+            Self::Disabled => "This operation is not available on this installation.",
             Self::NoWizard => {
                 "The wizard is not installed on this machine. Run install.sh from its package once."
             }
             Self::NoOriginalState => {
-                "The original system configuration was not saved; an exact reset is unavailable."
+                "The original system configuration was not saved, so it cannot be restored."
             }
         }
     }
 }
 
-/// Whether the NAS can be reset here, why not when it cannot, and how a requested reset goes.
+/// Whether the NAS can be reset or removed here, why not when it cannot, and how a request goes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, utoipa::ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ResetState {
     pub available: bool,
     pub reason: Option<ResetBlock>,
-    /// The reset unit is running.
+    /// The unit is running.
     pub running: bool,
-    /// The reset this launcher started stopped before it removed anything, the journal of the
-    /// unit says why.
+    /// The run this launcher started stopped before it removed anything, the journal of the unit
+    /// says why.
     pub failed: bool,
 }
 
@@ -138,40 +175,47 @@ pub fn availability(real: bool, wizard_installed: bool, original_saved: bool) ->
     }
 }
 
-pub async fn state() -> ResetState {
+async fn executable(path: PathBuf) -> bool {
+    tokio::fs::metadata(path)
+        .await
+        .is_ok_and(|file| file.is_file() && file.permissions().mode() & 0o111 != 0)
+}
+
+pub async fn state(action: Action) -> ResetState {
     let unit_installed = tokio::fs::metadata(wizard_unit())
         .await
         .is_ok_and(|unit| unit.is_file());
     let home = utils::env_path("NAS_WIZARD_HOME", "/usr/local/lib/nas-wizard");
-    let binary_installed = tokio::fs::metadata(home.join("wizard/bin/nas-wizard"))
-        .await
-        .is_ok_and(|binary| binary.is_file() && binary.permissions().mode() & 0o111 != 0);
-    let helper_installed =
-        tokio::fs::metadata(home.join("packages/os_configuration/scripts/uninstall.sh"))
-            .await
-            .is_ok_and(|helper| helper.is_file() && helper.permissions().mode() & 0o111 != 0);
+    let mut installed = unit_installed && executable(home.join("wizard/bin/nas-wizard")).await;
+    for helper in action.helpers() {
+        installed = installed && executable(home.join(helper)).await;
+    }
     let configuration = utils::env_path("NAS_CONFIGURATION_STATE", "/var/lib/nas-os-configuration");
     let original_saved = tokio::fs::metadata(configuration.join("original-ready"))
         .await
         .is_ok_and(|marker| marker.is_file());
-    let mut state = availability(
-        utils::is_real(Mode::Reset),
-        unit_installed && binary_installed && helper_installed,
-        original_saved,
-    );
+    let mut state = availability(utils::is_real(action.mode()), installed, original_saved);
     if state.available {
-        prepare_in_background().await;
-        if let Some(run) = unit_run().await {
+        if action == Action::Reset {
+            prepare_in_background().await;
+        }
+        if let Some(run) = unit_run(action).await {
+            let requested = REQUESTED.lock().await;
+            let before = requested.as_ref().filter(|(asked, _)| *asked == action);
             state.running = run.running();
-            state.failed = run.failed_since(REQUESTED.lock().await.as_deref());
+            state.failed = run.failed_since(before.map(|(_, run)| run.as_str()));
         }
     }
     state
 }
 
-async fn unit_run() -> Option<UnitRun> {
+async fn unit_run(action: Action) -> Option<UnitRun> {
     let listing = utils::systemctl_output(
-        &["show", "--property=ActiveState,Result,InvocationID", UNIT],
+        &[
+            "show",
+            "--property=ActiveState,Result,InvocationID",
+            action.unit(),
+        ],
         COMMAND_TIMEOUT,
     )
     .await
@@ -179,7 +223,7 @@ async fn unit_run() -> Option<UnitRun> {
     Some(UnitRun::parse(&listing))
 }
 
-/// An update still to be checked would put the previous version back in the middle of a reset.
+/// An update still to be checked would put the previous version back in the middle of the work.
 async fn update_pending() -> bool {
     match database::beside("update-verify/pending") {
         Some(marker) => tokio::fs::try_exists(marker).await.unwrap_or(false),
@@ -187,8 +231,8 @@ async fn update_pending() -> bool {
     }
 }
 
-pub async fn start() -> Result<ResetState, ApiFailure> {
-    let current = state().await;
+pub async fn start(action: Action) -> Result<ResetState, ApiFailure> {
+    let current = state(action).await;
     if let Some(reason) = current.reason {
         return Err(ApiFailure::unavailable(reason.explain()));
     }
@@ -206,7 +250,7 @@ pub async fn start() -> Result<ResetState, ApiFailure> {
         })?;
     if !busy.trim().is_empty() {
         return Err(ApiFailure::unavailable(
-            "Wait for NAS updates, package installation or disk operations before resetting.",
+            "Wait for the end of NAS updates, package installations and disk operations.",
         ));
     }
     if update_pending().await {
@@ -214,12 +258,17 @@ pub async fn start() -> Result<ResetState, ApiFailure> {
             "An update waits for its check after the restart. Restart the NAS first.",
         ));
     }
-    finish_download().await;
-    *REQUESTED.lock().await = Some(unit_run().await.unwrap_or_default().invocation);
+    if action == Action::Reset {
+        finish_download().await;
+    }
+    let before = unit_run(action).await.unwrap_or_default().invocation;
+    *REQUESTED.lock().await = Some((action, before));
     // Queues the helper without waiting because it stops the requesting launcher.
-    utils::systemctl(&["start", "--no-block", UNIT], COMMAND_TIMEOUT)
+    utils::systemctl(&["start", "--no-block", action.unit()], COMMAND_TIMEOUT)
         .await
-        .map_err(|reason| ApiFailure::unavailable(format!("the reset did not start ({reason})")))?;
+        .map_err(|reason| {
+            ApiFailure::unavailable(format!("the operation did not start ({reason})"))
+        })?;
     Ok(current)
 }
 

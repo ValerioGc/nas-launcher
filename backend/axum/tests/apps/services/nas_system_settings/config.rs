@@ -24,6 +24,8 @@ async fn configured() -> SqlitePool {
     general.clock_date = true;
     general.clock_position = ClockPosition::BottomRight;
     general.clock_format = ClockFormat::H12;
+    general.glass = true;
+    general.glass_level = 80;
     save_general(&db, general).await.expect("general");
     access::add(
         &db,
@@ -125,6 +127,8 @@ async fn an_import_replaces_the_settings_and_keeps_the_name_of_the_nas() {
     assert!(general.clock_date);
     assert_eq!(general.clock_position, ClockPosition::BottomRight);
     assert_eq!(general.clock_format, ClockFormat::H12);
+    assert!(general.glass);
+    assert_eq!(general.glass_level, 80);
     let rules = access::list(&db).await.expect("rules");
     assert_eq!(
         rules
@@ -165,6 +169,16 @@ async fn a_theme_is_named_like_its_file_and_an_older_save_takes_the_defaults() {
     assert!(!older.clock_date);
     assert_eq!(older.clock_position, ClockPosition::Top);
     assert_eq!(older.clock_format, ClockFormat::H24);
+    assert!(!older.glass);
+    assert_eq!(older.glass_level, 50);
+
+    for level in [0, 9, 101] {
+        let general = General {
+            glass_level: level,
+            ..General::default()
+        };
+        assert!(save_general(&db, general).await.is_err(), "{level}");
+    }
 }
 
 #[tokio::test]

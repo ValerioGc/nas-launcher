@@ -1,9 +1,9 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import FactoryReset from '@/apps/nas-system-settings/components/FactoryReset.vue';
+import SystemReset from '@/apps/nas-system-settings/components/SystemReset.vue';
 import { request } from '@/api/client';
 import { setLocale } from '@/i18n';
-import type { ResetState } from '@/apps/nas-system-settings/types/reset';
+import type { ResetAction, ResetState } from '@/apps/nas-system-settings/types/reset';
 
 vi.mock('@/api/client', () => ({ request: vi.fn() }));
 
@@ -16,14 +16,14 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-async function mountWith(state: ResetState) {
+async function mountWith(state: ResetState, action: ResetAction = 'factoryReset') {
   vi.mocked(request).mockResolvedValue(state);
-  const wrapper = mount(FactoryReset, { attachTo: document.body });
+  const wrapper = mount(SystemReset, { attachTo: document.body, props: { action } });
   await flushPromises();
   return wrapper;
 }
 
-describe('FactoryReset', () => {
+describe('SystemReset', () => {
   it('says the data disks are not touched, and asks for a confirmation first', async () => {
     const wrapper = await mountWith({
       available: true,
@@ -56,6 +56,33 @@ describe('FactoryReset', () => {
     expect(
       wrapper.get('[data-testid="factory_reset_button"]').attributes('disabled'),
     ).toBeDefined();
+    wrapper.unmount();
+  });
+
+  it('offers the removal with its own state and confirmation', async () => {
+    const wrapper = await mountWith(
+      { available: true, reason: null, running: false, failed: false },
+      'removal',
+    );
+    expect(wrapper.get('h2').text()).toBe('Disinstallazione');
+    await wrapper.get('[data-testid="removal_button"]').trigger('click');
+    await flushPromises();
+    expect(document.querySelector('[data-testid="removal_form"]')).not.toBeNull();
+    expect(vi.mocked(request).mock.calls).toEqual([['/system/removal']]);
+    wrapper.unmount();
+  });
+
+  it.each([
+    ['disabled', 'non disponibile in questa installazione'],
+    ['noWizard', 'non è installata o non è aggiornata'],
+    ['noOriginalState', 'manca la copia della configurazione originale'],
+  ] as const)('explains why it cannot remove the NAS: %s', async (reason, text) => {
+    const wrapper = await mountWith(
+      { available: false, reason, running: false, failed: false },
+      'removal',
+    );
+    expect(wrapper.get('[data-testid="removal_unavailable"]').text()).toContain(text);
+    expect(wrapper.get('[data-testid="removal_button"]').attributes('disabled')).toBeDefined();
     wrapper.unmount();
   });
 });

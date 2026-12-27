@@ -364,6 +364,50 @@ async fn turning_the_antivirus_on_or_off_retires_the_second_updater() {
         .expect("the updater that is kept starts anyway");
 }
 
+#[tokio::test]
+async fn an_update_publishes_its_step_and_keeps_the_periodic_updates_also_after_a_failure() {
+    let harness = Harness::new();
+    let calls = harness.root.join("calls");
+    let seen = harness.root.join("seen");
+    harness.script("systemctl", &format!("echo \"$*\" >>'{}'", calls.display()));
+    let updater = |end: &str| {
+        format!(
+            r#"echo 'daily database available for download (remote version: 1)'
+printf 'Time: 1.0s, ETA: 1.0s [=> ] 1.00MiB/4.00MiB\rTime: 2.0s, ETA: 0.0s [==>] 4.00MiB/4.00MiB\n'
+echo "Testing database: 'daily.cvd' ..."
+until grep -q verify '{result}'; do sleep 0.01; done
+cp '{result}' '{seen}'
+{end}"#,
+            result = native_path(RESULT).display(),
+            seen = seen.display(),
+        )
+    };
+    let restarted = || {
+        let text = fs::read_to_string(&calls).expect("calls");
+        fs::remove_file(&calls).expect("calls read");
+        text.lines().map(str::to_owned).collect::<Vec<_>>()
+    };
+    let expected = [
+        "stop clamav-freshclam.service",
+        "enable --now clamav-freshclam.service",
+    ];
+
+    harness.script("freshclam", &updater("exit 0"));
+    harness.run(Job::Update).await.expect("updated");
+    let during: Report =
+        serde_json::from_slice(&fs::read(&seen).expect("report seen")).expect("report");
+    assert_eq!(during.step.expect("step").label(), "verify:daily");
+    assert_eq!(load_report().await.expect("report").step, None);
+    assert_eq!(restarted(), expected);
+
+    harness.script("freshclam", &updater("echo 'no network' >&2; exit 1"));
+    let reason = harness.run(Job::Update).await.expect_err("failed update");
+    assert!(reason.contains("no network") && !reason.contains("ETA"));
+    let report = load_report().await.expect("report");
+    assert_eq!((report.step, report.operation_error), (None, Some(reason)));
+    assert_eq!(restarted(), expected);
+}
+
 fn folder_job(folder: &Path, kind: ScanKind, skip_unchanged: bool) -> Job {
     Job::Scan {
         request: ScanRequest {

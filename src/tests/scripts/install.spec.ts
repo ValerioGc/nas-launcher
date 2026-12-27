@@ -270,6 +270,24 @@ describe('uninstall.sh', () => {
   });
 });
 
+describe('the removal asked from the settings', () => {
+  const read = (name: string) => readFileSync(join(SYSTEM, name), 'utf8');
+
+  it('runs the removal of the wizard and is off until it is turned on', () => {
+    expect(read('files/nas-os-removal.service')).toContain(
+      'ExecStart=/bin/bash /usr/local/lib/nas-wizard/packages/uninstall.sh --yes',
+    );
+    expect(readFileSync('config/production.env', 'utf8')).toMatch(/^NAS_REMOVAL_MODE=off$/m);
+    expect(read('install.sh')).not.toMatch(/enable[^\n]*nas-os-removal/);
+  });
+
+  it('is never stopped by the launcher it removes', () => {
+    const uninstall = read('scripts/uninstall.sh');
+    expect(uninstall).toContain('/etc/systemd/system/nas-os-removal.service');
+    expect(uninstall).not.toMatch(/(stop_unit|systemctl)[^\n]*nas-os-removal/);
+  });
+});
+
 describe('uninstall.sh against install.sh', () => {
   const install = readFileSync(join(SYSTEM, 'install.sh'), 'utf8');
   const uninstall = readFileSync(join(SYSTEM, 'scripts/uninstall.sh'), 'utf8');

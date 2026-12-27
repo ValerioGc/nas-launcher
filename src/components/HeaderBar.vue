@@ -119,7 +119,7 @@ const widgetControls = computed(() =>
 
       <SystemActionDropdown />
 
-      <HeaderClock v-if="clockVisible" />
+      <HeaderClock v-if="clockVisible" :show-date="settings.general?.clockDate" />
     </div>
   </header>
 </template>

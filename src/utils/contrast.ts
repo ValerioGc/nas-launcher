@@ -6,9 +6,10 @@
 export const DARK_INK = '#12191f';
 export const LIGHT_INK = '#f6faf8';
 
-/** The RGB channels of `#rrggbb`, black for anything else. */
+/** The RGB channels of `#rrggbb`, or of the `#rgb` the build shortens it to, black for the rest. */
 export function channels(hex: string): [number, number, number] {
-  const digits = /^#([\da-f]{6})$/i.exec(hex.trim())?.[1];
+  const long = hex.trim().replace(/^#([\da-f])([\da-f])([\da-f])$/i, '#$1$1$2$2$3$3');
+  const digits = /^#([\da-f]{6})$/i.exec(long)?.[1];
   if (!digits) {
     return [0, 0, 0];
   }

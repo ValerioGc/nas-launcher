@@ -173,7 +173,7 @@ pub struct General {
     pub desktop_icon_size: DesktopIconSize,
     #[serde(default)]
     pub clock: ClockPlace,
-    /// Whether the clock of the desktop shows the date under the time.
+    /// Whether the clock shows the date under the time, wherever it is.
     #[serde(default)]
     pub clock_date: bool,
     #[serde(default)]
@@ -182,6 +182,12 @@ pub struct General {
     pub clock_format: ClockFormat,
     #[serde(default)]
     pub accent: String,
+    /// Whether the desktop shows through the windows of the applications, blurred.
+    #[serde(default)]
+    pub glass: bool,
+    /// How much, from 10 to 100, as a share of what keeps the texts readable.
+    #[serde(default = "default_glass_level")]
+    pub glass_level: u8,
     pub background: Background,
 }
 
@@ -193,6 +199,12 @@ const WALLPAPERS: [&str; 6] = [
     "/wallpapers/topography.svg",
     "/wallpapers/mesh.svg",
 ];
+
+const GLASS_LEVELS: std::ops::RangeInclusive<u8> = 10..=100;
+
+fn default_glass_level() -> u8 {
+    50
+}
 
 fn default_nas_name() -> String {
     "nas".to_owned()
@@ -268,6 +280,8 @@ impl Default for General {
             clock_position: ClockPosition::Top,
             clock_format: ClockFormat::H24,
             accent: String::new(),
+            glass: false,
+            glass_level: default_glass_level(),
             background: Background {
                 mode: BackgroundMode::Gradient,
                 image: "/wallpapers/landscape.svg".into(),
@@ -293,6 +307,7 @@ impl General {
             || !is_colour(&b.color)
             || !WALLPAPERS.contains(&b.image.as_str())
             || !(self.accent.is_empty() || is_colour(&self.accent))
+            || !GLASS_LEVELS.contains(&self.glass_level)
             || !is_theme_id(&self.themes.light)
             || !is_theme_id(&self.themes.dark)
         {

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 
-import { onMounted } from 'vue';
+import { onMounted, watch } from 'vue';
 import { t } from '@/i18n';
+import { useShellStore } from '@/stores/shellStore';
+import { isLevel } from './levels';
 import { useNotificationsStore } from './store';
 
 import AppView from '@/apps/AppView.vue';
@@ -14,8 +16,20 @@ import notificationIcon from '@/assets/icons/system/bell.svg';
 
 const notifications = useNotificationsStore();
 
+const shell = useShellStore();
+
+function showLevel(query: string) {
+  if (isLevel(query)) {
+    notifications.reset();
+    notifications.setTone(query);
+  }
+}
+
+watch(() => shell.launchQuery, showLevel);
+
 onMounted(() => {
   notifications.reset();
+  showLevel(shell.launchQuery);
   notifications.load();
   notifications.loadSources();
 });

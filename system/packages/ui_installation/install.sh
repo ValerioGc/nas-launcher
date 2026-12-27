@@ -56,6 +56,7 @@ readonly STORAGE_UDEV_TARGET=/etc/udev/rules.d/90-nas-os-storage.rules
 readonly HOSTNAME_UNIT_TARGET=/etc/systemd/system/nas-os-hostname.service
 readonly HOSTNAME_SCRIPT_TARGET=/usr/local/lib/nas-os/apply-hostname.sh
 readonly RESET_UNIT_TARGET=/etc/systemd/system/nas-os-reset.service
+readonly REMOVAL_UNIT_TARGET=/etc/systemd/system/nas-os-removal.service
 readonly RESET_SCRIPT_TARGET=/usr/local/lib/nas-os/factory-reset.sh
 readonly APP_SCRIPT_TARGET=/usr/local/lib/nas-os/run-app.sh
 readonly APT_UNIT_TARGET='/etc/systemd/system/nas-os-apt@.service'
@@ -218,6 +219,7 @@ run install -m 0644 -o root -g root "$here/files/nas-os-hostname.service" "$HOST
 say "Reset"
 run install -m 0755 -o root -g root "$here/helpers/factory-reset.sh" "$RESET_SCRIPT_TARGET"
 run install -m 0644 -o root -g root "$here/files/nas-os-reset.service" "$RESET_UNIT_TARGET"
+run install -m 0644 -o root -g root "$here/files/nas-os-removal.service" "$REMOVAL_UNIT_TARGET"
 
 say "Wake alarm"
 run install -d -m 0755 -o root -g root "$(dirname "$WAKE_SCRIPT_TARGET")"

@@ -232,11 +232,21 @@ async fn starts_the_reset_and_changes_the_network_through_nmcli() {
     let machine = Machine::get();
     let db = database::open_in_memory().await.expect("database");
 
-    let state = reset::state().await;
+    let state = reset::state(reset::Action::Reset).await;
     assert_eq!(state.reason, None);
-    reset::start().await.expect("reset started");
+    reset::start(reset::Action::Reset)
+        .await
+        .expect("reset started");
     assert!(!machine
         .calls("systemctl start --no-block nas-os-reset.service")
+        .is_empty());
+
+    assert_eq!(reset::state(reset::Action::Removal).await.reason, None);
+    reset::start(reset::Action::Removal)
+        .await
+        .expect("removal started");
+    assert!(!machine
+        .calls("systemctl start --no-block nas-os-removal.service")
         .is_empty());
 
     let wifi = network::connect_wifi(

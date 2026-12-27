@@ -25,8 +25,8 @@ export default {
   macAddress: 'MAC address',
   linkSpeed: 'Speed',
   updates: 'Updates',
-  recovery: 'Configuration and factory reset',
-  recoveryNote: 'Export and import of the configuration, and factory reset.',
+  recovery: 'Reset',
+  recoveryNote: 'Export and import of the configuration, factory reset and removal.',
   configTransfer: 'Export and import the configuration',
   configTransferNote:
     'The settings of the NAS and of the selected applications are saved in a file, encrypted when protected by a password. NAS name, network, account and tokens are excluded.',
@@ -86,6 +86,29 @@ export default {
     'Factory reset in progress. Name and network return to the original ones and the current address may stop working. In case of disconnection, the setup wizard opens at the IP address of the NAS.',
   factoryResetRefused:
     'Factory reset not started, no data removed. The reason is in the journal of the nas-os-reset.service unit.',
+  removal: 'Uninstall',
+  removalNote:
+    'Removes the NAS with all its applications and returns the system to its original configuration. Data disks and their files stay unchanged.',
+  removalAction: 'Uninstall the NAS',
+  removal_disabled: 'Uninstall not available in this installation.',
+  removal_noWizard: 'Uninstall not available, the setup wizard is not installed or not up to date.',
+  removal_noOriginalState:
+    'Uninstall not available, the copy of the original system configuration is missing.',
+  removalTitle: 'Uninstall the NAS?',
+  removalIntro:
+    'At the end the NAS can no longer be used and this interface can no longer be reached. Using it again requires a new installation.',
+  removalRemoves: 'Items deleted permanently',
+  removalComponents: 'Launcher, gateway, encryption engine and setup wizard',
+  removalNetwork:
+    'Name and network return to the original ones and the connection may drop until the restart. Shared folders can no longer be reached from other devices.',
+  removalKeeps:
+    'Data disks and their files stay unchanged. The encryption keys stay on the system.',
+  removalPasswordNote: 'Required to confirm the removal.',
+  removalConfirm: 'Uninstall',
+  removalRunning:
+    'Removal in progress. The operation takes a few minutes and goes on even if the page is closed. At the end this interface can no longer be reached.',
+  removalRefused:
+    'Removal not started, no data removed. The reason is in the journal of the nas-os-removal.service unit.',
   wrongAccountPassword: 'The password is not correct.',
   tooManyPasswordAttempts: 'Too many failed attempts. Retry in a few minutes.',
   gradient: 'Gradient',
@@ -136,8 +159,7 @@ export default {
   automaticCheck: 'Automatic check',
   automaticCheckNote: 'Automatic search for updates, reported in a single notification.',
   checkOnStart: 'Check when the NAS starts',
-  automaticCheckApps:
-    'NAS components, system packages and applications are included. If the periodic check of the Application manager is on, the applications are reported separately.',
+  automaticCheckApps: 'NAS components, system packages and applications are included.',
   nasComponent_launcher: 'Launcher and interface',
   nasComponent_gateway: 'Gateway',
   nasComponent_wizard: 'Wizard',
@@ -171,8 +193,8 @@ export default {
   iconSize_xlarge: 'Extra large',
   clock: 'Clock',
   clockDesktop: 'Time on the desktop',
-  clockDate: 'Date under the time',
-  clockHeader: 'Date and time in the top bar',
+  clockDate: 'Show the date',
+  clockHeader: 'Time in the top bar',
   clockPosition: 'Position',
   clockTop: 'Top',
   clockBottomRight: 'Bottom right',
@@ -190,6 +212,10 @@ export default {
   themeHint: 'The theme changes backgrounds and surfaces, not the accent colour.',
   accentColor: 'Accent colour',
   accentHint: 'Colour of the highlighted elements in the launcher and in the applications.',
+  windowGlass: 'Window transparency',
+  glassEffect: 'Glass effect',
+  glassHint:
+    'The desktop background shows blurred behind the windows. The maximum depends on theme and background, so that texts stay readable.',
   useThemeAccent: 'Use the theme one',
   aurora: 'Aurora',
   shapes: 'Shapes',

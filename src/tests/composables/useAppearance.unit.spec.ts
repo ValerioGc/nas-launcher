@@ -139,4 +139,31 @@ describe('system appearance', () => {
     expect(style.getPropertyValue('--desktop-clock-ink-shadow')).not.toBe('');
     wrapper.unmount();
   });
+
+  it('lets the desktop show through the windows only while the glass effect is on', async () => {
+    setActivePinia(createPinia());
+    stubLightSystem();
+    const wrapper = mount(AppearanceProbe);
+    const root = document.documentElement;
+    const opacityWith = async (glass: boolean, glassLevel: number) => {
+      vi.mocked(request).mockResolvedValue({
+        theme: 'dark',
+        language: 'it',
+        background,
+        glass,
+        glassLevel,
+      });
+      await useSettingsStore().load();
+      await nextTick();
+      return Number.parseInt(root.style.getPropertyValue('--window-opacity'), 10);
+    };
+
+    const low = await opacityWith(true, 10);
+    expect(root.dataset.glass).toBe('true');
+    expect(await opacityWith(true, 100)).toBeLessThanOrEqual(low);
+
+    expect(await opacityWith(false, 100)).toBeNaN();
+    expect(root.dataset.glass).toBeUndefined();
+    wrapper.unmount();
+  });
 });

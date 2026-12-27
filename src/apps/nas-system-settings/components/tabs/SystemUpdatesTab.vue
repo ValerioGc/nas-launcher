@@ -77,6 +77,8 @@ usePolling(
 
 <template>
   <SettingsTabLayout as="section" :title="t('updates')" :intro="t('updatesIntro')">
+    <AutomaticCheck />
+
     <LauncherUpdates />
 
     <section
@@ -161,8 +163,6 @@ usePolling(
         {{ t('systemUpToDate') }}
       </p>
     </section>
-
-    <AutomaticCheck />
   </SettingsTabLayout>
 </template>
 

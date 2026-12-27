@@ -1,13 +1,13 @@
 /*
- * Allows the nas-os service user to start nas-os-reset.service.
- * The launcher requests a reset after gateway verification of the account password.
- * The privileged helper removes application state and restarts the setup wizard.
+ * Allows the nas-os service user to start nas-os-reset.service and nas-os-removal.service.
+ * The launcher requests either after gateway verification of the account password.
+ * The first removes application state and restarts the setup wizard, the second removes the NAS.
  */
 polkit.addRule(function (action, subject) {
   if (
     action.id === 'org.freedesktop.systemd1.manage-units' &&
     subject.user === 'nas-os' &&
-    action.lookup('unit') === 'nas-os-reset.service' &&
+    ['nas-os-reset.service', 'nas-os-removal.service'].indexOf(action.lookup('unit')) !== -1 &&
     action.lookup('verb') === 'start'
   ) {
     return polkit.Result.YES;

@@ -1022,6 +1022,13 @@ describe('the bridge between the shell and an application', () => {
       }),
       ORIGIN,
     );
+    const context = () => app.sent.postMessage.mock.lastCall?.[0].context;
+    expect(context()).not.toHaveProperty('windowOpacity');
+    root.style.setProperty('--window-opacity', '64%');
+    api.announce('nas-file-manager');
+    expect(context().windowOpacity).toBe(64);
+
+    root.style.removeProperty('--window-opacity');
     root.style.removeProperty('--theme-background');
     root.style.removeProperty('--surface-muted');
     wrapper.unmount();

@@ -17,5 +17,7 @@ export interface GeneralSettings {
   clockPosition: ClockPosition;
   clockFormat: ClockFormat;
   accent: string;
+  glass: boolean;
+  glassLevel: number;
   background: DesktopBackground;
 }

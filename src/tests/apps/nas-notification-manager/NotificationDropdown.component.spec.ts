@@ -103,8 +103,13 @@ it('opens the notification application and closes itself', async () => {
   await wrapper.get('[data-testid="common_dropdown_trigger"]').trigger('click');
 
   await wrapper.get('[data-testid="notification_open_all"]').trigger('click');
-  expect(open).toHaveBeenCalledWith('nas-notification-manager');
+  expect(open).toHaveBeenCalledWith('nas-notification-manager', { query: '' });
   expect(wrapper.find('[data-testid="common_dropdown_content"]').exists()).toBe(false);
+
+  await wrapper.get('[data-testid="common_dropdown_trigger"]').trigger('click');
+  await wrapper.get('[data-testid="notification_level_success"]').trigger('click');
+  await wrapper.get('[data-testid="notification_open_all"]').trigger('click');
+  expect(open).toHaveBeenLastCalledWith('nas-notification-manager', { query: 'success' });
   wrapper.unmount();
 });
 
@@ -133,10 +138,10 @@ it('filters the list by level from the icons, with their name as tooltip, until 
       .map((row) => row.attributes('data-testid'));
 
   expect(
-    ['info', 'warning', 'error'].map((level) =>
+    ['info', 'success', 'warning', 'error'].map((level) =>
       wrapper.get(`[data-testid="notification_level_${level}"]`).attributes('title'),
     ),
-  ).toEqual(['Informazioni', 'Avvisi', 'Errori']);
+  ).toEqual(['Informazioni', 'Completate', 'Avvisi', 'Errori']);
   expect(shown()).toHaveLength(9);
 
   await wrapper.get('[data-testid="notification_level_warning"]').trigger('click');
@@ -154,6 +159,9 @@ it('filters the list by level from the icons, with their name as tooltip, until 
 
   await wrapper.get('[data-testid="notification_level_error"]').trigger('click');
   expect(shown()).toHaveLength(9);
+
+  await wrapper.get('[data-testid="notification_level_success"]').trigger('click');
+  expect(shown()).toEqual(['notification_menu_3']);
 
   await wrapper.get('[data-testid="notification_level_info"]').trigger('click');
   expect(shown()).toEqual(['notification_menu_1']);

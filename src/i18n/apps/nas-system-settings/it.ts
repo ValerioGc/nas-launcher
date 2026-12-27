@@ -25,8 +25,9 @@ export default {
   macAddress: 'Indirizzo MAC',
   linkSpeed: 'Velocità',
   updates: 'Aggiornamenti',
-  recovery: 'Configurazione e ripristino',
-  recoveryNote: 'Esportazione e importazione della configurazione e ripristino di fabbrica.',
+  recovery: 'Ripristino',
+  recoveryNote:
+    'Esportazione e importazione della configurazione, ripristino di fabbrica e disinstallazione.',
   configTransfer: 'Esporta e importa la configurazione',
   configTransferNote:
     'Le impostazioni del NAS e delle applicazioni selezionate vengono salvate in un file, cifrato se protetto da password. Nome del NAS, rete, account e token sono esclusi.',
@@ -87,6 +88,30 @@ export default {
     'Ripristino di fabbrica in corso. Nome e rete tornano quelli originali e l’indirizzo attuale potrebbe non essere più raggiungibile. In caso di disconnessione, la configurazione guidata si apre dall’indirizzo IP del NAS.',
   factoryResetRefused:
     'Ripristino di fabbrica non avviato, nessun dato rimosso. Il motivo è nel journal dell’unità nas-os-reset.service.',
+  removal: 'Disinstallazione',
+  removalNote:
+    'Rimuove il NAS con tutte le applicazioni e riporta il sistema alla configurazione originale. I dischi dati e i relativi file restano invariati.',
+  removalAction: 'Disinstalla il NAS',
+  removal_disabled: 'Disinstallazione non disponibile in questa installazione.',
+  removal_noWizard:
+    'Disinstallazione non disponibile, la configurazione guidata non è installata o non è aggiornata.',
+  removal_noOriginalState:
+    'Disinstallazione non disponibile, manca la copia della configurazione originale del sistema.',
+  removalTitle: 'Disinstallare il NAS?',
+  removalIntro:
+    'Al termine il NAS non è più utilizzabile e questa interfaccia non è più raggiungibile. Per usarlo di nuovo è necessaria una nuova installazione.',
+  removalRemoves: 'Elementi eliminati definitivamente',
+  removalComponents: 'Launcher, gateway, motore di cifratura e configurazione guidata',
+  removalNetwork:
+    'Nome e rete tornano quelli originali e la connessione può interrompersi fino al riavvio. Le cartelle condivise non sono più accessibili dagli altri dispositivi.',
+  removalKeeps:
+    'I dischi dati e i relativi file restano invariati. Le chiavi di cifratura restano sul sistema.',
+  removalPasswordNote: 'Richiesta per confermare la disinstallazione.',
+  removalConfirm: 'Disinstalla',
+  removalRunning:
+    'Disinstallazione in corso. L’operazione richiede alcuni minuti e prosegue anche se la pagina viene chiusa. Al termine questa interfaccia non è più raggiungibile.',
+  removalRefused:
+    'Disinstallazione non avviata, nessun dato rimosso. Il motivo è nel journal dell’unità nas-os-removal.service.',
   wrongAccountPassword: 'La password non è corretta.',
   tooManyPasswordAttempts: 'Troppi tentativi non riusciti. Riprovare tra qualche minuto.',
   gradient: 'Gradiente',
@@ -138,7 +163,7 @@ export default {
   automaticCheckNote: 'Ricerca automatica degli aggiornamenti, segnalati con un’unica notifica.',
   checkOnStart: 'Controllo all’avvio del NAS',
   automaticCheckApps:
-    'Sono inclusi i componenti del NAS, i pacchetti di sistema e le applicazioni. Se il controllo periodico del Gestore applicazioni è attivo, le applicazioni vengono segnalate separatamente.',
+    'Sono inclusi i componenti del NAS, i pacchetti di sistema e le applicazioni.',
   nasComponent_launcher: 'Launcher e interfaccia',
   nasComponent_gateway: 'Gateway',
   nasComponent_wizard: 'Wizard',
@@ -172,8 +197,8 @@ export default {
   iconSize_xlarge: 'Molto grandi',
   clock: 'Orologio',
   clockDesktop: 'Orario sul desktop',
-  clockDate: 'Data sotto l’orario',
-  clockHeader: 'Data e ora nella barra superiore',
+  clockDate: 'Mostra la data',
+  clockHeader: 'Orario nella barra superiore',
   clockPosition: 'Posizione',
   clockTop: 'In alto',
   clockBottomRight: 'In basso a destra',
@@ -191,6 +216,10 @@ export default {
   themeHint: 'Il tema modifica sfondi e superfici, non il colore di rilievo.',
   accentColor: 'Colore di rilievo',
   accentHint: 'Colore degli elementi in evidenza nel launcher e nelle applicazioni.',
+  windowGlass: 'Trasparenza delle finestre',
+  glassEffect: 'Effetto vetro',
+  glassHint:
+    'Lo sfondo del desktop si intravede sfocato dietro le finestre. Il massimo dipende da tema e sfondo, in modo che i testi restino leggibili.',
   useThemeAccent: 'Usa quello del tema',
   aurora: 'Aurora',
   shapes: 'Forme',

@@ -82,6 +82,34 @@ describe('ongoing operations', () => {
     wrapper.unmount();
   });
 
+  it('says in words what the antivirus is doing', async () => {
+    answer([
+      task({ id: 'antivirus-install', name: 'Antivirus installation', detail: 'unpack:clamav' }),
+      task({ id: 'copy', detail: 'unpack:clamav' }),
+    ]);
+    const wrapper = mount(UserTasks);
+    await flushPromises();
+
+    const install = wrapper.get('[data-testid="task_antivirus-install"]');
+    expect(install.get('strong').text()).toBe('Installazione dell’antivirus');
+    expect(install.get('.task_detail').text()).toBe('Estrazione di clamav');
+    expect(wrapper.get('[data-testid="task_copy"] .task_detail').text()).toBe('unpack:clamav');
+
+    answer([task({ id: 'antivirus-update', detail: 'download' })]);
+    const update = mount(UserTasks);
+    await flushPromises();
+    expect(update.get('.task_detail').text()).toBe('Download dei pacchetti');
+    update.unmount();
+
+    answer([task({ id: 'antivirus-scan', detail: 'scanned:50/200' })]);
+    const scan = mount(UserTasks);
+    await flushPromises();
+    expect(scan.get('strong').text()).toBe('Scansione antivirus');
+    expect(scan.get('.task_detail').text()).toBe('File controllati: 50/200');
+    scan.unmount();
+    wrapper.unmount();
+  });
+
   it('draws a bar with no position when the progress is unknown', async () => {
     answer([task({ progress: null })]);
     const wrapper = mount(UserTasks);

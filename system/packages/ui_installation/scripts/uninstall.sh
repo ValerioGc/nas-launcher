@@ -59,7 +59,8 @@ fi
 stop_unit nas-os-hostname.service stop
 "$RESTORE" --restore-hostname
 rm -f /etc/systemd/system/nas-os-hostname.service /usr/local/lib/nas-os/apply-hostname.sh
-rm -f /etc/systemd/system/nas-os-reset.service /usr/local/lib/nas-os/factory-reset.sh
+# The removal asked from the interface may be running, so its unit is never stopped.
+rm -f /etc/systemd/system/nas-os-reset.service /etc/systemd/system/nas-os-removal.service /usr/local/lib/nas-os/factory-reset.sh
 
 say "Applications"
 stop_unit nas-os-storage.timer disable --now

@@ -28,6 +28,8 @@ When('I change the general settings and the widget refresh', async ({ page, requ
   await page.getByTestId('settings_clock_position_bottomRight').click();
   await page.getByTestId('settings_clock_header').click();
   await page.getByTestId('settings_clock_format_h12').click();
+  await page.getByTestId('settings_glass').click();
+  await page.getByTestId('settings_glass_level').fill('80');
   await page.getByTestId('settings_background_pattern').selectOption('rings');
   await page.getByText('A destra', { exact: true }).click();
   const saved = await saving;
@@ -39,6 +41,8 @@ When('I change the general settings and the widget refresh', async ({ page, requ
   expect(general.themes.dark).toBe('midnight');
   expect(general.clock).toBe('header');
   expect(general.clockPosition).toBe('bottomRight');
+  expect(general.glassLevel).toBe(80);
+  await expect(page.locator('html')).toHaveAttribute('data-glass', 'true');
   await expect(page.getByTestId('header_clock')).toContainText(/[AP]M/);
 
   await page.getByRole('button', { name: 'Alimentazione', exact: true }).click();
@@ -134,6 +138,8 @@ Then(
           clockDate: false,
           clockPosition: 'top',
           clockFormat: 'h24',
+          glass: false,
+          glassLevel: 50,
           background: { ...general.background, pattern: 'multiple' },
         },
       });
@@ -146,7 +152,7 @@ When('I open the recovery section of the settings', async ({ page }) => {
   await openConsole(page);
   await page.getByTestId('header_menu_toggle').click();
   await page.getByTestId('app_menu_settings').click();
-  await page.getByRole('button', { name: 'Configurazione e ripristino', exact: true }).click();
+  await page.getByRole('button', { name: 'Ripristino', exact: true }).click();
   await expect(page.getByTestId('factory_reset')).toBeVisible();
 });
 
@@ -155,6 +161,30 @@ Then('the factory reset says it is disabled on this installation', async ({ page
     'Ripristino non disponibile',
   );
   await expect(page.getByTestId('factory_reset_button')).toBeDisabled();
+  await expect(page.getByTestId('removal_unavailable')).toContainText(
+    'Disinstallazione non disponibile',
+  );
+  await expect(page.getByTestId('removal_button')).toBeDisabled();
+});
+
+Given('the NAS can be removed from its settings', async ({ page }) => {
+  await page.route('**/auth/confirm', (route) => route.fulfill({ json: { code: 'e2e' } }));
+  await page.route('**/api/system/removal', (route) =>
+    route.fulfill({ json: { available: true, reason: null, running: false, failed: false } }),
+  );
+});
+
+When('I confirm the removal with the password', async ({ page }) => {
+  await page.getByTestId('removal_button').click();
+  await expect(page.getByTestId('removal_form')).toContainText('Account, sessioni');
+  await expect(page.getByTestId('removal_confirm')).toBeDisabled();
+  await page.getByTestId('removal_password').fill('long enough');
+  await page.getByTestId('removal_confirm').click();
+});
+
+Then('the removal goes on and says that the interface goes away', async ({ page }) => {
+  await expect(page.getByTestId('removal_running')).toContainText('Disinstallazione in corso');
+  await expect(page.getByTestId('common_modal_close')).toHaveCount(0);
 });
 
 Given('the NAS can be reset but the gateway refuses the password', async ({ page }) => {

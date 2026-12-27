@@ -55,6 +55,14 @@ async fn idle(db: &sqlx::SqlitePool) {
     }
     panic!("operation did not complete");
 }
+async fn task(db: &sqlx::SqlitePool, id: &str) -> String {
+    let (state,): (String,) = sqlx::query_as("SELECT state FROM tasks WHERE id = ?")
+        .bind(id)
+        .fetch_one(db)
+        .await
+        .expect("task");
+    state
+}
 #[tokio::test]
 async fn antivirus_routes_install_configure_scan_notify_and_recover_without_native_machine_changes()
 {
@@ -79,6 +87,15 @@ async fn antivirus_routes_install_configure_scan_notify_and_recover_without_nati
     assert!(antivirus::toggle(&db, true).await.is_err());
     idle(&db).await;
     assert!(antivirus::load(&db).await.expect("enabled").enabled);
+    assert_eq!(task(&db, "antivirus-install").await, "done");
+    assert_eq!(
+        call(&router, "POST", "/api/antivirus/signatures/update", None)
+            .await
+            .0,
+        StatusCode::NO_CONTENT
+    );
+    idle(&db).await;
+    assert_eq!(task(&db, "antivirus-update").await, "done");
     let mut config = antivirus::load(&db).await.expect("settings");
     config.boot_scan.enabled = true;
     config.boot_scan.kind = ScanKind::Full;
@@ -117,6 +134,7 @@ async fn antivirus_routes_install_configure_scan_notify_and_recover_without_nati
             StatusCode::NO_CONTENT
         );
         idle(&db).await;
+        assert_eq!(task(&db, "antivirus-scan").await, "done");
     }
     for action in ["quarantine", "restore", "delete"] {
         assert_eq!(
@@ -187,6 +205,7 @@ async fn antivirus_routes_install_configure_scan_notify_and_recover_without_nati
             .as_deref(),
         Some("ClamAV database error")
     );
+    assert_eq!(task(&db, "antivirus-scan").await, "failed");
     assert_eq!(
         call(
             &router,
@@ -211,6 +230,11 @@ async fn antivirus_routes_install_configure_scan_notify_and_recover_without_nati
             .expect("failed enable stays disabled")
             .enabled
     );
+    assert_eq!(task(&db, "antivirus-install").await, "failed");
+    sqlx::query("UPDATE tasks SET state = 'running' WHERE source = 'nas-security-center'")
+        .execute(&db)
+        .await
+        .expect("task left by a launcher that stopped");
     std::fs::remove_file(&fail).expect("remove failure");
     let notices = vec![
         LifecycleNotice {
@@ -233,6 +257,9 @@ async fn antivirus_routes_install_configure_scan_notify_and_recover_without_nati
     .expect("notice file");
     antivirus::resume(db.clone()).await;
     idle(&db).await;
+    for id in ["antivirus-install", "antivirus-update", "antivirus-scan"] {
+        assert_eq!(task(&db, id).await, "failed", "{id}");
+    }
     let before: (i64,) = sqlx::query_as("SELECT count(*) FROM notifications")
         .fetch_one(&db)
         .await
@@ -258,4 +285,5 @@ async fn antivirus_routes_install_configure_scan_notify_and_recover_without_nati
     for expected in ["antivirusClean", "antivirusThreats", "antivirusFailed"] {
         assert!(keys.iter().any(|key| key.0 == expected));
     }
+    assert!(!keys.iter().any(|key| key.0 == "taskFailed"));
 }

@@ -67,8 +67,11 @@ describe('clock', () => {
     wrapper.unmount();
   });
 
-  it('shortens the date in the top bar', () => {
+  it('writes the time alone in the top bar, or with the short date', async () => {
     const wrapper = mount(HeaderClock);
+    expect(wrapper.text()).toBe('23:58');
+
+    await wrapper.setProps({ showDate: true });
     expect(wrapper.findAll('span').map((item) => item.text())).toEqual(['23:58', 'lun 5 gen']);
     wrapper.unmount();
   });

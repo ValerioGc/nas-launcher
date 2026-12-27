@@ -219,6 +219,13 @@ export const useShellStore = defineStore('shell', () => {
     delete startErrors.value[id];
   }
 
+  function reorder(ids: string[]) {
+    openedIds.value = [
+      ...ids.filter((id) => openedIds.value.includes(id)),
+      ...openedIds.value.filter((id) => !ids.includes(id)),
+    ];
+  }
+
   function showDesktop() {
     activeId.value = null;
     modalId.value = null;
@@ -256,6 +263,7 @@ export const useShellStore = defineStore('shell', () => {
     setUpdating,
     close,
     remove,
+    reorder,
     showDesktop,
     endSession,
   };

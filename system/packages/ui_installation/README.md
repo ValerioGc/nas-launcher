@@ -41,8 +41,9 @@ from beside their Rust callers.
 | `files/70-nas-os-token.rules`       | Only start the release-token helpers                                            |
 | `files/nas-os-token.service`        | Encrypt tokens supplied by setup or App Manager                                 |
 | `files/nas-os-app-tokens.service`   | Encrypt or remove the tokens of single applications                             |
-| `files/75-nas-os-reset.rules`       | Only start factory reset                                                        |
+| `files/75-nas-os-reset.rules`       | Only start factory reset and removal                                            |
 | `files/nas-os-reset.service`        | Clear NAS state and restart the wizard as root                                  |
+| `files/nas-os-removal.service`      | Run the complete removal installed with the wizard as root                      |
 | `files/catalogue.json`              | Initial installable-application catalog                                         |
 | `files/logos/*`                     | Default known-application logos installed under `/usr/local/share/nas-os/logos` |
 | `apps/*.tar.gz`                     | Optional packages copied from `system/apps` during build                        |
@@ -410,7 +411,8 @@ unit and installed `clamav-freshclam.service.d/nas-os-firewall.conf` add their c
 
 The Debian package also enables `clamav-freshclam-once.service` and its timer. They hold the same log
 as `clamav-freshclam.service`, so the unit that starts second fails, and they have no way out through
-the base firewall. The executor turns both off whenever antivirus is enabled, disabled or resumed at
+the base firewall. `app-packages.sh` masks both in `/run` while apt works, since apt would otherwise
+wait minutes for a download that cannot start. The executor turns both off whenever antivirus is enabled, disabled or resumed at
 the start of the launcher.
 
 `/var/lib/nas-os-antivirus` quarantine remains root-private and survives launcher removal.

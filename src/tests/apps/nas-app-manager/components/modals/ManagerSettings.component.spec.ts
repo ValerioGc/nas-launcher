@@ -19,6 +19,8 @@ const general = {
   clockDate: false,
   clockPosition: 'top',
   clockFormat: 'h24',
+  glass: false,
+  glassLevel: 50,
   accent: '',
   background: { mode: 'gradient' },
 };
@@ -263,7 +265,7 @@ describe('app manager settings', () => {
     find('catalogue_edit_photos')?.click();
     await flushPromises();
 
-    (find('catalogue_token_custom') as HTMLInputElement).click();
+    (find('catalogue_token_custom_input') as HTMLInputElement).click();
     await flushPromises();
     const input = find('catalogue_token_input') as HTMLInputElement;
     input.value = 'ghp_photos';
@@ -346,7 +348,7 @@ describe('app manager settings', () => {
     };
     find('catalogue_edit_photos')?.click();
     await flushPromises();
-    (find('catalogue_token_custom') as HTMLInputElement).click();
+    (find('catalogue_token_custom_input') as HTMLInputElement).click();
     await flushPromises();
     find('catalogue_apply')?.click();
     await flushPromises();

@@ -2000,6 +2000,37 @@
         }
       }
     },
+    "/api/antivirus/signatures/update": {
+      "post": {
+        "summary": "Downloads the signatures now, without waiting for the periodic update",
+        "operationId": "postAntivirusSignaturesUpdate",
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "4XX": {
+            "description": "The request was refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The launcher or the machine could not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/antivirus/scanned/forget": {
       "post": {
         "summary": "Forgets the files found clean, which the quick scan leaves out while they do not change",
@@ -4103,6 +4134,86 @@
           },
           "503": {
             "description": "the reset is not possible here"
+          },
+          "5XX": {
+            "description": "The launcher or the machine could not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/system/removal": {
+      "get": {
+        "summary": "Whether the whole NAS can be removed here",
+        "operationId": "getSystemRemoval",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResetState"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request was refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The launcher or the machine could not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Removes the NAS from the machine, data disks excluded. The gateway checks the password first.",
+        "operationId": "postSystemRemoval",
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResetState"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "the password was not confirmed by the gateway"
+          },
+          "4XX": {
+            "description": "The request was refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "the removal is not possible here"
           },
           "5XX": {
             "description": "The launcher or the machine could not answer",
@@ -7161,7 +7272,7 @@
           },
           "clockDate": {
             "type": "boolean",
-            "description": "Whether the clock of the desktop shows the date under the time."
+            "description": "Whether the clock shows the date under the time, wherever it is."
           },
           "clockPosition": {
             "$ref": "#/components/schemas/ClockPosition"
@@ -7171,6 +7282,16 @@
           },
           "accent": {
             "type": "string"
+          },
+          "glass": {
+            "type": "boolean",
+            "description": "Whether the desktop shows through the windows of the applications, blurred."
+          },
+          "glassLevel": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How much, from 10 to 100, as a share of what keeps the texts readable.",
+            "minimum": 0
           },
           "background": {
             "$ref": "#/components/schemas/Background"
@@ -7212,6 +7333,14 @@
           },
           "accent": {
             "type": "string"
+          },
+          "glass": {
+            "type": "boolean"
+          },
+          "glassLevel": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
           },
           "background": {
             "$ref": "#/components/schemas/Background"
@@ -7845,6 +7974,29 @@
           }
         }
       },
+      "OperationStep": {
+        "type": "object",
+        "description": "What an operation is doing now.",
+        "required": ["kind"],
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/OperationStepKind"
+          },
+          "name": {
+            "type": ["string", "null"],
+            "description": "The package, the signature database or the file being downloaded out of the total."
+          },
+          "progress": {
+            "type": ["number", "null"],
+            "format": "double",
+            "description": "How far this step alone is, when it is known."
+          }
+        }
+      },
+      "OperationStepKind": {
+        "type": "string",
+        "enum": ["download", "unpack", "configure", "signatures", "verify", "settings"]
+      },
       "Order": {
         "type": "object",
         "description": "The applications on the desktop in the order they are shown, first to last.",
@@ -8277,6 +8429,17 @@
           },
           "operationError": {
             "type": ["string", "null"]
+          },
+          "step": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OperationStep",
+                "description": "The step of a signature update that is running."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -8452,12 +8615,12 @@
       },
       "ResetBlock": {
         "type": "string",
-        "description": "Why the NAS cannot be reset here.",
+        "description": "Why the NAS cannot be reset or removed here.",
         "enum": ["disabled", "noWizard", "noOriginalState"]
       },
       "ResetState": {
         "type": "object",
-        "description": "Whether the NAS can be reset here, why not when it cannot, and how a requested reset goes.",
+        "description": "Whether the NAS can be reset or removed here, why not when it cannot, and how a request goes.",
         "required": ["available", "running", "failed"],
         "properties": {
           "available": {
@@ -8475,11 +8638,11 @@
           },
           "running": {
             "type": "boolean",
-            "description": "The reset unit is running."
+            "description": "The unit is running."
           },
           "failed": {
             "type": "boolean",
-            "description": "The reset this launcher started stopped before it removed anything, the journal of the\nunit says why."
+            "description": "The run this launcher started stopped before it removed anything, the journal of the unit\nsays why."
           }
         }
       },

@@ -1,8 +1,18 @@
 import { onBeforeUnmount, ref, watchEffect, type Ref } from 'vue';
 import { useSettingsStore } from '@/apps/nas-system-settings/store';
-import { desktopInk } from '@/apps/nas-system-settings/background';
+import { backgroundExtremes, desktopInk } from '@/apps/nas-system-settings/background';
+import { windowOpacity } from '@/apps/nas-system-settings/glass';
 import { themeOf } from '@/apps/nas-system-settings/themes';
 import type { Theme } from '@/types/types';
+
+const WINDOW_INKS = [
+  '--theme-foreground',
+  '--surface-muted',
+  '--status-info',
+  '--status-success',
+  '--status-warning',
+  '--status-error',
+];
 
 export function useAppearance(preferred?: Ref<Theme>) {
   const settings = useSettingsStore();
@@ -37,9 +47,9 @@ export function useAppearance(preferred?: Ref<Theme>) {
     }
 
     if (general?.background) {
-      const surface =
-        getComputedStyle(root).getPropertyValue('--theme-background').trim() ||
-        (theme === 'dark' ? '#172027' : '#f5f7f6');
+      const style = getComputedStyle(root);
+      const colour = (name: string) => style.getPropertyValue(name).trim();
+      const surface = colour('--theme-background') || (theme === 'dark' ? '#172027' : '#f5f7f6');
       const { labels, clock } = desktopInk(
         general.background,
         surface,
@@ -49,6 +59,19 @@ export function useAppearance(preferred?: Ref<Theme>) {
       root.style.setProperty('--desktop-ink-shadow', labels.shadow);
       root.style.setProperty('--desktop-clock-ink', clock.ink);
       root.style.setProperty('--desktop-clock-ink-shadow', clock.shadow);
+
+      if (general.glass) {
+        const opacity = windowOpacity(general.glassLevel, {
+          surfaces: [surface, colour('--surface') || surface],
+          inks: WINDOW_INKS.map(colour).filter(Boolean),
+          behind: backgroundExtremes(general.background, surface),
+        });
+        root.dataset.glass = 'true';
+        root.style.setProperty('--window-opacity', `${opacity}%`);
+      } else {
+        delete root.dataset.glass;
+        root.style.removeProperty('--window-opacity');
+      }
     }
   });
 

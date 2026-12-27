@@ -36,6 +36,9 @@ Machine-changing operations each require their own switch in `/etc/nas-os/nas-os
 - **Reset.** After gateway password confirmation, a root service removes launcher, gateway, and
   application state, the terminal user, and the release token, then restarts the wizard. Data-disk
   files are preserved (`NAS_RESET_MODE=real`).
+- **Removal.** After the same confirmation, a root service runs the `uninstall.sh` installed with the
+  wizard, which removes the whole NAS and keeps the data disks (`NAS_REMOVAL_MODE=real`, off by
+  default).
 - **Telemetry.** The external nas-system-monitor backend collects CPU, memory, swap, load,
   temperature, processes, and sensors and provides its own monitoring widget.
 - **Performance tracing.** An optional light service (`nas-os-trace.service`, off by default)

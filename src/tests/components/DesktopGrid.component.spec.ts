@@ -48,6 +48,7 @@ async function fill() {
 }
 
 beforeEach(() => {
+  Element.prototype.setPointerCapture = vi.fn();
   sessionStorage.clear();
   setActivePinia(createPinia());
   setLocale('it');
@@ -69,7 +70,7 @@ describe('desktop', () => {
     await apps.fetchInstalled();
     const shell = useShellStore();
     const wrapper = mount(DesktopGrid, { attachTo: document.body });
-    const folder = wrapper.get('[data-shortcut="folder:/Documents/Été & photos"]');
+    const folder = wrapper.get('[data-drag-id="folder:/Documents/Été & photos"]');
     expect(folder.text()).toBe('Été');
     await folder.get('button').trigger('click');
     expect(shell.activeId).toBe('nas-file-manager');

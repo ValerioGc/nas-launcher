@@ -9,7 +9,7 @@ interface Props {
   label?: string;
   align?: 'start' | 'end';
   width?: 'default' | 'wide';
-  /** A fixed height keeps the menu still while its content changes, and lets it scroll. */
+  /** A fixed height keeps the menu still while its content changes, scrolling without a bar. */
   height?: 'auto' | 'fixed';
 }
 
@@ -119,6 +119,7 @@ onBeforeUnmount(() => {
     }
 
     &.common_dropdown_content_fixed {
+      @extend %hidden_scrollbar;
       display: flex;
       flex-direction: column;
       height: min($dropdown_fixed_height, 70svh);

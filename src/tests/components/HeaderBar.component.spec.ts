@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick } from 'vue';
 import HeaderBar from '@/components/HeaderBar.vue';
 import { request } from '@/api/client';
 import { setLocale } from '@/i18n';
@@ -68,7 +69,7 @@ describe('top bar', () => {
     wrapper.unmount();
   });
 
-  it('shows the date and the time only when the general settings put them there', () => {
+  it('shows the time, and the date, only when the general settings put them there', async () => {
     const settings = useSettingsStore();
     settings.general = { clock: 'desktop' } as GeneralSettings;
     const without = open();
@@ -77,7 +78,12 @@ describe('top bar', () => {
 
     settings.general = { clock: 'header' } as GeneralSettings;
     const wrapper = open();
-    expect(wrapper.get('[data-testid="header_clock"]').text()).toMatch(/^\d{2}:\d{2}.*\d/);
+    const clock = wrapper.get('[data-testid="header_clock"]');
+    expect(clock.text()).toMatch(/^\d{2}:\d{2}$/);
+
+    settings.general = { clock: 'header', clockDate: true } as GeneralSettings;
+    await nextTick();
+    expect(clock.text()).toMatch(/^\d{2}:\d{2}.*\d/);
     wrapper.unmount();
   });
 

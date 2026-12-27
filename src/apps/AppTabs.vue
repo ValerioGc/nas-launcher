@@ -2,6 +2,7 @@
 
 import { useShellStore } from '@/stores/shellStore';
 import { ref, watch } from 'vue';
+import { useDragOrder } from '@/composables/useDragOrder';
 import { t } from '@/i18n';
 import closeIcon from '@/assets/icons/navigation/close.svg';
 import chevronRightIcon from '@/assets/icons/navigation/chevron_right.svg';
@@ -33,7 +34,34 @@ watch(tabsScroll, (element, _previous, onCleanup) => {
   onCleanup(() => observer.disconnect());
 });
 
-watch(() => shell.openApps, updateOverflow, { flush: 'post' });
+const { dragged, target, press, step, endsDrag } = useDragOrder(
+  () => shell.openApps.map((app) => app.id),
+  shell.reorder,
+);
+
+function reveal(id: string | null) {
+  tabsScroll.value
+    ?.querySelector(`[data-drag-id="${id}"]`)
+    ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+function openTab(id: string) {
+  if (!endsDrag()) {
+    shell.open(id);
+  }
+}
+
+watch(
+  [tabsScroll, () => shell.activeId, () => shell.openApps.map((app) => app.id).join()],
+  () => {
+    updateOverflow();
+    reveal(shell.activeId);
+  },
+  { flush: 'post' },
+);
+
+// A tab dragged to the edge brings the hidden ones in sight.
+watch(target, reveal);
 
 </script>
 <template>
@@ -49,16 +77,25 @@ watch(() => shell.openApps, updateOverflow, { flush: 'post' });
           v-for="app in shell.openApps"
           :key="app.id"
           class="app_tab"
-          :class="{ active: shell.activeId === app.id }"
+          :class="{
+            active: shell.activeId === app.id,
+            app_tab_dragged: dragged === app.id,
+            app_tab_drop_target: dragged && target === app.id && dragged !== app.id,
+          }"
+          :data-drag-id="app.id"
         >
           <button
             type="button"
             class="app_tab_open"
             :aria-pressed="shell.activeId === app.id"
             :data-testid="`app_tab_${app.id}`"
-            @click="shell.open(app.id)"
+            aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
+            @pointerdown="press(app.id, $event)"
+            @click="openTab(app.id)"
+            @keydown.alt.left.prevent="step(app.id, -1)"
+            @keydown.alt.right.prevent="step(app.id, 1)"
           >
-            <img :src="app.entry.icon" alt="" />{{ app.name }}
+            <img :src="app.entry.icon" alt="" draggable="false" />{{ app.name }}
           </button>
 
           <button
@@ -109,6 +146,13 @@ watch(() => shell.openApps, updateOverflow, { flush: 'post' });
   @extend %hidden_scrollbar;
   padding: $space_2 $space_2 0;
   overflow-x: auto;
+  scroll-behavior: smooth;
+  // Keeps the tab brought in sight clear of the arrows laid over the edges.
+  scroll-padding-inline: $space_10;
+
+  @media (prefers-reduced-motion: reduce) {
+    scroll-behavior: auto;
+  }
 }
 
 .app_tabs_overflow {
@@ -167,6 +211,15 @@ watch(() => shell.openApps, updateOverflow, { flush: 'post' });
   }
 }
 
+.app_tab_dragged {
+  opacity: $opacity_dragged;
+}
+
+.app_tab_drop_target {
+  @include focus-ring;
+  outline-offset: -$focus_width;
+}
+
 .app_tab_open {
   @extend %button;
   padding-right: $space_10 + $space_4;
@@ -175,6 +228,7 @@ watch(() => shell.openApps, updateOverflow, { flush: 'post' });
   border-radius: inherit;
   background: transparent;
   white-space: nowrap;
+  user-select: none;
 
   &:hover:not(:disabled) {
     background: transparent;

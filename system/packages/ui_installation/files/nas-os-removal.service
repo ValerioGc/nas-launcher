@@ -1,0 +1,17 @@
+# Removal of the whole NAS, which keeps the data disks. Started by the launcher, which it removes. The
+# script checks the machine first, then goes on as nas-os-uninstall.service and is only followed here.
+
+[Unit]
+Description=nas-os: remove the NAS from this machine
+Documentation=https://github.com/ValerioGc/nas-launcher
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /usr/local/lib/nas-wizard/packages/uninstall.sh --yes
+TimeoutStartSec=30min
+
+NoNewPrivileges=yes
+PrivateTmp=no
+RestrictRealtime=yes
+LockPersonality=yes
+SystemCallArchitectures=native

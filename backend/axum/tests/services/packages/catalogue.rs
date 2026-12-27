@@ -6,7 +6,14 @@ fn the_standard_catalogue_keeps_categories_and_declares_initial_installation_sep
         "../../../../../system/packages/ui_installation/files/catalogue.json"
     ))
     .expect("catalogue");
+    let logos = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../system/packages/ui_installation/files/logos");
     for app in standard.apps {
+        assert!(
+            logos.join(format!("{}.svg", app.id)).is_file(),
+            "{} logo",
+            app.id
+        );
         let optional = matches!(
             app.id.as_str(),
             "nas-backup-manager"

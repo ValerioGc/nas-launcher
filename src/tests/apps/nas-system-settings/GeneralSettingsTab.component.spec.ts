@@ -20,6 +20,8 @@ const settings: GeneralSettings = {
   clockDate: false,
   clockPosition: 'top',
   clockFormat: 'h24',
+  glass: false,
+  glassLevel: 50,
   accent: '',
   background: {
     mode: 'gradient',
@@ -85,7 +87,7 @@ describe('general preferences', () => {
     setLocale('it');
   });
 
-  it('shows the clock in one place at a time, with date and position only on the desktop', async () => {
+  it('shows the clock in one place at a time, with the date in both and the position only on the desktop', async () => {
     const store = useSettingsStore();
     store.general = structuredClone(settings);
     vi.mocked(request).mockImplementation(async (_path, options) =>
@@ -116,7 +118,7 @@ describe('general preferences', () => {
 
     await input('header').setValue(true);
     expect(checked()).toEqual([false, true, true]);
-    expect(disabled()).toEqual([true, true, false]);
+    expect(disabled()).toEqual([false, true, false]);
 
     await wrapper.get('form').trigger('submit');
     await flushPromises();
@@ -131,6 +133,25 @@ describe('general preferences', () => {
     await wrapper.get('form').trigger('submit');
     await flushPromises();
     expect(store.general?.clock).toBe('off');
+    wrapper.unmount();
+  });
+
+  it('saves the glass effect, with a level only while it is on', async () => {
+    const store = useSettingsStore();
+    store.general = structuredClone(settings);
+    vi.mocked(request).mockImplementation(async (_path, options) =>
+      JSON.parse(String(options?.body)),
+    );
+    const wrapper = mount(GeneralSettingsTab);
+    const level = wrapper.get<HTMLInputElement>('[data-testid="settings_glass_level"]');
+    expect(level.element.disabled).toBe(true);
+
+    await wrapper.get('[data-testid="settings_glass_input"]').setValue(true);
+    expect(level.element.disabled).toBe(false);
+    await level.setValue(80);
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(store.general).toMatchObject({ glass: true, glassLevel: 80 });
     wrapper.unmount();
   });
 

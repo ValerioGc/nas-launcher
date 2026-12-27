@@ -2,6 +2,8 @@
 
 import { useClock } from '@/composables/useClock';
 
+const props = defineProps<{ showDate?: boolean }>();
+
 const { time, day } = useClock('short');
 
 </script>
@@ -10,7 +12,7 @@ const { time, day } = useClock('short');
   <div class="header_clock" data-testid="header_clock">
     <p class="header_clock_text">
       <span class="header_clock_time">{{ time }}</span>
-      <span class="header_clock_day">{{ day }}</span>
+      <span v-if="props.showDate" class="header_clock_day">{{ day }}</span>
     </p>
   </div>
 </template>

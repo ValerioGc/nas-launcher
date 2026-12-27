@@ -3,6 +3,7 @@
 import { computed, ref, watch } from 'vue';
 import { t, formatDate } from '@/i18n';
 import { useNotificationsStore } from '../store';
+import { LEVELS } from '../levels';
 import { noticeTitle } from '../text';
 import { useShellStore } from '@/stores/shellStore';
 import type { NotificationTone } from '../types';
@@ -10,27 +11,16 @@ import type { NotificationTone } from '../types';
 import deleteIcon from '@/assets/icons/navigation/delete.svg';
 import enterIcon from '@/assets/icons/navigation/enter.svg';
 import bell from '@/assets/icons/system/bell.svg';
-import infoIcon from '@/assets/icons/status/info.svg';
-import warningIcon from '@/assets/icons/status/warning.svg';
-import errorIcon from '@/assets/icons/status/error.svg';
 
 import CommonDropdown from '@/components/commons/CommonDropdown.vue';
 import CommonEmpty from '@/components/commons/CommonEmpty.vue';
 import CommonIcon from '@/components/commons/CommonIcon.vue';
 import CommonSegmented from '@/components/commons/CommonSegmented.vue';
 
-type Level = Extract<NotificationTone, 'info' | 'warning' | 'error'> | '';
-
-const LEVELS: { value: Level; label: string; icon: string }[] = [
-  { value: 'info', label: 'info', icon: infoIcon },
-  { value: 'warning', label: 'warning', icon: warningIcon },
-  { value: 'error', label: 'error', icon: errorIcon },
-];
-
 const notifications = useNotificationsStore();
 const shell = useShellStore();
 const open = ref(false);
-const level = ref<Level>('');
+const level = ref<NotificationTone | ''>('');
 
 const listed = computed(() =>
   level.value
@@ -44,9 +34,10 @@ watch(open, (isOpen) => {
   }
 });
 
+/** The application opens on the level chosen here. */
 function showAll() {
+  shell.open('nas-notification-manager', { query: level.value });
   open.value = false;
-  shell.open('nas-notification-manager');
 }
 
 </script>

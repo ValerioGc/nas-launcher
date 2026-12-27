@@ -85,22 +85,6 @@ fn file_scans_require_exactly_one_path_and_custom_at_least_one() {
 }
 
 #[test]
-fn reads_real_apt_progress_and_rejects_invalid_values() {
-    assert_eq!(
-        install_progress("dlstatus:1:20:Downloading\npmstatus:clamav:75.5:Unpacking"),
-        Some(75.5)
-    );
-    for text in [
-        "pmerror:x:90:failure",
-        "pmstatus:x:NaN:test",
-        "pmstatus:x:101:test",
-        "invalid",
-    ] {
-        assert_eq!(install_progress(text), None);
-    }
-}
-
-#[test]
 fn a_planned_scan_reports_how_far_it_is() {
     let mut report = Report::default();
     assert_eq!(scan_progress(&report), None);
@@ -145,6 +129,7 @@ async fn persists_settings_and_refuses_enabling_via_settings() {
         .is_err());
 
     assert!(forget_scanned(&db).await.is_err());
+    assert!(update_signatures(&db).await.is_err());
 }
 
 #[test]
@@ -171,4 +156,58 @@ fn lifecycle_configuration_is_opt_in_backward_compatible_and_validated() {
     object.remove("shutdownScan");
     let restored: Settings = serde_json::from_value(saved).expect("previous settings");
     assert!(!restored.boot_scan.enabled && !restored.shutdown_scan.enabled);
+}
+
+#[test]
+fn a_scan_task_counts_the_files_of_its_own_report() {
+    let mut operation = Operation {
+        phase: "scanning".into(),
+        started_at: 100,
+        ..Operation::default()
+    };
+    let mut report = Report {
+        updated_at: 99,
+        scanned: 50,
+        planned: 200,
+        ..Report::default()
+    };
+    let state = |operation: &Operation, report: &Report| task_state(SCAN_TASK, operation, report);
+    assert_eq!(state(&operation, &report), (String::new(), None));
+    report.updated_at = 100;
+    // Waiting for a scan left by an earlier launcher reads the same report.
+    for phase in ["scanning", "resuming"] {
+        operation.phase = phase.into();
+        assert_eq!(
+            state(&operation, &report),
+            ("scanned:50/200".into(), Some(25))
+        );
+    }
+    report.planned = 0;
+    assert_eq!(state(&operation, &report), ("scanned:50".into(), None));
+    assert_eq!(
+        task_state(UPDATE_TASK, &operation, &report),
+        (String::new(), None)
+    );
+}
+
+#[test]
+fn a_step_left_by_an_earlier_operation_is_not_shown() {
+    let step = OperationStep {
+        kind: OperationStepKind::Verify,
+        name: Some("daily".into()),
+        progress: None,
+    };
+    assert_eq!(step.label(), "verify:daily");
+    let operation = Operation {
+        started_at: 100,
+        ..Operation::default()
+    };
+    let mut report = Report {
+        updated_at: 99,
+        step: Some(step.clone()),
+        ..Report::default()
+    };
+    assert_eq!(signature_step(&operation, &report), None);
+    report.updated_at = 100;
+    assert_eq!(signature_step(&operation, &report), Some(step));
 }

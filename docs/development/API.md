@@ -82,8 +82,10 @@ refused. `general` holds:
 - `theme`, `language`, `createShortcut`, and `accent`: `#RRGGBB`, or empty to keep the accent of
   the theme.
 - `desktopIconSize`: `small`, `medium`, `large`, `xlarge`; `clock`: `off`, `desktop`, `header`;
-  `clockDate`: whether the clock of the desktop shows the date too; `clockPosition`: `top`,
+  `clockDate`: whether the clock shows the date too; `clockPosition`: `top`,
   `bottomRight`; `clockFormat`: `h24`, `h12`.
+- `glass`: whether the desktop shows through the windows; `glassLevel`: 10–100, a share of the most
+  that keeps the texts readable with the theme and the background in use.
 - `background.mode`: `image` or `gradient`; `background.image`: one of the local
   `/wallpapers/*.svg` files, listed once in the backend and offered by the interface.
 - `background.blur`: 0–30; `intensity`: 0–100; `color`: hexadecimal `#RRGGBB`.

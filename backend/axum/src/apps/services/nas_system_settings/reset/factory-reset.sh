@@ -52,7 +52,7 @@ fi
 busy=$(systemctl list-units --plain --no-legend --state=active,activating,deactivating,reloading \
   'nas-os-update.service' 'nas-os-update-verify.service' 'nas-os-apt@*.service' 'nas-os-app-packages@*.service' \
   'nas-os-storage-initialize.service' 'nas-os-storage-rename.service' 'nas-os-storage-eject.service' \
-  'nas-os-storage-crypt@*.service' 'nas-os-cipher@*.service')
+  'nas-os-storage-crypt@*.service' 'nas-os-cipher@*.service' 'nas-os-uninstall.service')
 [[ -z $busy ]] || fail 'wait for NAS updates, package installation, disk or encryption engine operations before resetting'
 # A check after an update would put the previous version back in the middle of the reset.
 [[ ! -e $PENDING_UPDATE ]] || fail 'an update waits for its check after the restart, restart the NAS first, nothing was removed'

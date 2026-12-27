@@ -44,6 +44,8 @@ beforeEach(() => {
       disconnect = resize.disconnect;
     },
   );
+  Element.prototype.scrollIntoView = vi.fn();
+  Element.prototype.setPointerCapture = vi.fn();
   sessionStorage.clear();
   document.documentElement.dataset.theme = 'light';
   document.documentElement.lang = 'it';
@@ -332,6 +334,42 @@ describe('multiple app views', () => {
     );
     expect(tabs.find('[data-testid="app_tab_ext"]').exists()).toBe(false);
     tabs.unmount();
+  });
+
+  it('brings the open tab in sight and reorders them without touching the open pages', async () => {
+    const apps = useAppsStore();
+    const store = useShellStore();
+    apps.installed = ['c', 'ext', 'a'].map((id) => ({ id, name: id, info: '', system: false }));
+    store.open('c');
+    store.open('ext');
+    const host = mount(AppHost);
+    const tabs = mount(AppTabs, { attachTo: document.body });
+    store.open('a');
+    await flushPromises();
+    const tab = (id: string) => tabs.get(`[data-drag-id="${id}"]`);
+    const reveal = vi.mocked(Element.prototype.scrollIntoView);
+    expect(reveal.mock.contexts.at(-1)).toBe(tab('a').element);
+
+    const panels = [...host.element.children];
+    document.elementFromPoint = () => tab('c').element;
+    const press = (type: string, x: number) =>
+      new PointerEvent(type, { bubbles: true, button: 0, clientX: x, clientY: 0 });
+    tab('a').get('button').element.dispatchEvent(press('pointerdown', 90));
+    globalThis.dispatchEvent(press('pointermove', 10));
+    await flushPromises();
+    expect(tab('a').classes()).toContain('app_tab_dragged');
+    expect(tab('c').classes()).toContain('app_tab_drop_target');
+    globalThis.dispatchEvent(press('pointerup', 10));
+    store.showDesktop();
+    await tab('a').get('button').trigger('click');
+    expect(store.openApps.map((app) => app.id)).toEqual(['a', 'c', 'ext']);
+    expect(store.activeId).toBeNull();
+    expect([...host.element.children]).toEqual(panels);
+
+    await tab('a').get('button').trigger('keydown', { key: 'ArrowRight', altKey: true });
+    expect(store.openApps.map((app) => app.id)).toEqual(['c', 'a', 'ext']);
+    tabs.unmount();
+    host.unmount();
   });
 
   it('indicates tabs hidden on either side and updates after scrolling and resizing', async () => {

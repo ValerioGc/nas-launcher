@@ -25,7 +25,7 @@ describe('settings application', () => {
       'Rete',
       'Alimentazione',
       'Aggiornamenti',
-      'Configurazione e ripristino',
+      'Ripristino',
     ]);
     for (const button of wrapper.findAll('.app_sections_nav button')) {
       expect(button.find('[data-testid="common_icon"]').exists()).toBe(true);

@@ -3,8 +3,8 @@
 import { t } from '@/i18n';
 
 import ConfigTransfer from '../ConfigTransfer.vue';
-import FactoryReset from '../FactoryReset.vue';
 import SettingsTabLayout from '../SettingsTabLayout.vue';
+import SystemReset from '../SystemReset.vue';
 
 </script>
 
@@ -14,6 +14,8 @@ import SettingsTabLayout from '../SettingsTabLayout.vue';
 
     <ConfigTransfer />
 
-    <FactoryReset />
+    <SystemReset action="factoryReset" />
+
+    <SystemReset action="removal" />
   </SettingsTabLayout>
 </template>

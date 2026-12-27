@@ -223,13 +223,6 @@ onMounted(() => {
               testid="settings_clock_desktop"
               @update:model-value="showClock('desktop', $event)"
             />
-            <CommonSwitch
-              v-model="draft.clockDate"
-              class="clock_detail"
-              :label="t('clockDate')"
-              :disabled="draft.clock !== 'desktop'"
-              testid="settings_clock_date"
-            />
             <div class="clock_detail clock_option">
               <span class="clock_option_label">{{ t('clockPosition') }}</span>
               <CommonSegmented
@@ -245,6 +238,12 @@ onMounted(() => {
               :label="t('clockHeader')"
               testid="settings_clock_header"
               @update:model-value="showClock('header', $event)"
+            />
+            <CommonSwitch
+              v-model="draft.clockDate"
+              :label="t('clockDate')"
+              :disabled="draft.clock === 'off'"
+              testid="settings_clock_date"
             />
             <div class="clock_option">
               <span class="clock_option_label">{{ t('clockFormat') }}</span>
@@ -277,6 +276,29 @@ onMounted(() => {
           </div>
           <p class="muted accent_hint">{{ t('accentHint') }}</p>
         </div>
+
+        <fieldset class="settings_field settings_full choice_group">
+          <legend>{{ t('windowGlass') }}</legend>
+          <div class="glass_choices">
+            <CommonSwitch v-model="draft.glass" :label="t('glassEffect')" testid="settings_glass" />
+            <label class="settings_field range_field">
+              <span class="range_label">
+                {{ t('intensity') }} <output>{{ draft.glassLevel }}%</output>
+              </span>
+              <input
+                v-model.number="draft.glassLevel"
+                name="glass_level"
+                type="range"
+                min="10"
+                max="100"
+                step="5"
+                :disabled="!draft.glass"
+                data-testid="settings_glass_level"
+              />
+            </label>
+            <p class="muted">{{ t('glassHint') }}</p>
+          </div>
+        </fieldset>
       </div>
 
       <section class="app_panel settings_group">
@@ -481,6 +503,15 @@ onMounted(() => {
   @extend %stack;
   align-items: flex-start;
   gap: $space_3;
+}
+
+.glass_choices {
+  @extend %stack;
+  gap: $space_3;
+
+  .settings_field {
+    max-width: $preview_height * 2;
+  }
 }
 
 .clock_detail {

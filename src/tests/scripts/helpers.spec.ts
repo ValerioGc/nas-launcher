@@ -1669,6 +1669,11 @@ case $1 in
   purge) grep -vxF -- "$name" ${JSON.stringify(dpkg)} > ${JSON.stringify(`${dpkg}.new`)}; mv ${JSON.stringify(`${dpkg}.new`)} ${JSON.stringify(dpkg)} ;;
 esac`,
     );
+    fakeCommand(
+      temp.path,
+      'systemctl',
+      `printf 'systemctl %s\\n' "$*" >> ${JSON.stringify(calls)}`,
+    );
     const restore = fakeCommand(temp.path, 'restore-system', 'exit 0');
     const result = run(HELPERS.packages, {
       args: [id],
@@ -1742,6 +1747,15 @@ done
     expect(installed.record).toBe('clamav\nclamav-freshclam\n');
     expect(installed.calls).toContain('-o APT::Status-Fd=3 -- clamav');
     expect(installed.calls).toContain('-o APT::Status-Fd=3 -- clamav-freshclam');
+    expect(installed.calls.split('\n').map((line) => line.replace(/ -q .* -- /, ' '))).toEqual(
+      ['clamav', 'clamav-freshclam']
+        .flatMap((name) => [
+          'systemctl mask --runtime --quiet -- clamav-freshclam-once.timer clamav-freshclam-once.service',
+          `install ${name}`,
+          'systemctl unmask --runtime --quiet -- clamav-freshclam-once.timer clamav-freshclam-once.service',
+        ])
+        .concat(''),
+    );
   });
 });
 

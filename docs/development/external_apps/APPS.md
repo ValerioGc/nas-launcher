@@ -873,8 +873,8 @@ application on a socket, opened at `/apps/fileExplorer/`.
 Only the registered `nas-security-center` frame can request `antivirus-status`,
 `antivirus-enable` (`{ enabled }`), `antivirus-settings` (the settings document),
 `antivirus-scan` (`{ kind: 'full' | 'quick' | 'file' | 'custom', paths: string[], skipUnchanged?:
-boolean }`), `antivirus-quarantine`, `antivirus-restore`, `antivirus-delete` (`{ id }`) and
-`antivirus-forget`. Requests use the
+boolean }`), `antivirus-quarantine`, `antivirus-restore`, `antivirus-delete` (`{ id }`),
+`antivirus-forget` and `antivirus-update`. Requests use the
 existing `{ nas: 1, type, requestId, payload }` envelope and `<type>-result` reply.
 The shell validates them and uses its authenticated launcher client. Paths are absolute NAS
 paths; the existing Explorer picker remains limited to NAS storage.

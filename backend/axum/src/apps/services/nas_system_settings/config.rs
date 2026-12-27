@@ -60,6 +60,10 @@ pub struct GeneralConfig {
     pub clock_format: ClockFormat,
     #[serde(default)]
     pub accent: String,
+    #[serde(default)]
+    pub glass: bool,
+    #[serde(default = "super::default_glass_level")]
+    pub glass_level: u8,
     pub background: Background,
 }
 
@@ -204,6 +208,8 @@ pub async fn export(db: &SqlitePool, apps: &[String]) -> Result<Config, ApiFailu
             clock_position: general.clock_position,
             clock_format: general.clock_format,
             accent: general.accent,
+            glass: general.glass,
+            glass_level: general.glass_level,
             background: general.background,
         },
         access: super::load_access(db).await?,
@@ -308,6 +314,8 @@ fn validate(config: &Config, name: String) -> Result<Checked, ApiFailure> {
         clock_position: config.general.clock_position,
         clock_format: config.general.clock_format,
         accent: config.general.accent.clone(),
+        glass: config.general.glass,
+        glass_level: config.general.glass_level,
         background: config.general.background.clone(),
     };
     general.validate()?;

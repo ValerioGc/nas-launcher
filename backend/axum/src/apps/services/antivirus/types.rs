@@ -239,6 +239,9 @@ pub struct Report {
     pub quarantine: Vec<QuarantineEntry>,
     pub error: Option<String>,
     pub operation_error: Option<String>,
+    /// The step of a signature update that is running.
+    #[serde(default)]
+    pub step: Option<OperationStep>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -266,6 +269,8 @@ pub enum Job {
     Delete {
         id: String,
     },
+    /// Downloads the signatures now, without waiting for the periodic update.
+    Update,
     /// Clears cached clean results so the next quick scan checks every file.
     Forget,
 }
@@ -281,12 +286,59 @@ pub struct EntryRequest {
     pub id: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum OperationStepKind {
+    Download,
+    Unpack,
+    Configure,
+    Signatures,
+    Verify,
+    Settings,
+}
+
+impl OperationStepKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Download => "download",
+            Self::Unpack => "unpack",
+            Self::Configure => "configure",
+            Self::Signatures => "signatures",
+            Self::Verify => "verify",
+            Self::Settings => "settings",
+        }
+    }
+}
+
+/// What an operation is doing now.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ToSchema)]
+pub struct OperationStep {
+    pub kind: OperationStepKind,
+    /// The package, the signature database or the file being downloaded out of the total.
+    pub name: Option<String>,
+    /// How far this step alone is, when it is known.
+    pub progress: Option<f64>,
+}
+
+impl OperationStep {
+    /// The kind, with the name after a colon. The interface turns it into a text.
+    pub fn label(&self) -> String {
+        match &self.name {
+            Some(name) => format!("{}:{name}", self.kind.as_str()),
+            None => self.kind.as_str().to_owned(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Default, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Operation {
     pub phase: String,
     pub progress: Option<f64>,
+    pub step: Option<OperationStep>,
     pub error: Option<String>,
+    #[serde(skip)]
+    pub started_at: i64,
 }
 #[derive(Serialize, ToSchema)]
 pub struct Status {

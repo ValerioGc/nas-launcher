@@ -2,6 +2,7 @@ import { mount, flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import NotificationManager from '@/apps/nas-notification-manager/NotificationManager.vue';
+import { useShellStore } from '@/stores/shellStore';
 import { request } from '@/api/client';
 import { setLocale } from '@/i18n';
 import type { AppNotification } from '@/apps/nas-notification-manager/types';
@@ -114,6 +115,28 @@ describe('notification manager', () => {
     ).toBe('');
     expect(lastQuery()).toBe('/notifications?limit=500');
     again.unmount();
+  });
+
+  it('opens on the level chosen in the menu, also when it is already open', async () => {
+    answer([backup], ['nas-backup-manager']);
+    const shell = useShellStore();
+    shell.launchQuery = 'success';
+    const wrapper = mount(NotificationManager);
+    await flushPromises();
+    const pressed = () => wrapper.get('[aria-pressed="true"]').attributes('data-testid');
+    expect(pressed()).toBe('notifications_tone_success');
+    expect(lastQuery()).toBe('/notifications?limit=500&tone=success');
+
+    await wrapper.get('[data-testid="notifications_source"]').setValue('nas-backup-manager');
+    shell.launchQuery = 'error';
+    await flushPromises();
+    expect(pressed()).toBe('notifications_tone_error');
+    expect(lastQuery()).toBe('/notifications?limit=500&tone=error');
+
+    shell.launchQuery = 'unknown';
+    await flushPromises();
+    expect(pressed()).toBe('notifications_tone_error');
+    wrapper.unmount();
   });
 
   it('clears every filter at once and says how many rows matched', async () => {

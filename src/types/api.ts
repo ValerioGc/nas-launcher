@@ -660,6 +660,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/antivirus/signatures/update': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Downloads the signatures now, without waiting for the periodic update */
+    post: operations['postAntivirusSignaturesUpdate'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/antivirus/scanned/forget': {
     parameters: {
       query?: never;
@@ -1361,6 +1378,24 @@ export interface paths {
     put?: never;
     /** Resets the NAS and starts the wizard again. The gateway checks the password first. */
     post: operations['postSystemReset'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/system/removal': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Whether the whole NAS can be removed here */
+    get: operations['getSystemRemoval'];
+    put?: never;
+    /** Removes the NAS from the machine, data disks excluded. The gateway checks the password first. */
+    post: operations['postSystemRemoval'];
     delete?: never;
     options?: never;
     head?: never;
@@ -2272,11 +2307,18 @@ export interface components {
       createShortcut: boolean;
       desktopIconSize?: components['schemas']['DesktopIconSize'];
       clock?: components['schemas']['ClockPlace'];
-      /** @description Whether the clock of the desktop shows the date under the time. */
+      /** @description Whether the clock shows the date under the time, wherever it is. */
       clockDate?: boolean;
       clockPosition?: components['schemas']['ClockPosition'];
       clockFormat?: components['schemas']['ClockFormat'];
       accent?: string;
+      /** @description Whether the desktop shows through the windows of the applications, blurred. */
+      glass?: boolean;
+      /**
+       * Format: int32
+       * @description How much, from 10 to 100, as a share of what keeps the texts readable.
+       */
+      glassLevel?: number;
       background: components['schemas']['Background'];
     };
     /** @description The general settings without the name of the NAS, which stays the one of the machine. */
@@ -2291,6 +2333,9 @@ export interface components {
       clockPosition?: components['schemas']['ClockPosition'];
       clockFormat?: components['schemas']['ClockFormat'];
       accent?: string;
+      glass?: boolean;
+      /** Format: int32 */
+      glassLevel?: number;
       background: components['schemas']['Background'];
     };
     /** @description Service state returned by the health check. */
@@ -2512,6 +2557,19 @@ export interface components {
       durationMs: number;
       outcome: string;
     };
+    /** @description What an operation is doing now. */
+    OperationStep: {
+      kind: components['schemas']['OperationStepKind'];
+      /** @description The package, the signature database or the file being downloaded out of the total. */
+      name?: string | null;
+      /**
+       * Format: double
+       * @description How far this step alone is, when it is known.
+       */
+      progress?: number | null;
+    };
+    /** @enum {string} */
+    OperationStepKind: 'download' | 'unpack' | 'configure' | 'signatures' | 'verify' | 'settings';
     /** @description The applications on the desktop in the order they are shown, first to last. */
     Order: {
       order: components['schemas']['ShortcutOrder'][];
@@ -2676,6 +2734,7 @@ export interface components {
       quarantine: components['schemas']['QuarantineEntry'][];
       error?: string | null;
       operationError?: string | null;
+      step?: components['schemas']['OperationStep'] | null;
     };
     /** @description Storage request submitted by the launcher to the privileged helper. */
     Request:
@@ -2739,19 +2798,19 @@ export interface components {
       maxMs: number;
     };
     /**
-     * @description Why the NAS cannot be reset here.
+     * @description Why the NAS cannot be reset or removed here.
      * @enum {string}
      */
     ResetBlock: 'disabled' | 'noWizard' | 'noOriginalState';
-    /** @description Whether the NAS can be reset here, why not when it cannot, and how a requested reset goes. */
+    /** @description Whether the NAS can be reset or removed here, why not when it cannot, and how a request goes. */
     ResetState: {
       available: boolean;
       reason?: components['schemas']['ResetBlock'] | null;
-      /** @description The reset unit is running. */
+      /** @description The unit is running. */
       running: boolean;
       /**
-       * @description The reset this launcher started stopped before it removed anything, the journal of the
-       *     unit says why.
+       * @description The run this launcher started stopped before it removed anything, the journal of the unit
+       *     says why.
        */
       failed: boolean;
     };
@@ -4910,6 +4969,42 @@ export interface operations {
       };
     };
   };
+  postAntivirusSignaturesUpdate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The request was refused */
+      '4XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description The launcher or the machine could not answer */
+      '5XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
   postAntivirusScannedForget: {
     parameters: {
       query?: never;
@@ -6854,6 +6949,96 @@ export interface operations {
         content?: never;
       };
       /** @description the reset is not possible here */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The request was refused */
+      '4XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description The launcher or the machine could not answer */
+      '5XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getSystemRemoval: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ResetState'];
+        };
+      };
+      /** @description The request was refused */
+      '4XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description The launcher or the machine could not answer */
+      '5XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  postSystemRemoval: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ResetState'];
+        };
+      };
+      /** @description the password was not confirmed by the gateway */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description the removal is not possible here */
       503: {
         headers: {
           [name: string]: unknown;

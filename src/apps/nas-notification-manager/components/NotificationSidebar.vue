@@ -2,23 +2,14 @@
 
 import { t } from '@/i18n';
 import { useNotificationsStore } from '../store';
+import { LEVELS } from '../levels';
 import { sourceLabel } from '../text';
 import CommonIcon from '@/components/commons/CommonIcon.vue';
 import bellIcon from '@/assets/icons/system/bell.svg';
-import infoIcon from '@/assets/icons/status/info.svg';
-import successIcon from '@/assets/icons/status/success.svg';
-import warningIcon from '@/assets/icons/status/warning.svg';
-import errorIcon from '@/assets/icons/status/error.svg';
 
 const notifications = useNotificationsStore();
 
-const LEVELS = [
-  { tone: '', label: 'all', icon: bellIcon },
-  { tone: 'info', label: 'info', icon: infoIcon },
-  { tone: 'success', label: 'success', icon: successIcon },
-  { tone: 'warning', label: 'warning', icon: warningIcon },
-  { tone: 'error', label: 'error', icon: errorIcon },
-] as const;
+const filters = [{ value: '', label: 'all', icon: bellIcon }, ...LEVELS];
 
 </script>
 
@@ -26,13 +17,13 @@ const LEVELS = [
   <aside class="notifications_sidebar" :aria-label="t('filters')">
     <nav class="notifications_levels" :aria-label="t('level')">
       <button
-        v-for="level in LEVELS"
+        v-for="level in filters"
         :key="level.label"
         type="button"
-        :aria-pressed="notifications.tone === level.tone"
+        :aria-pressed="notifications.tone === level.value"
         :disabled="!notifications.hasNotifications"
         :data-testid="`notifications_tone_${level.label}`"
-        @click="notifications.tone = level.tone"
+        @click="notifications.tone = level.value"
       >
         <CommonIcon :src="level.icon" size="small" />
         {{ t(level.label) }}

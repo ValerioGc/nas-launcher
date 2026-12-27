@@ -119,4 +119,5 @@ export const ANTIVIRUS_CALLS: Record<AntivirusRequest, (payload: unknown) => Cal
   'antivirus-restore': entry('restore'),
   'antivirus-delete': entry('delete'),
   'antivirus-forget': () => () => request('/antivirus/scanned/forget', { method: 'POST' }),
+  'antivirus-update': () => () => request('/antivirus/signatures/update', { method: 'POST' }),
 };

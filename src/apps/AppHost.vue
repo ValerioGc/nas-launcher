@@ -16,6 +16,10 @@ const shell = useShellStore();
 // The main page shares its bridge with the widgets
 const bridge = inject(APP_BRIDGE, null) ?? useAppBridge();
 const picker = bridge.picker;
+// Moving a frame in the page loads it again, so the order of the tabs is left out of here.
+const hosted = computed(() =>
+  [...shell.openApps].sort((left, right) => (left.id < right.id ? -1 : 1)),
+);
 const modal = computed(() => apps.apps.find((app) => app.id === shell.modalId));
 
 const PROBE_MS = 8000;
@@ -151,7 +155,7 @@ function retry(id: string) {
 <template>
   <div v-show="shell.activeId" class="app_host" data-testid="app_host">
     <div
-      v-for="app in shell.openApps"
+      v-for="app in hosted"
       v-show="shell.activeId === app.id"
       :key="app.id"
       class="app_host_panel"
@@ -244,6 +248,14 @@ function retry(id: string) {
 .app_host {
   position: absolute;
   inset: 0;
+
+  // On a layer of its own, since a blurred parent would hold the fixed elements of the windows.
+  :root[data-glass='true'] &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    backdrop-filter: blur($glass_blur);
+  }
 
   &_panel {
     @extend %full_wh;

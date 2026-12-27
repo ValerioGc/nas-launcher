@@ -9,6 +9,8 @@ readonly REQUESTS=${NAS_APP_PACKAGES_DIR:-/var/lib/nas-os/app-packages}
 readonly RECORD=${NAS_APP_PACKAGES_RECORD:-/var/lib/nas-os-app-packages/installed}
 readonly INSTALLABLE=(msmtp clamav clamav-freshclam 7zip samba syncthing cifs-utils)
 export DEBIAN_FRONTEND=noninteractive
+# Second updater of clamav-freshclam. Apt would wait for its download, which the base firewall blocks.
+readonly SINGLE_UPDATES=(clamav-freshclam-once.timer clamav-freshclam-once.service)
 readonly LOCK_WAIT=(-o DPkg::Lock::Timeout=300)
 
 fail() {
@@ -69,7 +71,12 @@ if [[ -f $REQUESTS/$id ]]; then
       progress="$(dirname "$RECORD")/antivirus-install.progress"
       rm -f -- "$progress"
       install -m 0644 -o root -g root /dev/null "$progress"
-      apt-get install -q -y --no-install-recommends "${LOCK_WAIT[@]}" -o APT::Status-Fd=3 -- "$name" 3>"$progress" || fail "apt-get could not install $name"
+      systemctl mask --runtime --quiet -- "${SINGLE_UPDATES[@]}" || true
+      # The launcher reads the English descriptions of the steps.
+      status=0
+      LC_ALL=C.UTF-8 apt-get install -q -y --no-install-recommends "${LOCK_WAIT[@]}" -o APT::Status-Fd=3 -- "$name" 3>"$progress" || status=$?
+      systemctl unmask --runtime --quiet -- "${SINGLE_UPDATES[@]}" || true
+      ((status == 0)) || fail "apt-get could not install $name"
     else
       apt-get install -q -y --no-install-recommends "${LOCK_WAIT[@]}" -- "$name" || fail "apt-get could not install $name"
     fi

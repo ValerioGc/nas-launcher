@@ -16,7 +16,10 @@ phone the tabs are laid out on two rows and the fields in one column.
 `store.ts` keeps the general preferences the backend confirmed; the forms do not change the applied
 theme before the save. `background.ts` builds the style from bounded values and local images, and
 works out the inks of the desktop labels and of the clock from the background under each of them, so
-that they stay readable.
+that they stay readable. `glass.ts` turns the transparency level into the opacity of the windows. The
+lowest one keeps every text of the theme at a contrast of 4.5 over the darkest and the lightest colour
+of the background, so a new wallpaper needs its `extremes` in `background.ts`. The applications
+receive it as `windowOpacity` in their context.
 
 GET/PUT `/api/settings/general` and `/power`, the network on `/api/network`, updates on
 `/api/system/updates` and `/api/launcher/updates`, the account on the routes of the gateway. The access
@@ -27,9 +30,11 @@ launcher itself. The network section reads, scans and joins for real. The power 
 by the scheduler in the backend, and the updates are installed by root units. Each of them needs its
 `NAS_*_MODE=real` switch. SSH is managed from nas-security-center.
 
-The Configuration and factory reset tab (`RecoverySettingsTab.vue`, the last one) holds the export and
-import of the configuration (`ConfigTransfer.vue`, `/api/system/config`) and the reset that brings the
-NAS back to the wizard (`FactoryReset.vue`, `/api/system/reset`). Both ask for the account password.
+The Reset tab (`RecoverySettingsTab.vue`, the last one) holds the export and import of the
+configuration (`ConfigTransfer.vue`, `/api/system/config`), then two `SystemReset.vue`. One brings the
+NAS back to the wizard (`/api/system/reset`), the other removes it from the machine
+(`/api/system/removal`). `resetActions.ts` holds what changes between the two. All of them ask for the
+account password.
 
 The Updates tab shows `components/LauncherUpdates.vue` first, with the current and available
 versions and its own GET/POST `/api/launcher/updates` for the launcher software. Underneath are the

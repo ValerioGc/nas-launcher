@@ -5,7 +5,8 @@ import { t } from '@/i18n';
 import { request } from '@/api/client';
 import { CONFIRMATION_HEADER, confirmPassword } from '@/api/gateway';
 import { usePolling } from '@/composables/usePolling';
-import type { ResetState } from '../types/reset';
+import { RESET_ACTIONS } from '../resetActions';
+import type { ResetAction, ResetState } from '../types/reset';
 
 import AlertBanner from '@/components/alerts/AlertBanner.vue';
 import CommonModal from '@/components/commons/CommonModal.vue';
@@ -13,17 +14,13 @@ import CommonPasswordInput from '@/components/commons/CommonPasswordInput.vue';
 import CommonSpinner from '@/components/commons/CommonSpinner.vue';
 import { passwordFailure } from '../passwordFailure';
 
+const props = defineProps<{ action: ResetAction }>();
 const open = defineModel<boolean>({ required: true });
 
 const POLL_MS = 2000;
-const REMOVED = [
-  'factoryResetAccount',
-  'factoryResetApps',
-  'factoryResetTerminal',
-  'factoryResetSettings',
-] as const;
+const { path, testid, removed, wizard } = RESET_ACTIONS[props.action];
 
-type Phase = 'confirm' | 'sending' | 'resetting' | 'refused';
+type Phase = 'confirm' | 'sending' | 'running' | 'refused';
 
 const phase = ref<Phase>('confirm');
 const password = ref('');
@@ -47,12 +44,12 @@ async function reset() {
   phase.value = 'sending';
   try {
     const code = await confirmPassword(password.value);
-    await request<ResetState>('/system/reset', {
+    await request<ResetState>(path, {
       method: 'POST',
       body: '{}',
       headers: { [CONFIRMATION_HEADER]: code },
     });
-    phase.value = 'resetting';
+    phase.value = 'running';
   } catch (error) {
     failure.value = passwordFailure(error);
     phase.value = 'confirm';
@@ -73,10 +70,10 @@ async function waitForWizard() {
   }
 }
 
-/** Once the reset goes on the launcher stops, so only an answer that says it failed counts. */
+/** Once the work goes on the launcher stops, so only an answer that says it failed counts. */
 async function checkReset() {
   try {
-    const answer = await fetch('/api/system/reset', { signal: AbortSignal.timeout(POLL_MS) });
+    const answer = await fetch(`/api${path}`, { signal: AbortSignal.timeout(POLL_MS) });
     const state: unknown = answer.ok ? await answer.json() : null;
     if (typeof state === 'object' && state !== null && 'failed' in state && state.failed === true) {
       phase.value = 'refused';
@@ -88,8 +85,10 @@ async function checkReset() {
 
 usePolling(
   () => {
-    if (phase.value === 'resetting') {
-      waitForWizard();
+    if (phase.value === 'running') {
+      if (wizard) {
+        waitForWizard();
+      }
       checkReset();
     }
   },
@@ -99,78 +98,81 @@ usePolling(
 </script>
 
 <template>
-  <CommonModal v-model="shown" :title="t('factoryResetTitle')" :hide-close-button="!closable">
+  <CommonModal v-model="shown" :title="t(`${action}Title`)" :hide-close-button="!closable">
     <AlertBanner
       v-if="phase === 'refused'"
       tone="error"
       aria-live="polite"
-      data-testid="factory_reset_refused"
+      :data-testid="`${testid}_refused`"
     >
-      {{ t('factoryResetRefused') }}
+      {{ t(`${action}Refused`) }}
     </AlertBanner>
 
-    <div v-else-if="phase === 'resetting'" class="factory_reset_waiting" aria-live="polite">
+    <div v-else-if="phase === 'running'" class="system_reset_waiting" aria-live="polite">
       <CommonSpinner size="small" compact />
-      <p data-testid="factory_reset_running">{{ t('factoryResetRunning') }}</p>
+      <p :data-testid="`${testid}_running`">{{ t(`${action}Running`) }}</p>
     </div>
 
     <form
       v-else
-      id="factory_reset_form"
+      :id="`${testid}_form`"
       class="app_stack"
-      data-testid="factory_reset_form"
+      :data-testid="`${testid}_form`"
       @submit.prevent="reset"
     >
-      <p class="muted">{{ t('factoryResetIntro') }}</p>
-      <AlertBanner tone="warning" :title="t('factoryResetRemoves')">
-        <ul class="factory_reset_list">
-          <li v-for="key in REMOVED" :key="key">{{ t(key) }}</li>
+      <p class="muted">{{ t(`${action}Intro`) }}</p>
+      <AlertBanner tone="warning" :title="t(`${action}Removes`)">
+        <ul class="system_reset_list">
+          <li v-for="key in removed" :key="key">{{ t(key) }}</li>
         </ul>
       </AlertBanner>
+      <AlertBanner v-if="action === 'removal'" tone="warning">
+        {{ t('removalNetwork') }}
+      </AlertBanner>
       <AlertBanner tone="info" :title="t('factoryResetKeepsTitle')">
-        {{ t('factoryResetKeeps') }}
+        {{ t(`${action}Keeps`) }}
       </AlertBanner>
 
-      <div class="factory_reset_field">
-        <label for="factory_reset_password">{{ t('accountPassword') }}</label>
+      <div class="system_reset_field">
+        <label :for="`${testid}_password`">{{ t('accountPassword') }}</label>
         <CommonPasswordInput
-          id="factory_reset_password"
+          :id="`${testid}_password`"
           v-model="password"
           username=""
           required
           maxlength="128"
-          aria-describedby="factory_reset_password_note"
+          :aria-describedby="`${testid}_password_note`"
           :disabled="phase === 'sending'"
-          data-testid="factory_reset_password"
+          :data-testid="`${testid}_password`"
         />
-        <small id="factory_reset_password_note" class="muted">
-          {{ t('factoryResetPasswordNote') }}
+        <small :id="`${testid}_password_note`" class="muted">
+          {{ t(`${action}PasswordNote`) }}
         </small>
       </div>
 
-      <AlertBanner v-if="failure" tone="error" compact data-testid="factory_reset_failed">
+      <AlertBanner v-if="failure" tone="error" compact :data-testid="`${testid}_failed`">
         {{ failure }}
       </AlertBanner>
     </form>
 
     <template v-if="phase === 'refused'" #footer>
-      <button type="button" data-testid="factory_reset_close" @click="shown = false">
+      <button type="button" :data-testid="`${testid}_close`" @click="shown = false">
         {{ t('close') }}
       </button>
     </template>
-    <template v-else-if="phase !== 'resetting'" #footer>
+    <template v-else-if="phase !== 'running'" #footer>
       <button type="button" :disabled="phase === 'sending'" @click="open = false">
         {{ t('cancel') }}
       </button>
       <button
         type="submit"
-        form="factory_reset_form"
+        :form="`${testid}_form`"
         class="danger"
         :disabled="!password || phase === 'sending'"
-        data-testid="factory_reset_confirm"
+        :data-testid="`${testid}_confirm`"
       >
         <CommonSpinner v-if="phase === 'sending'" size="small" compact />
-        {{ t('factoryResetConfirm') }}
+        {{ t(`${action}Confirm`) }}
       </button>
     </template>
   </CommonModal>
@@ -178,12 +180,12 @@ usePolling(
 
 <style scoped lang="scss">
 
-.factory_reset_list {
+.system_reset_list {
   @extend %bullet_list;
   --bullet-tone: var(--alert-tone);
 }
 
-.factory_reset_field {
+.system_reset_field {
   display: grid;
   gap: $space_2;
 
@@ -192,7 +194,7 @@ usePolling(
   }
 }
 
-.factory_reset_waiting {
+.system_reset_waiting {
   @extend %fx_base;
   gap: $space_3;
 }

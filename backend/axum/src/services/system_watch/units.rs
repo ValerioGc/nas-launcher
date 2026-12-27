@@ -20,7 +20,7 @@ const KINDS: [&str; 6] = [
     ".timer",
 ];
 /// The helpers that run for a request. Whoever asked is already told why it failed.
-const ON_REQUEST: [&str; 21] = [
+const ON_REQUEST: [&str; 23] = [
     "nas-os-antivirus.service",
     "nas-os-antivirus-lifecycle.service",
     "nas-os-app-packages@",
@@ -31,6 +31,7 @@ const ON_REQUEST: [&str; 21] = [
     "nas-os-hostname.service",
     "nas-os-performance@",
     "nas-os-process@",
+    "nas-os-removal.service",
     "nas-os-reset.service",
     "nas-os-storage-crypt@",
     "nas-os-storage-eject.service",
@@ -39,6 +40,7 @@ const ON_REQUEST: [&str; 21] = [
     "nas-os-storage-smart.service",
     "nas-os-terminal@",
     "nas-os-token.service",
+    "nas-os-uninstall.service",
     "nas-os-update.service",
     "nas-os-update-verify.service",
     "nas-os-wake.service",

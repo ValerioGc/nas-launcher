@@ -15,7 +15,8 @@ describe('label readability', () => {
     expect(channels('#ff8000')).toEqual([255, 128, 0]);
     expect(channels(' #FF8000 ')).toEqual([255, 128, 0]);
     expect(channels('rosso')).toEqual([0, 0, 0]);
-    expect(channels('#fff')).toEqual([0, 0, 0]);
+    expect(channels('#1af')).toEqual([17, 170, 255]);
+    expect(channels('#ffff')).toEqual([0, 0, 0]);
   });
 
   it('puts black and white at the ends of the scale', () => {

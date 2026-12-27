@@ -57,8 +57,10 @@ if systemctl is-active --quiet nas-os-trace.service; then ok "tracing running"; 
 
 printf '\n== Reset\n'
 [[ -f /etc/systemd/system/nas-os-reset.service ]] && ok "reset unit installed" || no "reset unit missing"
+[[ -f /etc/systemd/system/nas-os-removal.service ]] && ok "removal unit installed" || no "removal unit missing"
 [[ -x /usr/local/lib/nas-os/factory-reset.sh ]] && ok "reset script installed" || no "reset script missing"
 [[ -f /etc/systemd/system/nas-wizard.service ]] && ok "the wizard is installed, the reset can start it" || skip "the wizard is not installed, the reset is not available"
+[[ -x /usr/local/lib/nas-wizard/packages/uninstall.sh ]] && ok "the removal script is installed" || skip "the removal script is missing, the removal from the settings is not available"
 
 printf '\n== Service\n'
 if systemctl is-active --quiet "$SERVICE_NAME"; then

@@ -6,6 +6,7 @@ import type { TaskState, UserTask } from '@/types/widgets/tasks';
 import { useResource } from '@/composables/useResource';
 import { usePolling } from '@/composables/usePolling';
 import { useWidgetsStore } from '@/stores/widgetsStore';
+import { taskDetail, taskName } from '@/widgets/tasks/taskText';
 
 import CommonEmpty from '@/components/commons/CommonEmpty.vue';
 import CommonIcon from '@/components/commons/CommonIcon.vue';
@@ -90,17 +91,17 @@ usePolling(
           :data-testid="`task_${task.id}`"
         >
           <div class="task_headline">
-            <strong>{{ task.name }}</strong>
+            <strong>{{ taskName(task) }}</strong>
 
             <span class="task_badge" :data-testid="`task_state_${task.id}`">
               {{ t(`task_${task.state}`) }}
             </span>
           </div>
 
-          <p v-if="task.detail" class="muted task_detail">{{ task.detail }}</p>
+          <p v-if="task.detail" class="muted task_detail">{{ taskDetail(task) }}</p>
 
           <div class="task_progress">
-            <ProgressBar v-if="isActive(task)" :value="task.progress" :label="task.name" />
+            <ProgressBar v-if="isActive(task)" :value="task.progress" :label="taskName(task)" />
 
             <div class="app_toolbar task_actions">
               <button
@@ -108,7 +109,7 @@ usePolling(
                 type="button"
                 :disabled="busy"
                 :title="t(task.state === 'running' ? 'pause' : 'resume')"
-                :aria-label="`${t(task.state === 'running' ? 'pause' : 'resume')} ${task.name}`"
+                :aria-label="`${t(task.state === 'running' ? 'pause' : 'resume')} ${taskName(task)}`"
                 @click="act(`/tasks/${task.id}/${task.state === 'running' ? 'pause' : 'resume'}`)"
               >
                 <CommonIcon :src="task.state === 'running' ? pauseIcon : playIcon" />
@@ -119,7 +120,7 @@ usePolling(
                 type="button"
                 :disabled="busy"
                 :title="t('stop')"
-                :aria-label="`${t('stop')} ${task.name}`"
+                :aria-label="`${t('stop')} ${taskName(task)}`"
                 @click="act(`/tasks/${task.id}/stop`)"
               >
                 <CommonIcon :src="stopIcon" />
@@ -130,7 +131,7 @@ usePolling(
                 type="button"
                 :disabled="busy"
                 :title="t('remove')"
-                :aria-label="`${t('remove')} ${task.name}`"
+                :aria-label="`${t('remove')} ${taskName(task)}`"
                 @click="act(`/tasks/${task.id}`, 'DELETE')"
               >
                 <CommonIcon :src="deleteIcon" />

@@ -33,6 +33,10 @@ it('passes the choice to skip unchanged files and forgets the files already scan
     ANTIVIRUS_CALLS['antivirus-scan']({ kind: 'custom', paths: ['/srv'], skipUnchanged: 'yes' }),
   ).toBeNull();
 });
+it('asks for the signatures to be updated', async () => {
+  await accessCall('antivirus-update', undefined)?.();
+  expect(request).toHaveBeenCalledWith('/antivirus/signatures/update', { method: 'POST' });
+});
 it('accepts Unicode filenames without treating supplementary characters as controls', async () => {
   const payload = { kind: 'file', paths: ['/srv/storage/🛡️-文档.txt'] };
   await ANTIVIRUS_CALLS['antivirus-scan'](payload)?.();

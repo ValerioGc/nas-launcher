@@ -310,6 +310,9 @@ describe('what the installation grants', () => {
     const units_ = 'org.freedesktop.systemd1.manage-units';
     expect(authorize(units_, 'nas-os-hostname.service', 'start')).toBe('yes');
     expect(authorize(units_, 'nas-os-reset.service', 'start')).toBe('yes');
+    expect(authorize(units_, 'nas-os-removal.service', 'start')).toBe('yes');
+    expect(authorize(units_, 'nas-os-removal.service', 'stop')).toBeUndefined();
+    expect(authorize(units_, 'nas-os-uninstall.service', 'start')).toBeUndefined();
     expect(authorize(units_, 'nas-os-app-tokens.service', 'start')).toBe('yes');
   });
 

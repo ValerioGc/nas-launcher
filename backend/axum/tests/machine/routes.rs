@@ -132,6 +132,7 @@ async fn reads_the_state_of_the_machine_and_of_its_applications() {
         "/api/system/config",
         "/api/system/config/apps",
         "/api/system/reset",
+        "/api/system/removal",
         "/api/system/updates",
         "/api/launcher/updates",
         "/api/notifications",

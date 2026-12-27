@@ -1,9 +1,10 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import FactoryResetModal from '@/apps/nas-system-settings/components/FactoryResetModal.vue';
+import SystemResetModal from '@/apps/nas-system-settings/components/SystemResetModal.vue';
 import { request } from '@/api/client';
 import { confirmPassword, LoginThrottled, PasswordRefused } from '@/api/gateway';
 import { setLocale } from '@/i18n';
+import type { ResetAction } from '@/apps/nas-system-settings/types/reset';
 
 vi.mock('@/api/client', () => ({ request: vi.fn() }));
 vi.mock('@/api/gateway', async (original) => ({
@@ -14,16 +15,16 @@ vi.mock('@/api/gateway', async (original) => ({
 const text = () => document.body.textContent ?? '';
 const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 
-function mountModal() {
-  return mount(FactoryResetModal, { attachTo: document.body, props: { modelValue: true } });
+function mountModal(action: ResetAction = 'factoryReset') {
+  return mount(SystemResetModal, { attachTo: document.body, props: { modelValue: true, action } });
 }
 
-async function confirmWith(password: string) {
-  const input = byTestId('factory_reset_password') as HTMLInputElement;
+async function confirmWith(password: string, testid = 'factory_reset') {
+  const input = byTestId(`${testid}_password`) as HTMLInputElement;
   input.value = password;
   input.dispatchEvent(new Event('input'));
   await flushPromises();
-  byTestId('factory_reset_confirm')?.click();
+  byTestId(`${testid}_confirm`)?.click();
   await flushPromises();
 }
 
@@ -40,7 +41,7 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-describe('FactoryResetModal', () => {
+describe('SystemResetModal', () => {
   it('lists what goes and what stays, and needs the password', async () => {
     const wrapper = mountModal();
     await flushPromises();
@@ -168,6 +169,37 @@ describe('FactoryResetModal', () => {
     await confirmWith('long enough');
 
     expect(byTestId('factory_reset_failed')?.textContent).toContain('the reset did not start');
+    wrapper.unmount();
+  });
+
+  it('warns about the network before a removal, then waits without looking for the wizard', async () => {
+    const state = { available: true, reason: null, running: true, failed: false };
+    const answers = vi.fn(() =>
+      Promise.resolve({ ok: true, json: () => Promise.resolve({ ...state }) }),
+    );
+    vi.stubGlobal('fetch', answers);
+    vi.mocked(request).mockResolvedValue(state);
+    const wrapper = mountModal('removal');
+    await flushPromises();
+    expect(text()).toContain('Launcher, gateway, motore di cifratura e configurazione guidata');
+    expect(text()).toContain('la connessione può interrompersi fino al riavvio');
+    expect(text()).toContain('Le chiavi di cifratura restano sul sistema');
+
+    await confirmWith('long enough', 'removal');
+    expect(request).toHaveBeenCalledWith(
+      '/system/removal',
+      expect.objectContaining({ method: 'POST', headers: { 'X-NAS-Confirmation': 'c0de' } }),
+    );
+    await vi.advanceTimersByTimeAsync(2000);
+    await flushPromises();
+    expect(answers.mock.calls).toEqual([['/api/system/removal', expect.anything()]]);
+    expect(byTestId('removal_running')?.textContent).toContain('Disinstallazione in corso');
+
+    state.failed = true;
+    await vi.advanceTimersByTimeAsync(2000);
+    await flushPromises();
+    expect(byTestId('removal_refused')?.textContent).toContain('nessun dato rimosso');
+    expect(byTestId('removal_close')).not.toBeNull();
     wrapper.unmount();
   });
 });

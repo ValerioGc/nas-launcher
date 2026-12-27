@@ -7,3 +7,7 @@ Feature: Integrated mock launcher
   Scenario: App manager loading, feedback and active tabs
     Given the mock backend is available
     Then app management shows centered loading and temporary update feedback
+
+  Scenario: Open applications keep their tab in sight and in the chosen order
+    Given the mock backend is available
+    Then the tabs follow the open application and are reordered without loading it again

@@ -114,6 +114,8 @@ export interface AppContext {
   accent: string;
   locale: string;
   palette: Record<ThemeRole, string>;
+  /** In percent, only while the desktop shows through the windows. */
+  windowOpacity?: number;
 }
 
 // The roles of the colours of a theme, as an application's `--nas-<role>` tokens name them.
@@ -236,7 +238,8 @@ export type AntivirusRequest =
   | 'antivirus-quarantine'
   | 'antivirus-restore'
   | 'antivirus-delete'
-  | 'antivirus-forget';
+  | 'antivirus-forget'
+  | 'antivirus-update';
 
 export type CipherRequest =
   | 'cipher-status'

@@ -5,15 +5,46 @@ import { inkShadow, over, readableInk } from '@/utils/contrast';
 
 /**
  * Images the backend accepts too. The label is an i18n key, the tone the average colour that
- * decides the ink written over it.
+ * decides the ink written over it. The extremes are the darkest and the lightest colour left by the
+ * blur of the windows.
  */
 export const WALLPAPERS = [
-  { file: '/wallpapers/landscape.svg', label: 'landscape', tone: '#26465c' },
-  { file: '/wallpapers/waves.svg', label: 'waves', tone: '#12505f' },
-  { file: '/wallpapers/aurora.svg', label: 'aurora', tone: '#16283f' },
-  { file: '/wallpapers/shapes.svg', label: 'shapes', tone: '#d0dcdf' },
-  { file: '/wallpapers/topography.svg', label: 'topography', tone: '#163d44' },
-  { file: '/wallpapers/mesh.svg', label: 'mesh', tone: '#4f6f95' },
+  {
+    file: '/wallpapers/landscape.svg',
+    label: 'landscape',
+    tone: '#26465c',
+    extremes: ['#152e4c', '#c5b595'],
+  },
+  {
+    file: '/wallpapers/waves.svg',
+    label: 'waves',
+    tone: '#12505f',
+    extremes: ['#092740', '#267984'],
+  },
+  {
+    file: '/wallpapers/aurora.svg',
+    label: 'aurora',
+    tone: '#16283f',
+    extremes: ['#09152c', '#2d656f'],
+  },
+  {
+    file: '/wallpapers/shapes.svg',
+    label: 'shapes',
+    tone: '#d0dcdf',
+    extremes: ['#93b9c7', '#e3edf3'],
+  },
+  {
+    file: '/wallpapers/topography.svg',
+    label: 'topography',
+    tone: '#163d44',
+    extremes: ['#153c43', '#184047'],
+  },
+  {
+    file: '/wallpapers/mesh.svg',
+    label: 'mesh',
+    tone: '#4f6f95',
+    extremes: ['#17354b', '#4aaaa7'],
+  },
 ] as const;
 
 function wallpaperOf(file: string) {
@@ -163,4 +194,12 @@ function inkAt(value: DesktopBackground, surface: string, point: Point) {
  */
 export function desktopInk(value: DesktopBackground, surface: string, clock: ClockPosition) {
   return { labels: inkAt(value, surface, ICONS), clock: inkAt(value, surface, CLOCK[clock]) };
+}
+
+/** The darkest and the lightest colour the desktop can have behind a window. */
+export function backgroundExtremes(value: DesktopBackground, surface: string): string[] {
+  const { color, opacity } = bounded(value);
+  return value.mode === 'image'
+    ? wallpaperOf(value.image).extremes.map((tone) => over(tone, opacity, surface))
+    : [surface, over(color, opacity, surface)];
 }

@@ -12,10 +12,12 @@
   (`/apps/nas-log-manager/?notification=<id>`); it is disabled while nas-log-manager is not installed,
   and shown only on warnings and errors, the only ones nas-log-manager holds.
 - `NotificationDropdown.vue`: every **unread** notification in a menu of fixed height
-  (`CommonDropdown` with `height="fixed"`) whose rows scroll, the unread count, removal through an
-  icon laid over the row, and a link into the application that stays at the bottom. Above the link three icons (`CommonSegmented` with `icon-only`) narrow the list to
-  information, warnings or errors, with the name of the level as tooltip. A second press on the
-  chosen icon shows every level again, and closing the menu does the same.
+  (`CommonDropdown` with `height="fixed"`) whose rows scroll without a bar, the unread count,
+  removal through an icon laid over the row, and a link into the application that stays at the
+  bottom. Above the link the icons of the levels (`CommonSegmented` with `icon-only`) narrow the
+  list, with the name of the level as tooltip. The application then opens on the chosen level. A
+  second press on the chosen icon shows every level again, and closing the menu does the same.
+- `levels.ts`: the levels with their name and icon, shared by the menu and the application.
 - `NotificationToasts.vue`: the one place where notifications pop up on screen, mounted by
   `MainPage`. A toast is a new unread entry of the log, found by a refresh, or a problem of the page
   itself that the log cannot hold (a backend that does not answer) with a retry. A new entry of

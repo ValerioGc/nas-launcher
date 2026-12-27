@@ -37,6 +37,12 @@ async fn scan(
     antivirus::scan(&db, input).await?;
     Ok(StatusCode::NO_CONTENT)
 }
+/// Downloads the signatures now, without waiting for the periodic update
+#[utoipa::path(post, path = "/antivirus/signatures/update", responses((status = NO_CONTENT)))]
+async fn update_signatures(State(db): State<SqlitePool>) -> Result<StatusCode, ApiFailure> {
+    antivirus::update_signatures(&db).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
 /// Forgets the files found clean, which the quick scan leaves out while they do not change
 #[utoipa::path(post, path = "/antivirus/scanned/forget", responses((status = NO_CONTENT)))]
 async fn forget(State(db): State<SqlitePool>) -> Result<StatusCode, ApiFailure> {
@@ -60,5 +66,6 @@ pub fn routes() -> OpenApiRouter<AppState> {
         .routes(routes!(toggle))
         .routes(routes!(scan))
         .routes(routes!(quarantine))
+        .routes(routes!(update_signatures))
         .routes(routes!(forget))
 }

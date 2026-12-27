@@ -124,6 +124,22 @@ describe('open applications', () => {
     expect(shell.activeId).toBeNull();
   });
 
+  it('keeps the order given to the tabs, also after a reload', async () => {
+    const { shell } = await ready();
+    shell.open('nas-app-manager');
+    shell.open('nas-disk-manager');
+    shell.reorder(['nas-disk-manager', 'unknown']);
+    expect(shell.openApps.map((app) => app.id)).toEqual(['nas-disk-manager', 'nas-app-manager']);
+    await nextTick();
+
+    setActivePinia(createPinia());
+    const next = await ready();
+    expect(next.shell.openApps.map((app) => app.id)).toEqual([
+      'nas-disk-manager',
+      'nas-app-manager',
+    ]);
+  });
+
   it('remembers the page an application was asked to open on, until it is closed', async () => {
     const { shell } = await ready();
     shell.open('nas-disk-manager', { location: '?disk=sda' });

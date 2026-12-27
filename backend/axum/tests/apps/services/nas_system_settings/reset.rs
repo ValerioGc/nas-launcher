@@ -23,10 +23,12 @@ fn the_reset_needs_its_switch_and_the_wizard_installed() {
 }
 
 #[tokio::test]
-async fn a_confirmed_reset_is_refused_where_it_is_disabled() {
-    let refused = start().await.expect_err("refused");
+async fn a_confirmed_request_is_refused_where_it_is_disabled() {
+    for action in [Action::Reset, Action::Removal] {
+        let refused = start(action).await.expect_err("refused");
 
-    assert_eq!(refused.0, axum::http::StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(refused.0, axum::http::StatusCode::SERVICE_UNAVAILABLE);
+    }
 }
 
 #[test]

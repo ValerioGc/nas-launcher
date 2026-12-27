@@ -276,7 +276,7 @@ impl Machine {
                 std::env::set_var("NAS_GITLAB_API", &base);
                 std::env::set_var("NAS_PACKAGES_MODE", "real");
                 std::env::set_var("NAS_APT_MODE", "real");
-                for mode in ["APPS", "FIREWALL", "TOKEN", "PROCESSES", "NETWORK", "RESET", "STORAGE"] {
+                for mode in ["APPS", "FIREWALL", "TOKEN", "PROCESSES", "NETWORK", "RESET", "REMOVAL", "STORAGE"] {
                     std::env::set_var(format!("NAS_{mode}_MODE"), "real");
                 }
                 std::env::set_var("NAS_APP_SOCKETS", root.join("sockets"));
@@ -319,6 +319,7 @@ impl Machine {
             for relative in [
                 "wizard/wizard/bin/nas-wizard",
                 "wizard/packages/os_configuration/scripts/uninstall.sh",
+                "wizard/packages/uninstall.sh",
             ] {
                 let path = root.join(relative);
                 std::fs::create_dir_all(path.parent().expect("parent")).expect("wizard folder");

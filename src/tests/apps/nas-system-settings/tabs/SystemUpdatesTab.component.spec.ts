@@ -31,6 +31,22 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('system updates', () => {
+  it('puts the automatic check before the updates', async () => {
+    answer(idle);
+    const wrapper = mountTab();
+    await flushPromises();
+    const sections = wrapper.findAll(
+      'automatic-check-stub, launcher-updates-stub, [data-testid="system_updates"]',
+    );
+
+    expect(sections.map((section) => section.element.localName)).toEqual([
+      'automatic-check-stub',
+      'launcher-updates-stub',
+      'section',
+    ]);
+    wrapper.unmount();
+  });
+
   it('lists each package with the installed and the new version', async () => {
     answer(idle);
     const wrapper = mountTab();

@@ -325,3 +325,61 @@ Then(
     }
   },
 );
+
+Then(
+  'the tabs follow the open application and are reordered without loading it again',
+  async ({ page }) => {
+    const external = Array.from({ length: 7 }, (_, index) => `nas-demo-${index}`);
+    await page.route('**/api/apps', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({
+        json: [
+          ...(await response.json()),
+          ...external.map((id) => ({ id, name: `Demo ${id.at(-1)}`, info: '', system: false })),
+        ],
+      });
+    });
+    await page.route('**/apps/nas-demo-*/**', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: '<input /><script>addEventListener("message", () => parent.postMessage({ nas: 1, type: "ready" }, location.origin));</script>',
+      }),
+    );
+    await page.route('**/api/apps/*/start', (route) => route.fulfill({ json: null }));
+    await openConsole(page);
+    await page.setViewportSize({ width: 800, height: 720 });
+    const inSight = (id: string) =>
+      page.getByTestId(`app_tab_${id}`).evaluate((element) => {
+        const tab = element.parentElement!.getBoundingClientRect();
+        const list = element.closest('.app_tabs_scroll')!.getBoundingClientRect();
+        return tab.left >= list.left && tab.right <= list.right;
+      });
+    for (const id of external) {
+      await page.getByTestId('header_menu_toggle').click();
+      await page.getByTestId(`app_menu_app_${id}`).click();
+      await expect.poll(() => inSight(id)).toBe(true);
+    }
+    await expect(page.getByTestId('app_tabs_overflow_start')).toBeVisible();
+
+    const last = external.at(-1)!;
+    const before = external.at(-2)!;
+    const draft = page.getByTestId(`app_frame_${last}`).contentFrame().locator('input');
+    await draft.fill('unsaved');
+    const from = (await page.getByTestId(`app_tab_${last}`).boundingBox())!;
+    const to = (await page.getByTestId(`app_tab_${before}`).boundingBox())!;
+    await page.mouse.move(from.x + 20, from.y + 10);
+    await page.mouse.down();
+    // Down over the page of the application and back to the tabs.
+    await page.mouse.move(from.x, from.y + 200, { steps: 4 });
+    await page.mouse.move(to.x + 20, to.y + 10, { steps: 4 });
+    await page.mouse.up();
+    const order = () =>
+      page
+        .getByTestId('app_tabs')
+        .locator('[data-drag-id]')
+        .evaluateAll((tabs) => tabs.map((tab) => (tab as HTMLElement).dataset.dragId));
+    expect((await order()).slice(-2)).toEqual([last, before]);
+    await expect(page.getByTestId(`app_tab_${last}`)).toHaveAttribute('aria-pressed', 'true');
+    await expect(draft).toHaveValue('unsaved');
+  },
+);

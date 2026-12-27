@@ -30,6 +30,7 @@ export const settingsEntries: SettingsEntry[] = [
   { section: 'general', label: 'themeName' },
   { section: 'general', label: 'language' },
   { section: 'general', label: 'accentColor' },
+  { section: 'general', label: 'windowGlass' },
   { section: 'general', label: 'background' },
   { section: 'account', label: 'account' },
   { section: 'account', label: 'accountUsername' },
@@ -46,4 +47,5 @@ export const settingsEntries: SettingsEntry[] = [
   { section: 'recovery', label: 'recovery' },
   { section: 'recovery', label: 'configTransfer' },
   { section: 'recovery', label: 'factoryReset' },
+  { section: 'recovery', label: 'removal' },
 ];

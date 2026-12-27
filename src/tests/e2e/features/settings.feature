@@ -17,6 +17,13 @@ Feature: Settings application
     And I confirm the factory reset with a wrong password
     Then the reset is not started and the password is asked again
 
+  Scenario: The removal of the NAS asks for the password of the account
+    Given the mock backend is available
+    And the NAS can be removed from its settings
+    When I open the recovery section of the settings
+    And I confirm the removal with the password
+    Then the removal goes on and says that the interface goes away
+
   Scenario: The configuration goes out to an encrypted file and comes back
     Given the mock backend is available
     And the gateway checks the password as the NAS does

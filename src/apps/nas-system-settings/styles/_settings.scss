@@ -54,6 +54,11 @@
       background: transparent;
       cursor: pointer;
 
+      &:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+      }
+
       &::-webkit-slider-runnable-track {
         height: $space_2 * 0.75;
         border-radius: $radius_large;

@@ -173,6 +173,19 @@ background, once per process. The confirmed `POST` waits for it 5 seconds at mos
 and removes the partial archive, so the helper goes on with the installed wizard and the request
 stays within the 10 seconds of the client.
 
+### Removal
+
+`POST /api/system/removal` shares the checks, the state and the confirmation of the reset
+(`reset::Action`). It starts `nas-os-removal.service`, which runs
+`/usr/local/lib/nas-wizard/packages/uninstall.sh --yes`, the same script used from the console. The
+script checks the machine, then goes on as the transient `nas-os-uninstall.service` and writes
+`/var/log/nas-os-uninstall.log`. The launcher is removed along the way and never stops either unit. A
+wizard older than this copy of the script answers `noWizard`. A removal that stopped halfway is
+finished from the console by running the same script again.
+
+`NAS_REMOVAL_MODE` is `off` in the release. It is turned on with `NAS_REMOVAL_MODE=real` in
+`/etc/nas-os/nas-os.local.env` and a restart of `nas-os.service`, and off again by removing the line.
+
 The gateway validates the account password through `POST /auth/confirm`, returning a single-use
 code valid for one minute. The browser includes it in `X-NAS-Confirmation` on
 `POST /api/system/reset`. The gateway consumes it and sets `X-NAS-Reauthenticated`; the launcher
@@ -770,25 +783,26 @@ source `config/development.env` with machine-changing switches disabled and expl
 overrides preserved, such as `PORT=3001 pnpm run backend:dev`. Add new variables to both files.
 End-to-end tests supply their own environment instead.
 
-| Switch                        | Behavior                          | Additional NAS requirements                                               |
-| ----------------------------- | --------------------------------- | ------------------------------------------------------------------------- |
-| `NAS_POWER_MODE=real`         | Restart, shutdown, scheduled wake | Polkit 10, `nas-os-wake`, firmware RTC wake                               |
-| `NAS_NETWORK_MODE=real`       | Scan/connect networking           | NetworkManager, polkit 20                                                 |
-| `NAS_FIREWALL_MODE=real`      | Allowed-address nftables filter   | Wizard nftables, `nas-os-firewall`, polkit 30                             |
-| `NAS_PACKAGES_MODE=real`      | Application/NAS packages          | Forge access, `nas-os-update`, polkit 40                                  |
-| `NAS_APPS_MODE=real`          | Application lifecycle             | `nas-app@.service`, polkit 50                                             |
-| `NAS_APT_MODE=real`           | Debian updates                    | `nas-os-apt@.service`, polkit 60                                          |
-| `NAS_TERMINAL_MODE=real`      | Terminal console/journal          | Installed terminal support                                                |
-| `NAS_TOKEN_MODE=real`         | Encrypted systemd credentials     | `ui_configuration/install.sh`; development uses `NAS_LAUNCHER_TOKEN_PATH` |
-| `NAS_RESET_MODE=real`         | Reset and restart wizard          | `nas-os-reset`, polkit 75, installed wizard                               |
-| `NAS_PROCESSES_MODE=real`     | Terminate/restart processes       | `nas-os-process@.service`, polkit 65                                      |
-| `NAS_HOSTNAME_MODE=real`      | Name of the NAS                   | `nas-os-hostname`, polkit 95                                              |
-| `NAS_STORAGE_MODE=real`       | Disk initialization and mounting  | `nas-os-storage-*` units, polkit 90                                       |
-| `NAS_ENCRYPTION_MODE=real`    | Data-disk encryption              | `nas-os-storage-crypt.socket`, HTTPS                                      |
-| `NAS_NETWORK_DISKS_MODE=real` | SMB network disks                 | `cifs-utils`                                                              |
-| `NAS_CLOUD_MODE=real`         | Cloud disks, off by default       | `nas-os-storage-crypt.socket`, HTTPS                                      |
-| `NAS_PERFORMANCE_MODE=real`   | Performance tracing and watchdog  | `nas-os-performance@.service`, polkit 64                                  |
-| `NAS_LAUNCHER_REPOSITORY`     | Launcher release repository       | `owner/name` identifier                                                   |
+| Switch                        | Behavior                           | Additional NAS requirements                                               |
+| ----------------------------- | ---------------------------------- | ------------------------------------------------------------------------- |
+| `NAS_POWER_MODE=real`         | Restart, shutdown, scheduled wake  | Polkit 10, `nas-os-wake`, firmware RTC wake                               |
+| `NAS_NETWORK_MODE=real`       | Scan/connect networking            | NetworkManager, polkit 20                                                 |
+| `NAS_FIREWALL_MODE=real`      | Allowed-address nftables filter    | Wizard nftables, `nas-os-firewall`, polkit 30                             |
+| `NAS_PACKAGES_MODE=real`      | Application/NAS packages           | Forge access, `nas-os-update`, polkit 40                                  |
+| `NAS_APPS_MODE=real`          | Application lifecycle              | `nas-app@.service`, polkit 50                                             |
+| `NAS_APT_MODE=real`           | Debian updates                     | `nas-os-apt@.service`, polkit 60                                          |
+| `NAS_TERMINAL_MODE=real`      | Terminal console/journal           | Installed terminal support                                                |
+| `NAS_TOKEN_MODE=real`         | Encrypted systemd credentials      | `ui_configuration/install.sh`; development uses `NAS_LAUNCHER_TOKEN_PATH` |
+| `NAS_RESET_MODE=real`         | Reset and restart wizard           | `nas-os-reset`, polkit 75, installed wizard                               |
+| `NAS_REMOVAL_MODE=real`       | Removal of the NAS, off by default | `nas-os-removal`, polkit 75, installed wizard                             |
+| `NAS_PROCESSES_MODE=real`     | Terminate/restart processes        | `nas-os-process@.service`, polkit 65                                      |
+| `NAS_HOSTNAME_MODE=real`      | Name of the NAS                    | `nas-os-hostname`, polkit 95                                              |
+| `NAS_STORAGE_MODE=real`       | Disk initialization and mounting   | `nas-os-storage-*` units, polkit 90                                       |
+| `NAS_ENCRYPTION_MODE=real`    | Data-disk encryption               | `nas-os-storage-crypt.socket`, HTTPS                                      |
+| `NAS_NETWORK_DISKS_MODE=real` | SMB network disks                  | `cifs-utils`                                                              |
+| `NAS_CLOUD_MODE=real`         | Cloud disks, off by default        | `nas-os-storage-crypt.socket`, HTTPS                                      |
+| `NAS_PERFORMANCE_MODE=real`   | Performance tracing and watchdog   | `nas-os-performance@.service`, polkit 64                                  |
+| `NAS_LAUNCHER_REPOSITORY`     | Launcher release repository        | `owner/name` identifier                                                   |
 
 Database, WAL, and SHM are one live database. Never copy the `.db` alone while running. Use
 `VACUUM INTO '/path/copy.db'`. `database::keep_copy` creates `copies/launcher.db` at startup and
@@ -1033,9 +1047,18 @@ highlighter already included in md-to-pdf, without a direct undeclared dependenc
 `apps/services/antivirus/` implements the Security Center ClamAV client, persistent settings,
 serialized operations, scheduling, and privileged executor. Routes include `GET /api/antivirus`,
 `PUT /api/antivirus/settings`, `POST /api/antivirus/enabled`, `POST /api/antivirus/scan`,
-`POST /api/antivirus/quarantine/{quarantine|restore|delete}`, and
-`POST /api/antivirus/scanned/forget`. Actions acknowledge accepted work with 204. Status includes
-phase, apt progress, latest result, and quarantine.
+`POST /api/antivirus/quarantine/{quarantine|restore|delete}`,
+`POST /api/antivirus/signatures/update`, and `POST /api/antivirus/scanned/forget`. Actions
+acknowledge accepted work with 204. Status includes phase, progress, current step, latest result, and
+quarantine.
+
+`antivirus/progress.rs` reads the step and the percentage from the apt status file and from the output
+of `freshclam --show-progress`. During a signature update the root job publishes the step in its
+report. An installation, a requested update and a scan are also registered as the tasks
+`antivirus-install`, `antivirus-update` and `antivirus-scan`, whose detail is the step
+(`unpack:clamav`, `scanned:50/200`), translated by `widgets/tasks/taskText.ts`. A launcher that restarts
+meanwhile keeps following a scan and closes the other two as failed. Scans at boot and at shutdown run
+in their own unit and have no task.
 
 Quick scans and custom `skipUnchanged` scans use `antivirus/scan_cache.rs`. Clean-file records in
 `/var/lib/nas-os-antivirus/scan-cache.sqlite3` include path, device, inode, size, mtime, ctime, and

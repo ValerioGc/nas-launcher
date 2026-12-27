@@ -106,7 +106,7 @@ const changes = (wrapper: ReturnType<typeof withToken>) =>
 it('asks for a token of its own behind a checkbox, with a short note on the system one', async () => {
   const wrapper = withToken(false);
 
-  const checkbox = wrapper.get<HTMLInputElement>('[data-testid="catalogue_token_custom"]');
+  const checkbox = wrapper.get<HTMLInputElement>('[data-testid="catalogue_token_custom_input"]');
   expect(checkbox.attributes('type')).toBe('checkbox');
   expect(checkbox.element.checked).toBe(false);
   expect(wrapper.get('[data-testid="catalogue_token"]').text()).toContain(
@@ -124,7 +124,7 @@ it('asks for a token of its own behind a checkbox, with a short note on the syst
 
 it('shows a saved token as set, and removes it only as a change for the save', async () => {
   const wrapper = withToken(true);
-  const checkbox = wrapper.get<HTMLInputElement>('[data-testid="catalogue_token_custom"]');
+  const checkbox = wrapper.get<HTMLInputElement>('[data-testid="catalogue_token_custom_input"]');
 
   expect(checkbox.element.checked).toBe(true);
   expect(wrapper.get('[data-testid="catalogue_token_set"]').text()).toContain(
@@ -156,7 +156,7 @@ it('opens again with the change that waits for the save', () => {
 
   const written = withToken(false, 'ghp_photos');
   expect(
-    written.get<HTMLInputElement>('[data-testid="catalogue_token_custom"]').element.checked,
+    written.get<HTMLInputElement>('[data-testid="catalogue_token_custom_input"]').element.checked,
   ).toBe(true);
   expect(written.get<HTMLInputElement>('[data-testid="catalogue_token_input"]').element.value).toBe(
     'ghp_photos',

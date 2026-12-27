@@ -1,5 +1,6 @@
 //! Privileged antivirus helper using fixed programs, bounded requests, and root-owned
 //! quarantine metadata.
+use super::progress::{meter, Freshclam};
 use super::scan_cache::{self, ScanCache, Stamp};
 use super::types::*;
 use crate::utils::now_ms;
@@ -19,7 +20,7 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 use tokio::{
-    io::{AsyncBufReadExt, AsyncWriteExt, BufReader, BufWriter},
+    io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader, BufWriter},
     process::{ChildStdout, Command},
     sync::mpsc,
 };
@@ -147,8 +148,10 @@ pub async fn run() -> Result<(), String> {
     fs::set_permissions(native_path(STATE), fs::Permissions::from_mode(0o700)).map_err(failure)?;
     let mut report = load_report().await?;
     report.operation_error = None;
+    report.step = None;
     let scanning = matches!(&job, Job::Scan { .. });
     let result = execute(job, &mut report).await;
+    report.step = None;
     if let Err(reason) = &result {
         report.operation_error = Some(reason.clone());
         if scanning {
@@ -327,13 +330,79 @@ async fn retire_single_updates() {
     }
 }
 
+/// Runs FreshClam and publishes the database it is at. Its progress meter is left out of the reason
+/// of a failure.
+async fn update_signatures(report: &mut Report) -> Result<(), String> {
+    let mut child = Command::new(program("freshclam"))
+        .args(["--stdout", "--show-progress"])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true)
+        .spawn()
+        .map_err(failure)?;
+    let mut stdout = child.stdout.take().ok_or("updater output unavailable")?;
+    let mut stderr = child.stderr.take().ok_or("updater output unavailable")?;
+    let errors = tokio::spawn(async move {
+        let mut bytes = Vec::new();
+        let _ = stderr.read_to_end(&mut bytes).await;
+        bytes
+    });
+
+    let mut updater = Freshclam::default();
+    let mut said = Vec::new();
+    let mut last_publish = Instant::now();
+    let mut chunk = [0; 4096];
+    let mut line = Vec::new();
+    loop {
+        let read = stdout.read(&mut chunk).await.map_err(failure)?;
+        if read == 0 {
+            break;
+        }
+        for byte in &chunk[..read] {
+            // The meter rewrites its own line with a carriage return.
+            if !matches!(byte, b'\r' | b'\n') {
+                line.push(*byte);
+                continue;
+            }
+            let bytes = std::mem::take(&mut line);
+            let text = String::from_utf8_lossy(&bytes);
+            if meter(&text).is_none() {
+                said.extend_from_slice(&bytes);
+                said.push(b'\n');
+            }
+            let Some(step) = updater.read(&text) else {
+                continue;
+            };
+            let moved = report
+                .step
+                .as_ref()
+                .is_none_or(|last| last.kind != step.kind || last.name != step.name);
+            report.step = Some(step);
+            if moved || last_publish.elapsed() > Duration::from_secs(2) {
+                // The progress is worth less than the update, which goes on without it.
+                let _ = publish(report).await;
+                last_publish = Instant::now();
+            }
+        }
+    }
+    said.extend_from_slice(&line);
+    let status = child.wait().await.map_err(failure)?;
+    let errors = errors.await.unwrap_or_default();
+    if status.success() {
+        return Ok(());
+    }
+    let reason = failed("freshclam", &said, &errors);
+    eprintln!("<3>{reason}");
+    Err(reason)
+}
+
 async fn execute(job: Job, report: &mut Report) -> Result<(), String> {
     match job {
         Job::Configure { settings } => configure(&settings).await,
         Job::Enable => {
             retire_single_updates().await;
             command("systemctl", &["stop", "clamav-freshclam.service"]).await?;
-            let updated = command("freshclam", &["--stdout"]).await;
+            let updated = update_signatures(report).await;
             if let Err(error) = updated {
                 let _ = command(
                     "systemctl",
@@ -347,6 +416,17 @@ async fn execute(job: Job, report: &mut Report) -> Result<(), String> {
                 &["enable", "--now", "clamav-freshclam.service"],
             )
             .await
+        }
+        Job::Update => {
+            command("systemctl", &["stop", "clamav-freshclam.service"]).await?;
+            let updated = update_signatures(report).await;
+            // The periodic updates go on also after a failure.
+            command(
+                "systemctl",
+                &["enable", "--now", "clamav-freshclam.service"],
+            )
+            .await
+            .and(updated)
         }
         Job::Resume { enabled: true } => {
             retire_single_updates().await;

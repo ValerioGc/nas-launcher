@@ -229,6 +229,7 @@ export function useAppBridge() {
       root.style.getPropertyValue('--accent');
 
     const style = getComputedStyle(root);
+    const opacity = Number.parseInt(root.style.getPropertyValue('--window-opacity'), 10);
 
     return {
       app: appOf(id),
@@ -242,6 +243,7 @@ export function useAppBridge() {
           style.getPropertyValue(variable).trim(),
         ]),
       ) as Record<ThemeRole, string>,
+      ...(Number.isNaN(opacity) ? {} : { windowOpacity: opacity }),
     };
   }
 

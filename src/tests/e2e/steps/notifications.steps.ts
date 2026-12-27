@@ -92,3 +92,27 @@ Then(
     await request.delete(`/api/notifications/${id}`, { data: {} });
   },
 );
+
+Then(
+  'the menu filters the completed ones and opens the application on that level',
+  async ({ page, request }) => {
+    await page.locator('header').getByRole('button', { name: 'Notifiche' }).click();
+    const content = page.getByTestId('common_dropdown_content');
+    const width = () => content.locator('.notification_footer').evaluate((row) => row.clientWidth);
+    const before = await width();
+    await page.getByTestId('notification_level_error').click();
+    expect(await width()).toBe(before);
+    await page.getByTestId('notification_level_success').click();
+    await expect(page.getByTestId(`notification_menu_${id}`)).toBeVisible();
+    expect(await width()).toBe(before);
+    expect(await content.evaluate((menu) => getComputedStyle(menu).scrollbarWidth)).toBe('none');
+
+    await page.getByTestId('notification_open_all').click();
+    await expect(page.getByTestId('notifications_tone_success')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page.getByTestId(`notification_${id}`)).toBeVisible();
+    await request.delete(`/api/notifications/${id}`, { data: {} });
+  },
+);
