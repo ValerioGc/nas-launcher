@@ -42,11 +42,10 @@ export default {
   frequency_hourly: 'Ogni ora',
   frequency_daily: 'Ogni giorno',
   frequency_weekly: 'Ogni settimana',
-  autoCheckNote: 'Una notifica segnala i nuovi aggiornamenti.',
+  autoCheckNote: 'Ricerca delle nuove versioni delle applicazioni.',
   onManagerOpen: 'All’apertura del gestore',
   checkOnOpen: 'Cerca aggiornamenti a ogni apertura',
   updateOnOpen: 'Installa subito gli aggiornamenti trovati',
-  onManagerOpenNote: 'Le applicazioni vengono aggiornate una alla volta.',
   customToken: 'Token personalizzato',
   customTokenNote:
     'Valido solo per questa applicazione. In sua assenza viene usato il token di sistema.',

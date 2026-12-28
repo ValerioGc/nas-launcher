@@ -63,9 +63,7 @@ describe('system updates', () => {
     answer(idle, { ...idle, running: 'upgrade' });
     const wrapper = mountTab();
     await flushPromises();
-    expect(
-      wrapper.get('[data-testid="system_updates_apply"]').attributes('disabled'),
-    ).toBeDefined();
+    expect(wrapper.find('[data-testid="system_updates_apply"]').exists()).toBe(false);
 
     await wrapper.get('[data-testid="system_packages_row_bash"] input').setValue(true);
     await wrapper.get('[data-testid="system_updates_apply"]').trigger('click');
@@ -106,9 +104,7 @@ describe('system updates', () => {
     await all.setValue(true);
     await all.setValue(false);
     expect(count()).toBe('0 di 2 selezionati');
-    expect(
-      wrapper.get('[data-testid="system_updates_apply"]').attributes('disabled'),
-    ).toBeDefined();
+    expect(wrapper.find('[data-testid="system_updates_apply"]').exists()).toBe(false);
     wrapper.unmount();
   });
 
@@ -134,9 +130,7 @@ describe('system updates', () => {
     expect(
       wrapper.get('[data-testid="system_updates_refresh"]').attributes('disabled'),
     ).toBeDefined();
-    expect(
-      wrapper.get('[data-testid="system_updates_apply"]').attributes('disabled'),
-    ).toBeDefined();
+    expect(wrapper.find('[data-testid="system_updates_apply"]').exists()).toBe(false);
 
     await vi.advanceTimersByTimeAsync(3000);
     await vi.advanceTimersByTimeAsync(3000);

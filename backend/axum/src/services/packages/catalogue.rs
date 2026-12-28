@@ -11,6 +11,8 @@ use sqlx::SqlitePool;
 use std::{collections::HashSet, path::PathBuf};
 
 const MAX_APPS: usize = 100;
+/// A saved catalogue below this version still files the editor and the documents under storage.
+const MEDIA_VERSION: u32 = 2;
 const RELEASED: &str =
     include_str!("../../../../../system/packages/ui_installation/files/catalogue.json");
 
@@ -161,7 +163,17 @@ pub fn checked(apps: Vec<CatalogueApp>) -> Result<Catalogue, ApiFailure> {
 
 /// `None` when there is nothing new.
 pub fn with_released(mut current: Catalogue, released: &[CatalogueApp]) -> Option<Catalogue> {
-    let mut changed = false;
+    let mut changed = current.version < MEDIA_VERSION;
+    if changed {
+        current.version = MEDIA_VERSION;
+        for app in &mut current.apps {
+            if matches!(app.id.as_str(), "nas-text-editor" | "nas-docs-reader")
+                && app.category == Some(Category::Storage)
+            {
+                app.category = Some(Category::Media);
+            }
+        }
+    }
     for app in released {
         if current.offered.contains(&app.id) {
             continue;
@@ -205,7 +217,9 @@ pub async fn add_released(db: &SqlitePool) {
 
 pub async fn save(db: &SqlitePool, apps: Vec<CatalogueApp>) -> Result<Catalogue, ApiFailure> {
     let mut catalogue = checked(apps)?;
-    catalogue.offered = read_config(db).await.offered;
+    let current = read_config(db).await;
+    catalogue.version = current.version.max(catalogue.version);
+    catalogue.offered = current.offered;
     settings::write(db, Section::Catalogue, &Some(&catalogue)).await?;
     Ok(catalogue)
 }

@@ -56,7 +56,6 @@ watch(
         :disabled="!settings.checkOnOpen"
         testid="app_manager_update_on_open"
       />
-      <p class="muted">{{ t('onManagerOpenNote') }}</p>
     </fieldset>
   </section>
 </template>

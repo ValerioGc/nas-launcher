@@ -160,7 +160,8 @@ export default {
   launcherUpdates: 'Aggiornamenti del NAS',
   systemUpdates: 'Aggiornamenti di sistema',
   automaticCheck: 'Controllo automatico',
-  automaticCheckNote: 'Ricerca automatica degli aggiornamenti, segnalati con un’unica notifica.',
+  automaticCheckNote:
+    'Ricerca degli aggiornamenti dei componenti del sistema operativo e di Linux.',
   checkOnStart: 'Controllo all’avvio del NAS',
   nasComponent_launcher: 'Launcher e interfaccia',
   nasComponent_gateway: 'Gateway',
@@ -211,7 +212,7 @@ export default {
   theme_graphite: 'Grafite',
   theme_midnight: 'Notte',
   theme_forest: 'Bosco',
-  themeHint: 'Il tema modifica sfondi e superfici, non il colore di rilievo.',
+  themeHint: 'Colore di sfondi e superfici.',
   accentColor: 'Colore di rilievo',
   accentHint: 'Colore degli elementi in evidenza nel launcher e nelle applicazioni.',
   windowGlass: 'Trasparenza delle finestre',
@@ -254,8 +255,7 @@ export default {
   updateStep_verifying: 'Verifica dell’integrità del pacchetto in corso',
   updateStep_installing: 'Backup e installazione in corso',
   updateStep_installingCipher: 'Installazione del motore di cifratura in corso',
-  updateStep_restarting:
-    'Installazione e riavvio del NAS in corso. Al termine si apre la pagina di accesso.',
+  updateStep_restarting: 'Installazione e riavvio del NAS in corso.',
   cipherUpdateConfirm: 'Durante l’aggiornamento il NAS resta raggiungibile e la sessione attiva.',
   cipherUpdated: 'Motore di cifratura aggiornato.',
   launcherRolledBack:

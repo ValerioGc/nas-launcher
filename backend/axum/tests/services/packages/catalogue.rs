@@ -29,9 +29,12 @@ fn the_standard_catalogue_keeps_categories_and_declares_initial_installation_sep
         assert_eq!(app.system, !optional, "{} classification", app.id);
         assert_eq!(app.preinstall, !optional, "{} initial installation", app.id);
         let expected = match app.id.as_str() {
-            "nas-picture-manager" | "nas-music-library" => Category::Media,
-            "nas-backup-manager" | "nas-disk-manager" | "nas-file-manager" | "nas-sync-manager"
-            | "nas-text-editor" | "nas-docs-reader" => Category::Storage,
+            "nas-picture-manager" | "nas-music-library" | "nas-text-editor" | "nas-docs-reader" => {
+                Category::Media
+            }
+            "nas-backup-manager" | "nas-disk-manager" | "nas-file-manager" | "nas-sync-manager" => {
+                Category::Storage
+            }
             _ => Category::System,
         };
         assert_eq!(app.category, Some(expected), "{} category", app.id);
@@ -245,4 +248,44 @@ fn a_released_application_is_added_once_and_stays_out_once_removed() {
     assert!(with_released(removed.clone(), &released).is_none());
     let next = with_released(removed, &[entry("editor"), entry("music")]).expect("a new one");
     assert_eq!(ids(&next), ["photos", "music"]);
+}
+
+#[tokio::test]
+async fn a_saved_catalogue_moves_the_editor_and_the_documents_to_media_only_once() {
+    let db = crate::services::database::open_in_memory()
+        .await
+        .expect("database");
+    let filed = |id: &str, category| CatalogueApp {
+        category: Some(category),
+        ..entry(id)
+    };
+    let older = Catalogue {
+        version: 1,
+        apps: vec![
+            filed("nas-text-editor", Category::Storage),
+            filed("nas-docs-reader", Category::Network),
+            filed("photos", Category::Storage),
+        ],
+        offered: vec!["nas-text-editor".to_owned()],
+        ..Catalogue::default()
+    };
+    settings::write(&db, Section::Catalogue, &Some(&older))
+        .await
+        .expect("saved");
+    add_released(&db).await;
+    let mut apps = read(&db).await;
+    let categories = apps[..3].iter().map(|app| app.category).collect::<Vec<_>>();
+    assert_eq!(
+        categories,
+        [
+            Some(Category::Media),
+            Some(Category::Network),
+            Some(Category::Storage)
+        ]
+    );
+
+    apps[0].category = Some(Category::Storage);
+    save(&db, apps.clone()).await.expect("saved by hand");
+    add_released(&db).await;
+    assert_eq!(read(&db).await, apps);
 }

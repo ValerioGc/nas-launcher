@@ -100,10 +100,10 @@ usePolling(
             <CommonIcon :src="refreshIcon" />
           </button>
           <button
-            v-if="data?.packages.length"
+            v-if="chosenCount"
             type="button"
             class="primary"
-            :disabled="!idle || !selected.length"
+            :disabled="!idle"
             data-testid="system_updates_apply"
             @click="update"
           >
