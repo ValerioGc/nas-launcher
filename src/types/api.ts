@@ -1257,6 +1257,24 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/access/restriction': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Whether the allowed addresses restrict the NAS, and whether a change waits for its next start */
+    get: operations['getAccessRestriction'];
+    /** Turns the allowed addresses on or off from the next start of the NAS */
+    put: operations['putAccessRestriction'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/access/failures': {
     parameters: {
       query?: never;
@@ -2170,6 +2188,7 @@ export interface components {
       general: components['schemas']['GeneralConfig'];
       access: components['schemas']['Access'];
       accessRules: components['schemas']['NewRule'][];
+      accessRestriction?: components['schemas']['Restriction'] | null;
       power: components['schemas']['Power'];
       automaticCheck?: components['schemas']['AutomaticCheck'] | null;
       widgets: components['schemas']['WidgetSettings'];
@@ -2823,6 +2842,15 @@ export interface components {
        *     says why.
        */
       failed: boolean;
+    };
+    /** @description Whether the saved rules restrict the NAS. Without rules nothing is restricted either way. */
+    Restriction: {
+      enabled: boolean;
+    };
+    RestrictionState: {
+      enabled: boolean;
+      /** @description Whether what is saved differs from what is in force until the NAS starts again */
+      pending: boolean;
     };
     Rule: {
       id: string;
@@ -6572,6 +6600,86 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['Rule'][];
+        };
+      };
+      /** @description The request was refused */
+      '4XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description The launcher or the machine could not answer */
+      '5XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getAccessRestriction: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RestrictionState'];
+        };
+      };
+      /** @description The request was refused */
+      '4XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description The launcher or the machine could not answer */
+      '5XX': {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  putAccessRestriction: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Restriction'];
+      };
+    };
+    responses: {
+      /** @description Success */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RestrictionState'];
         };
       };
       /** @description The request was refused */

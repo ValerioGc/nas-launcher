@@ -153,6 +153,13 @@ async fn stores_the_token_and_has_the_firewall_follow_the_allowed_addresses() {
     .await
     .expect("added");
     assert_eq!(rules.len(), 1);
+    assert!(
+        access::AccessRules::default()
+            .allows(&db, "10.1.1.1".parse().expect("address"))
+            .await,
+        "a rule waits for the next start"
+    );
+    access::apply_at_start(&db).await;
     let cached = access::AccessRules::default();
     assert!(
         cached
@@ -170,10 +177,9 @@ async fn stores_the_token_and_has_the_firewall_follow_the_allowed_addresses() {
             .await
     );
     assert!(access::allowed(
-        &rules,
+        &[rules[0].value.clone()],
         "192.168.1.20".parse().expect("address")
     ));
-    access::apply_saved(&db).await;
     access::record_failure(&db, Some("10.1.1.1".parse().expect("address")), "password").await;
     access::record_failure(&db, None, "username").await;
     assert!(access::remove(&db, &rules[0].id)

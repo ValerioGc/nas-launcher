@@ -132,6 +132,9 @@ pub struct Config {
     pub general: GeneralConfig,
     pub access: Access,
     pub access_rules: Vec<access::NewRule>,
+    /// Missing from the files exported before it existed, which leave the one of the NAS.
+    #[serde(default)]
+    pub access_restriction: Option<access::Restriction>,
     pub power: Power,
     /// Missing from the files exported before it existed, which leave the one of the NAS.
     #[serde(default)]
@@ -222,6 +225,7 @@ pub async fn export(db: &SqlitePool, apps: &[String]) -> Result<Config, ApiFailu
                 label: rule.label,
             })
             .collect(),
+        access_restriction: Some(access::load_restriction(db).await?),
         power: super::load_power(db).await?,
         automatic_check: Some(super::load_automatic_check(db).await?),
         widgets: widgets::load(db).await?,
@@ -377,6 +381,9 @@ async fn write(
     let mut transaction = db.begin().await.map_err(failed)?;
     settings::write(&mut *transaction, Section::General, &checked.general).await?;
     settings::write(&mut *transaction, Section::Access, &config.access).await?;
+    if let Some(restriction) = &config.access_restriction {
+        settings::write(&mut *transaction, Section::AccessRestriction, restriction).await?;
+    }
     settings::write(&mut *transaction, Section::Power, &config.power).await?;
     if let Some(settings) = &config.automatic_check {
         settings::write(&mut *transaction, Section::AutomaticCheck, settings).await?;
@@ -487,8 +494,8 @@ async fn match_installed(db: &SqlitePool, wanted: &[InstalledApp], present: &[St
     }
 }
 
-/// Replaces configuration transactionally, then applies access rules, schedules, and
-/// application changes.
+/// Replaces configuration transactionally, then applies schedules and application changes. The
+/// access rules wait for the next start of the NAS.
 pub async fn import(db: &SqlitePool, config: Config) -> Result<Config, ApiFailure> {
     let current = super::load_general(db).await?;
     let checked = validate(&config, current.nas_name)?;
@@ -497,7 +504,6 @@ pub async fn import(db: &SqlitePool, config: Config) -> Result<Config, ApiFailur
 
     super::apply_screen(config.power.screen_off_minutes).await;
     schedule::rules_changed();
-    access::apply_saved(db).await;
     if let Some(manager) = &config.apps.app_manager {
         match_installed(db, &manager.installed, &present).await;
     }

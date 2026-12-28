@@ -123,6 +123,38 @@ describe('app manager settings', () => {
     wrapper.unmount();
   });
 
+  it('adds an application only once its required fields are valid', async () => {
+    const wrapper = await openSettings();
+    find('catalogue_add')?.click();
+    await flushPromises();
+    const apply = () => find('catalogue_apply') as HTMLButtonElement;
+    const write = async (id: string, value: string, event = 'input') => {
+      const field = find(id) as HTMLInputElement;
+      field.value = value;
+      field.dispatchEvent(new Event(event));
+      await flushPromises();
+    };
+    expect(apply().disabled).toBe(true);
+
+    await write('catalogue_id', 'photos');
+    expect(document.body.textContent).toContain('Identificativo già presente nel catalogo.');
+    await write('catalogue_name', 'Video');
+    await write('catalogue_repository', 'example/video');
+    await write('catalogue_asset', 'video-{version}.tar.gz');
+    await write('catalogue_category', 'media', 'change');
+    expect(apply().disabled).toBe(true);
+    await write('catalogue_id', 'video');
+    expect(apply().disabled).toBe(false);
+    await write('catalogue_repository', 'video');
+    expect(apply().disabled).toBe(true);
+    await write('catalogue_repository', 'example/video');
+
+    apply().click();
+    await flushPromises();
+    expect(find('catalogue_row_video')).not.toBeNull();
+    wrapper.unmount();
+  });
+
   it('saves the settings always, the catalogue when it changed, and refreshes the manager', async () => {
     const load = vi.spyOn(useAppManagerStore(), 'load');
     const wrapper = await openSettings();

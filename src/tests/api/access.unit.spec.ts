@@ -25,6 +25,7 @@ describe('what the security center may ask', () => {
   it('reads the settings, the rules and the lock where the console reads them', async () => {
     await accessCall('access-settings', undefined)?.();
     await accessCall('access-rules', undefined)?.();
+    await accessCall('access-restriction', undefined)?.();
     await accessCall('discovery-settings', undefined)?.();
     await accessCall('discovery-status', undefined)?.();
     await expect(accessCall('sign-in-policy', undefined)?.()).resolves.toMatchObject({
@@ -33,6 +34,7 @@ describe('what the security center may ask', () => {
 
     expect(request).toHaveBeenCalledWith('/settings/access');
     expect(request).toHaveBeenCalledWith('/access/rules');
+    expect(request).toHaveBeenCalledWith('/access/restriction');
     expect(request).toHaveBeenCalledWith('/settings/discovery');
     expect(request).toHaveBeenCalledWith('/settings/discovery/status');
   });
@@ -47,6 +49,7 @@ describe('what the security center may ask', () => {
     })?.();
     await accessCall('remove-access-rule', { id: '12' })?.();
     await accessCall('save-discovery-settings', { enabled: true, port: 22 })?.();
+    await accessCall('save-access-restriction', { enabled: false, rules: [] })?.();
     await accessCall('save-sign-in-policy', { enabled: false, attempts: 3, lockMinutes: 10 })?.();
 
     expect(request).toHaveBeenCalledWith('/settings/access', {
@@ -58,6 +61,10 @@ describe('what the security center may ask', () => {
       body: JSON.stringify({ kind: 'range', value: '192.168.1.0/24', label: 'Casa' }),
     });
     expect(request).toHaveBeenCalledWith('/access/rules/12', { method: 'DELETE' });
+    expect(request).toHaveBeenCalledWith('/access/restriction', {
+      method: 'PUT',
+      body: JSON.stringify({ enabled: false }),
+    });
     expect(request).toHaveBeenCalledWith('/settings/discovery', {
       method: 'PUT',
       body: JSON.stringify({ enabled: true }),
@@ -106,6 +113,7 @@ describe('what the security center may ask', () => {
       ['save-access-settings', null],
       ['save-discovery-settings', { enabled: 'on' }],
       ['save-discovery-settings', [true]],
+      ['save-access-restriction', { enabled: 'on' }],
       ['enable-ssh', { keysOnly: 'no', password: 'secret' }],
       ['enable-ssh', { keysOnly: false }],
       ['enable-ssh', { keysOnly: false, password: '' }],

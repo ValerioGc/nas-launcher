@@ -68,6 +68,7 @@ export default {
   noticeValue_apps: 'application manager',
   noticeValue_catalogue: 'application catalogue',
   noticeValue_automaticCheck: 'automatic update check',
+  noticeValue_accessRestriction: 'allowed addresses',
   noticeArea_nas: 'NAS components',
   noticeArea_system: 'system packages',
   noticeArea_systemSecurity: 'system packages (security included)',

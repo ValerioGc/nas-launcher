@@ -68,6 +68,7 @@ export default {
   noticeValue_apps: 'del gestore applicazioni',
   noticeValue_catalogue: 'del catalogo applicazioni',
   noticeValue_automaticCheck: 'del controllo automatico degli aggiornamenti',
+  noticeValue_accessRestriction: 'degli indirizzi ammessi',
   noticeArea_nas: 'componenti del NAS',
   noticeArea_system: 'pacchetti di sistema',
   noticeArea_systemSecurity: 'pacchetti di sistema (anche di sicurezza)',

@@ -21,6 +21,8 @@ When('I add an application to the catalogue from the manager settings', async ({
   await page.getByTestId('catalogue_name').fill('Album');
   await page.getByTestId('catalogue_repository').fill('example/photo-album');
   await page.getByTestId('catalogue_asset').fill('album-{version}.tar.gz');
+  await expect(page.getByTestId('catalogue_apply')).toBeDisabled();
+  await page.getByTestId('catalogue_category').selectOption('media');
   await page.getByTestId('catalogue_apply').click();
   await expect(page.getByTestId(`catalogue_row_${APP}`)).toBeVisible();
   await page.getByTestId('app_manager_settings_save').click();

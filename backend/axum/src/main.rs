@@ -154,7 +154,7 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
     });
     tokio::spawn(database::keep_copy(db.clone(), path.clone()));
     tokio::spawn(network::keep_disabled(db.clone()));
-    access::apply_saved(&db).await;
+    access::apply_at_start(&db).await;
     discovery::apply_saved(&db).await;
     tokio::spawn(ssh::report_saved(db.clone()));
     updates::report_previous(&db).await;

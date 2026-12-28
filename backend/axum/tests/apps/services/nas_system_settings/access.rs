@@ -62,3 +62,55 @@ async fn the_table_refuses_a_hardware_address_too() {
 
     assert!(inserted.is_err());
 }
+
+async fn db_with(value: &str) -> SqlitePool {
+    let db = database::open_in_memory().await.expect("database");
+    let input = NewRule {
+        kind: RuleKind::Ip,
+        value: value.to_owned(),
+        label: String::new(),
+    };
+    add(&db, input).await.expect("added");
+    db
+}
+
+#[tokio::test]
+async fn a_change_waits_for_the_next_start_of_the_nas() {
+    let db = db_with("192.168.1.10").await;
+    let pending = |enabled| RestrictionState {
+        enabled,
+        pending: true,
+    };
+    assert_eq!(restriction(&db).await.unwrap(), pending(true));
+
+    apply_for(&db, "first".to_owned()).await;
+    assert!(!restriction(&db).await.unwrap().pending);
+    assert_eq!(in_force(&db).await.unwrap(), ["192.168.1.10"]);
+
+    let off = Restriction { enabled: false };
+    assert_eq!(save_restriction(&db, off).await.unwrap(), pending(false));
+    apply_for(&db, "first".to_owned()).await;
+    assert_eq!(in_force(&db).await.unwrap(), ["192.168.1.10"]);
+
+    apply_for(&db, "second".to_owned()).await;
+    assert!(in_force(&db).await.unwrap().is_empty());
+    assert_eq!(
+        restriction(&db).await.unwrap(),
+        RestrictionState {
+            enabled: false,
+            pending: false
+        }
+    );
+    assert_eq!(list(&db).await.unwrap().len(), 1, "the rules stay saved");
+}
+
+#[tokio::test]
+async fn an_unknown_boot_takes_the_saved_rules() {
+    let db = db_with("192.168.1.10").await;
+    apply_for(&db, String::new()).await;
+    save_restriction(&db, Restriction { enabled: false })
+        .await
+        .unwrap();
+    apply_for(&db, String::new()).await;
+    assert!(in_force(&db).await.unwrap().is_empty());
+}

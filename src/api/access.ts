@@ -55,12 +55,14 @@ function saveSettings(payload: unknown): Call | null {
   return () => request('/settings/access', { method: 'PUT', body });
 }
 
-function saveDiscovery(payload: unknown): Call | null {
-  if (!record(payload) || typeof payload.enabled !== 'boolean') {
-    return null;
-  }
-  const body = JSON.stringify({ enabled: payload.enabled });
-  return () => request('/settings/discovery', { method: 'PUT', body });
+function saveSwitch(path: string) {
+  return (payload: unknown): Call | null => {
+    if (!record(payload) || typeof payload.enabled !== 'boolean') {
+      return null;
+    }
+    const body = JSON.stringify({ enabled: payload.enabled });
+    return () => request(path, { method: 'PUT', body });
+  };
 }
 
 function sshChange(method: string, body: unknown, headers?: Record<string, string>): RequestInit {
@@ -135,7 +137,9 @@ const CALLS: Record<AccessRequest, (payload: unknown) => Call | null> = {
   'sign-in-policy': () => () => signInPolicy(),
   'refused-sign-ins': () => refusedSignIns,
   'save-access-settings': saveSettings,
-  'save-discovery-settings': saveDiscovery,
+  'save-discovery-settings': saveSwitch('/settings/discovery'),
+  'access-restriction': () => () => request('/access/restriction'),
+  'save-access-restriction': saveSwitch('/access/restriction'),
   'add-access-rule': addRule,
   'remove-access-rule': removeRule,
   'save-sign-in-policy': savePolicy,

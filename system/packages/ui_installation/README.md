@@ -306,7 +306,10 @@ can only start its dedicated root unit.
 
 Loopback, established connections, DHCP, and ICMP remain allowed, preserving local operation,
 address renewal, and IPv6. An empty list adds no restrictions; the first rule activates the
-allowlist. The wizard's separate base firewall remains effective throughout.
+allowlist. Security Center can also turn the list off without removing it. Every change is put in
+force by the next start of the NAS, and a restart of the launcher alone keeps the list already in
+force. From a console, `sudo nft delete table inet nas_launcher` lifts the filter until the launcher
+starts again, long enough to correct the list. The wizard's separate base firewall remains effective throughout.
 
 ## Configuration overrides
 

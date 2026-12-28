@@ -501,7 +501,8 @@ theme, the theme of the type, the accent or the language changes. Two things you
 
 The requests of nas-security-center are `access-settings`, `save-access-settings`
 (`{ notifyFailures }`), `access-rules`, `add-access-rule` (`{ kind, value, label }`),
-`remove-access-rule` (`{ id }`, digits only), `sign-in-policy`, `save-sign-in-policy`
+`remove-access-rule` (`{ id }`, digits only), `access-restriction` (answered with
+`{ enabled, pending }`), `save-access-restriction` (`{ enabled }`), `sign-in-policy`, `save-sign-in-policy`
 (`{ enabled, attempts, lockMinutes }`) and `refused-sign-ins` (the notifications `signInRefused`,
 as `{ id, at, from, field }`). The devices allowed in with mTLS go through the gateway's routes:
 `mtls-state`, `save-mtls` (`{ enabled, password }`), `devices`, `add-device`

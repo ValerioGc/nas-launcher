@@ -42,6 +42,10 @@ async fn allow(db: &SqlitePool, value: &str) {
         .expect("rule");
 }
 
+async fn start(state: &AppState) {
+    crate::apps::services::nas_system_settings::access::apply_at_start(&state.db).await;
+}
+
 async fn state() -> AppState {
     AppState::new(database::open_in_memory().await.expect("database"))
 }
@@ -58,6 +62,7 @@ async fn an_empty_list_lets_every_address_in() {
 async fn only_the_listed_addresses_get_in_and_the_machine_itself_always_does() {
     let state = state().await;
     allow(&state.db, "192.168.1.10").await;
+    start(&state).await;
     let router = guarded(&state);
 
     assert_eq!(status(&router, "192.168.1.10:4000").await, StatusCode::OK);
@@ -69,22 +74,18 @@ async fn only_the_listed_addresses_get_in_and_the_machine_itself_always_does() {
 }
 
 #[tokio::test]
-async fn the_rules_are_read_once_and_again_only_after_a_change() {
+async fn a_change_restricts_nothing_until_the_nas_starts_again() {
     let state = state().await;
+    start(&state).await;
     allow(&state.db, "192.168.1.10").await;
     let router = guarded(&state);
-    assert_eq!(
-        status(&router, "192.168.1.20:4000").await,
-        StatusCode::FORBIDDEN
-    );
-
-    allow(&state.db, "192.168.1.20").await;
-    assert_eq!(
-        status(&router, "192.168.1.20:4000").await,
-        StatusCode::FORBIDDEN,
-        "the list in memory until a change says so"
-    );
-
-    state.access.changed();
     assert_eq!(status(&router, "192.168.1.20:4000").await, StatusCode::OK);
+
+    start(&state).await;
+    let restarted = guarded(&AppState::new(state.db.clone()));
+    assert_eq!(
+        status(&restarted, "192.168.1.20:4000").await,
+        StatusCode::OK,
+        "the launcher alone started again"
+    );
 }

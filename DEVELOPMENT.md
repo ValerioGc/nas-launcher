@@ -206,7 +206,8 @@ sections remain disabled. Backup rules are not stored there, and Explorer prefer
 to the browser.
 
 Import validates all sections using their normal save rules before writing. One transaction
-replaces the configuration, then applies allowed addresses and scheduling. Desktop entries retain
+replaces the configuration, then applies the scheduling. The allowed addresses wait for the next
+start of the NAS. Desktop entries retain
 folders and applications present or pending installation. With App Manager data, real package
 mode installs missing catalog applications and removes unlisted optional applications while
 retaining their data. Built-in/system applications and catalog entries with `preinstall` are
@@ -310,7 +311,10 @@ to static files as well. `public/robots.txt` also denies crawling with `Disallow
 restriction; loopback always passes. The wizard's base firewall still closes unspecified ports.
 
 `http/guard.rs` covers requests sent directly to the launcher. The nftables layer covers the
-rest of the NAS. The launcher writes the address list beside the database and starts
+rest of the NAS. The first start of the launcher after a boot copies the saved addresses in the
+settings section `accessInForce`, together with the identifier of the boot, and every change waits for
+the next one. Any other start of the launcher keeps that copy. Both layers use it. The launcher writes
+it beside the database and starts
 `nas-os-firewall.service`. Its root helper treats that file as untrusted input, accepts address
 characters only, and atomically replaces the table. A rejected ruleset retains the old filter.
 See [installation](system/packages/ui_installation/README.md).

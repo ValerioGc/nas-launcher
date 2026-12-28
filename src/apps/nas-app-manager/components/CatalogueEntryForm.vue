@@ -16,11 +16,16 @@ import deleteIcon from '@/assets/icons/navigation/delete.svg';
 interface Props {
   existing: boolean;
   tokenStored?: boolean;
+  /** Whether another entry of the catalogue has this identifier. */
+  duplicated?: boolean;
 }
 
 const PROVIDERS: Provider[] = ['github', 'gitlab'];
 
-const props = withDefaults(defineProps<Props>(), { tokenStored: false });
+const props = withDefaults(defineProps<Props>(), {
+  tokenStored: false,
+  duplicated: false,
+});
 const entry = defineModel<CatalogueEntry>({ required: true });
 const logo = defineModel<File | null | undefined>('logo');
 /** A new token, null to remove it or nothing to keep it. */
@@ -111,7 +116,7 @@ onMounted(() => {
     @submit.prevent="emit('apply')"
   >
     <div class="catalogue_fields">
-      <CommonField>
+      <CommonField :error="props.duplicated ? t('appIdDuplicated') : ''">
         <label for="catalogue_id">{{ t('appId') }}</label>
         <input
           id="catalogue_id"
@@ -137,8 +142,15 @@ onMounted(() => {
 
       <CommonField>
         <label for="catalogue_category">{{ t('appCategory') }}</label>
-        <select id="catalogue_category" v-model="entry.category" data-testid="catalogue_category">
-          <option :value="null">{{ t('noCategory') }}</option>
+        <select
+          id="catalogue_category"
+          v-model="entry.category"
+          :required="!props.existing"
+          data-testid="catalogue_category"
+        >
+          <option :value="null" :disabled="!props.existing">
+            {{ props.existing ? t('noCategory') : t('chooseCategory') }}
+          </option>
           <option v-for="category in APP_CATEGORIES" :key="category" :value="category">
             {{ t(`category_${category}`) }}
           </option>

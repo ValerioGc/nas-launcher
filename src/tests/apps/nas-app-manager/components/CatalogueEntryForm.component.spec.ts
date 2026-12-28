@@ -37,7 +37,10 @@ it('names every field and keeps the identifier of an entry already there', () =>
 it('hands every change back and says when it is applied', async () => {
   const wrapper = form(false);
 
-  expect(wrapper.get('[data-testid="catalogue_category"]').text()).toContain('Nessuna');
+  expect(wrapper.get('[data-testid="catalogue_category"]').text()).toContain(
+    'Seleziona una categoria',
+  );
+  expect(form(true).get('[data-testid="catalogue_category"]').text()).toContain('Nessuna');
   await wrapper.get('[data-testid="catalogue_category"]').setValue('media');
   await wrapper.get('[data-testid="catalogue_name"]').setValue('Foto');
   await wrapper.get('[data-testid="catalogue_provider"]').setValue('gitlab');

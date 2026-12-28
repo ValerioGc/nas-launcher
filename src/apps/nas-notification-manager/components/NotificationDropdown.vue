@@ -170,7 +170,8 @@ function showAll() {
   position: sticky;
   bottom: -$space_2;
   gap: $space_2;
-  margin-top: auto;
+  // Over the padding of the menu also when the list is short, as it is while it scrolls.
+  margin: auto 0 (-$space_2);
   padding: $space_2 0;
   border-top: $border_thin solid var(--surface-border);
   background: var(--surface);

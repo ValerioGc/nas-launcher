@@ -3750,6 +3750,90 @@
         }
       }
     },
+    "/api/access/restriction": {
+      "get": {
+        "summary": "Whether the allowed addresses restrict the NAS, and whether a change waits for its next start",
+        "operationId": "getAccessRestriction",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestrictionState"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request was refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The launcher or the machine could not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Turns the allowed addresses on or off from the next start of the NAS",
+        "operationId": "putAccessRestriction",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Restriction"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestrictionState"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The request was refused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The launcher or the machine could not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/access/failures": {
       "post": {
         "summary": "Records a refused sign-in",
@@ -6837,6 +6921,17 @@
               "$ref": "#/components/schemas/NewRule"
             }
           },
+          "accessRestriction": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Restriction",
+                "description": "Missing from the files exported before it existed, which leave the one of the NAS."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "power": {
             "$ref": "#/components/schemas/Power"
           },
@@ -8651,6 +8746,30 @@
           "failed": {
             "type": "boolean",
             "description": "The run this launcher started stopped before it removed anything, the journal of the unit\nsays why."
+          }
+        }
+      },
+      "Restriction": {
+        "type": "object",
+        "description": "Whether the saved rules restrict the NAS. Without rules nothing is restricted either way.",
+        "required": ["enabled"],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RestrictionState": {
+        "type": "object",
+        "required": ["enabled", "pending"],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "pending": {
+            "type": "boolean",
+            "description": "Whether what is saved differs from what is in force until the NAS starts again"
           }
         }
       },

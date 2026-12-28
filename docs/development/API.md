@@ -99,7 +99,9 @@ does not show them.
 Schedule: `{ enabled, rules: [{ day, time: "HH:MM", action, active }] }`, at most 32 rules.
 `action`: `start`, `shutdown`, `restart`. The rules are executed by the scheduler in the backend.
 
-Access: `{ notifyFailures }`. The allowed addresses are on `/access/rules`.
+Access: `{ notifyFailures }`. The allowed addresses are on `/access/rules`, and
+`/access/restriction` turns them on or off with `{ enabled }`. A change of either is saved at once and
+put in force by the next start of the NAS, which `pending` announces.
 
 SSH: `GET /settings/ssh` says how SSH stands on the machine, `PUT /settings/ssh` with `{ keysOnly }`
 turns it on or changes how sign-ins are accepted, `POST /settings/ssh/off` turns it off. The `PUT`

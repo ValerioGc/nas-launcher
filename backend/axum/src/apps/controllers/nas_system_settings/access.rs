@@ -1,5 +1,7 @@
 use crate::{
-    apps::services::nas_system_settings::access::{self, AccessRules, NewRule, Rule},
+    apps::services::nas_system_settings::access::{
+        self, NewRule, Restriction, RestrictionState, Rule,
+    },
     http::{
         error::ApiFailure,
         extract::{Peer, ValidJson},
@@ -30,24 +32,42 @@ async fn list(State(db): State<SqlitePool>) -> Result<Json<Vec<Rule>>, ApiFailur
 )]
 async fn add(
     State(db): State<SqlitePool>,
-    State(rules): State<AccessRules>,
     ValidJson(input): ValidJson<NewRule>,
 ) -> Result<Json<Vec<Rule>>, ApiFailure> {
-    let added = access::add(&db, input).await;
-    rules.changed();
-    added.map(Json)
+    access::add(&db, input).await.map(Json)
 }
 
 /// Removes an allowed address and answers with the whole list
 #[utoipa::path(delete, path = "/access/rules/{id}", responses((status = OK, body = Vec<Rule>)))]
 async fn remove(
     State(db): State<SqlitePool>,
-    State(rules): State<AccessRules>,
     Path(id): Path<String>,
 ) -> Result<Json<Vec<Rule>>, ApiFailure> {
-    let removed = access::remove(&db, &id).await;
-    rules.changed();
-    removed.map(Json)
+    access::remove(&db, &id).await.map(Json)
+}
+
+/// Whether the allowed addresses restrict the NAS, and whether a change waits for its next start
+#[utoipa::path(
+    get,
+    path = "/access/restriction",
+    responses((status = OK, body = RestrictionState))
+)]
+async fn restriction(State(db): State<SqlitePool>) -> Result<Json<RestrictionState>, ApiFailure> {
+    access::restriction(&db).await.map(Json)
+}
+
+/// Turns the allowed addresses on or off from the next start of the NAS
+#[utoipa::path(
+    put,
+    path = "/access/restriction",
+    request_body = Restriction,
+    responses((status = OK, body = RestrictionState))
+)]
+async fn save_restriction(
+    State(db): State<SqlitePool>,
+    ValidJson(input): ValidJson<Restriction>,
+) -> Result<Json<RestrictionState>, ApiFailure> {
+    access::save_restriction(&db, input).await.map(Json)
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -96,5 +116,6 @@ pub fn routes() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(list, add))
         .routes(routes!(remove))
+        .routes(routes!(restriction, save_restriction))
         .routes(routes!(failure))
 }

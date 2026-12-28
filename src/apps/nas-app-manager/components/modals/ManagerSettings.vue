@@ -4,6 +4,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { t } from '@/i18n';
 import { request } from '@/api/client';
 import { failureMessage } from '@/utils/failureMessage';
+import { entryComplete } from '@/apps/nas-app-manager/entry';
 import { useAppManagerStore } from '@/apps/nas-app-manager/store';
 import { useSettingsStore } from '@/apps/nas-system-settings/store';
 import type { CatalogueEntry, ManagerSettings, TokenChanges } from '@/apps/nas-app-manager/types';
@@ -44,6 +45,17 @@ const storedTokens = computed(() => manager.forge?.customTokens ?? []);
 const shownTokens = computed(() => storedTokens.value.filter((id) => tokens.get(id) !== null));
 const entryTokenStored = computed(
   () => position.value !== null && storedTokens.value.includes(entry.value?.id ?? ''),
+);
+
+/** A new application cannot take the identifier of one already in the catalogue. */
+const duplicated = computed(
+  () => position.value === null && apps.value.some((app) => app.id === entry.value?.id),
+);
+const canApply = computed(
+  () =>
+    entry.value !== null &&
+    !duplicated.value &&
+    entryComplete(entry.value, position.value !== null),
 );
 
 const loading = ref(true);
@@ -112,7 +124,7 @@ function edit(index: number) {
 }
 
 function apply() {
-  if (!entry.value) {
+  if (!entry.value || !canApply.value) {
     return;
   }
   if (position.value === null) {
@@ -255,6 +267,7 @@ onMounted(load);
       v-model:token="appToken"
       :existing="position !== null"
       :token-stored="entryTokenStored"
+      :duplicated="duplicated"
       @apply="apply"
     />
 
@@ -300,7 +313,13 @@ onMounted(load);
       <button type="button" data-testid="catalogue_cancel" @click="entry = null">
         {{ t('cancel') }}
       </button>
-      <button type="submit" form="catalogue_entry" class="primary" data-testid="catalogue_apply">
+      <button
+        type="submit"
+        form="catalogue_entry"
+        class="primary"
+        :disabled="!canApply"
+        data-testid="catalogue_apply"
+      >
         {{ t('applyEntry') }}
       </button>
     </template>

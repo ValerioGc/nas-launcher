@@ -1,5 +1,5 @@
 //! Access rules stored in SQLite and enforced by HTTP middleware and, with
-//! `NAS_FIREWALL_MODE=real`, the system firewall.
+//! `NAS_FIREWALL_MODE=real`, the system firewall. A change waits for the next start of the NAS.
 
 use crate::{
     http::error::ApiFailure,
@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::SqlitePool;
 use std::{
     net::IpAddr,
-    sync::{Arc, RwLock},
+    sync::{Arc, OnceLock},
     time::Duration,
 };
 
@@ -159,7 +159,7 @@ pub async fn add(db: &SqlitePool, input: NewRule) -> Result<Vec<Rule>, ApiFailur
     .map_err(|_| unavailable())?;
 
     let rules = list(db).await?;
-    applied(db, &rules, true, &value).await;
+    record_change(db, true, &value).await;
     Ok(rules)
 }
 
@@ -176,66 +176,101 @@ pub async fn remove(db: &SqlitePool, id: &str) -> Result<Vec<Rule>, ApiFailure> 
     };
 
     let rules = list(db).await?;
-    applied(db, &rules, false, &value).await;
+    record_change(db, false, &value).await;
     Ok(rules)
 }
 
-/// Keeps the saved rules in memory, so a request costs no query.
-#[derive(Clone, Default)]
-pub struct AccessRules(Arc<RwLock<Cached>>);
-
-#[derive(Default)]
-struct Cached {
-    generation: u64,
-    rules: Option<Arc<Vec<Rule>>>,
+/// Whether the saved rules restrict the NAS. Without rules nothing is restricted either way.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Restriction {
+    pub enabled: bool,
 }
+impl Default for Restriction {
+    fn default() -> Self {
+        Self { enabled: true }
+    }
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize, utoipa::ToSchema)]
+pub struct RestrictionState {
+    pub enabled: bool,
+    /// Whether what is saved differs from what is in force until the NAS starts again
+    pub pending: bool,
+}
+
+/// The addresses in force since the NAS started, kept through a restart of the launcher alone.
+#[derive(Clone, Serialize, Deserialize)]
+struct InForce {
+    boot: String,
+    addresses: Vec<String>,
+}
+
+pub async fn load_restriction(db: &SqlitePool) -> Result<Restriction, ApiFailure> {
+    settings::read(db, Section::AccessRestriction).await
+}
+
+pub async fn restriction(db: &SqlitePool) -> Result<RestrictionState, ApiFailure> {
+    let sorted = |mut addresses: Vec<String>| {
+        addresses.sort();
+        addresses
+    };
+    Ok(RestrictionState {
+        enabled: load_restriction(db).await?.enabled,
+        pending: sorted(saved(db).await?) != sorted(in_force(db).await?),
+    })
+}
+
+pub async fn save_restriction(
+    db: &SqlitePool,
+    input: Restriction,
+) -> Result<RestrictionState, ApiFailure> {
+    settings::write(db, Section::AccessRestriction, &input).await?;
+    settings::record_saved(db, Section::AccessRestriction).await;
+    restriction(db).await
+}
+
+/// The addresses the next start of the NAS puts in force.
+async fn saved(db: &SqlitePool) -> Result<Vec<String>, ApiFailure> {
+    if !load_restriction(db).await?.enabled {
+        return Ok(Vec::new());
+    }
+    Ok(list(db).await?.into_iter().map(|rule| rule.value).collect())
+}
+
+async fn in_force(db: &SqlitePool) -> Result<Vec<String>, ApiFailure> {
+    let kept: Option<InForce> = settings::read(db, Section::AccessInForce).await?;
+    Ok(kept.map(|kept| kept.addresses).unwrap_or_default())
+}
+
+/// Keeps the addresses in force in memory, so a request costs no query.
+#[derive(Clone, Default)]
+pub struct AccessRules(Arc<OnceLock<Vec<String>>>);
 
 impl AccessRules {
     pub async fn allows(&self, db: &SqlitePool, address: IpAddr) -> bool {
         if address.is_loopback() {
             return true;
         }
-        let (generation, cached) = match self.0.read() {
-            Ok(cache) => (cache.generation, cache.rules.clone()),
-            Err(_) => (0, None),
-        };
-        if let Some(rules) = cached {
-            return allowed(&rules, address);
+        if let Some(addresses) = self.0.get() {
+            return allowed(addresses, address);
         }
-        // Unreadable rules let the request through, as an empty list does.
-        let Ok(rules) = list(db).await else {
+        // An unreadable list lets the request through, as an empty one does.
+        let Ok(addresses) = in_force(db).await else {
             return true;
         };
-        let rules = Arc::new(rules);
-        if let Ok(mut cache) = self.0.write() {
-            if cache.generation == generation {
-                cache.rules = Some(Arc::clone(&rules));
-            }
-        }
-        allowed(&rules, address)
-    }
-
-    pub fn changed(&self) {
-        if let Ok(mut cache) = self.0.write() {
-            cache.generation += 1;
-            cache.rules = None;
-        }
+        allowed(self.0.get_or_init(|| addresses), address)
     }
 }
 
-pub fn allowed(rules: &[Rule], address: IpAddr) -> bool {
-    if address.is_loopback() || rules.is_empty() {
+pub fn allowed(addresses: &[String], address: IpAddr) -> bool {
+    if address.is_loopback() || addresses.is_empty() {
         return true;
     }
 
-    rules.iter().any(|rule| match rule.kind {
-        RuleKind::Ip => rule
-            .value
-            .parse::<IpAddr>()
-            .is_ok_and(|rule| rule == address),
-        RuleKind::Range => {
-            split_range(&rule.value).is_ok_and(|(network, prefix)| within(address, network, prefix))
-        }
+    addresses.iter().any(|value| match split_range(value) {
+        Ok((network, prefix)) => within(address, network, prefix),
+        Err(_) => value.parse::<IpAddr>().is_ok_and(|known| known == address),
     })
 }
 
@@ -274,35 +309,56 @@ fn request_path() -> Option<std::path::PathBuf> {
     database::beside("access-rules")
 }
 
-pub async fn apply(rules: &[Rule]) -> Result<(), String> {
+async fn apply(addresses: &[String]) -> Result<(), String> {
     if !utils::is_real(Mode::Firewall) {
         return Ok(());
     }
 
     let path = request_path().ok_or("no state directory for the access rules")?;
-    let payload = rules
-        .iter()
-        .map(|rule| rule.value.as_str())
-        .collect::<Vec<_>>()
-        .join("\n");
-    tokio::fs::write(&path, payload)
+    tokio::fs::write(&path, addresses.join("\n"))
         .await
         .map_err(|error| format!("cannot write {}: {error}", path.display()))?;
 
     utils::systemctl(&["start", FIREWALL_UNIT], COMMAND_TIMEOUT).await
 }
 
-pub async fn apply_saved(db: &SqlitePool) {
-    if !utils::is_real(Mode::Firewall) {
-        return;
-    }
+async fn boot_id() -> String {
+    tokio::fs::read_to_string("/proc/sys/kernel/random/boot_id")
+        .await
+        .map(|id| id.trim().to_owned())
+        .unwrap_or_default()
+}
 
-    let Ok(rules) = list(db).await else {
-        eprintln!("access rules not applied at startup: the list cannot be read");
+/// Puts the saved rules in force at the first start of the launcher after a boot, and the same
+/// ones again at every other start.
+pub async fn apply_at_start(db: &SqlitePool) {
+    apply_for(db, boot_id().await).await;
+}
+
+async fn apply_for(db: &SqlitePool, boot: String) {
+    let Ok(kept) = settings::read::<Option<InForce>>(db, Section::AccessInForce).await else {
+        eprintln!("access rules not applied at startup: the list in force cannot be read");
         return;
     };
+    let addresses = match kept {
+        Some(kept) if !boot.is_empty() && kept.boot == boot => kept.addresses,
+        _ => {
+            let Ok(addresses) = saved(db).await else {
+                eprintln!("access rules not applied at startup: the list cannot be read");
+                return;
+            };
+            let in_force = InForce {
+                boot,
+                addresses: addresses.clone(),
+            };
+            if let Err(failure) = settings::write(db, Section::AccessInForce, &in_force).await {
+                eprintln!("access rules in force not kept: {}", failure.1);
+            }
+            addresses
+        }
+    };
 
-    if let Err(reason) = apply(&rules).await {
+    if let Err(reason) = apply(&addresses).await {
         not_applied(db, reason).await;
     }
 }
@@ -326,26 +382,21 @@ async fn not_applied(db: &SqlitePool, reason: String) {
     .await;
 }
 
-async fn applied(db: &SqlitePool, rules: &[Rule], added: bool, value: &str) {
-    match apply(rules).await {
-        Ok(()) => {
-            let notice = if added {
-                Notice::new(
-                    "accessRuleAdded",
-                    "Address allowed",
-                    format!("Address {value} added to the allowed addresses."),
-                )
-            } else {
-                Notice::new(
-                    "accessRuleRemoved",
-                    "Address removed",
-                    format!("Address {value} removed from the allowed addresses."),
-                )
-            };
-            notifications::record(db, "access", Tone::Info, notice.with("value", value)).await;
-        }
-        Err(reason) => not_applied(db, reason).await,
-    }
+async fn record_change(db: &SqlitePool, added: bool, value: &str) {
+    let notice = if added {
+        Notice::new(
+            "accessRuleAdded",
+            "Address allowed",
+            format!("Address {value} added to the allowed addresses."),
+        )
+    } else {
+        Notice::new(
+            "accessRuleRemoved",
+            "Address removed",
+            format!("Address {value} removed from the allowed addresses."),
+        )
+    };
+    notifications::record(db, "access", Tone::Info, notice.with("value", value)).await;
 }
 
 fn unavailable() -> ApiFailure {
