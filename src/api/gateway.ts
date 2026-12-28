@@ -1,4 +1,5 @@
 import { forgetCipherPasswords } from '@/api/cipher';
+import { reach } from '@/api/reach';
 import type { GatewayLogin, SignInPolicy } from '@/types/types';
 
 export const logoutUrl = __GATEWAY_LOGOUT_URL__;
@@ -17,7 +18,7 @@ export class LoginThrottled extends Error {}
 export class PasswordRefused extends Error {}
 
 export async function login(username: string, password: string): Promise<GatewayLogin> {
-  const response = await fetch(LOGIN_URL, {
+  const response = await reach(LOGIN_URL, {
     method: 'POST',
     credentials: 'include',
     cache: 'no-store',
@@ -49,7 +50,7 @@ export async function login(username: string, password: string): Promise<Gateway
 
 export async function hasSession(): Promise<boolean> {
   try {
-    const response = await fetch(SESSION_URL, {
+    const response = await reach(SESSION_URL, {
       credentials: 'include',
       cache: 'no-store',
       signal: AbortSignal.timeout(10000),
@@ -72,7 +73,7 @@ export async function hasSession(): Promise<boolean> {
 }
 
 async function policyRequest(init?: RequestInit): Promise<SignInPolicy> {
-  const response = await fetch(POLICY_URL, {
+  const response = await reach(POLICY_URL, {
     credentials: 'include',
     cache: 'no-store',
     signal: AbortSignal.timeout(10000),
@@ -98,7 +99,7 @@ export function saveSignInPolicy(policy: SignInPolicy): Promise<SignInPolicy> {
  * one request within a minute, in `CONFIRMATION_HEADER`.
  */
 export async function confirmPassword(password: string): Promise<string> {
-  const response = await fetch(CONFIRM_URL, {
+  const response = await reach(CONFIRM_URL, {
     method: 'POST',
     credentials: 'include',
     cache: 'no-store',
@@ -130,7 +131,7 @@ export async function confirmPassword(password: string): Promise<string> {
 /** Ends the session on the gateway, after the encryption engine forgets the passwords it keeps. */
 export async function logout(): Promise<void> {
   await forgetCipherPasswords();
-  const response = await fetch(logoutUrl, {
+  const response = await reach(logoutUrl, {
     method: 'POST',
     credentials: 'include',
     cache: 'no-store',

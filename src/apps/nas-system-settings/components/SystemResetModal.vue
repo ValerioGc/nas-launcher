@@ -1,10 +1,11 @@
 <script setup lang="ts">
 
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { t } from '@/i18n';
 import { request } from '@/api/client';
 import { CONFIRMATION_HEADER, confirmPassword } from '@/api/gateway';
 import { usePolling } from '@/composables/usePolling';
+import { useServerStore } from '@/stores/serverStore';
 import { RESET_ACTIONS } from '../resetActions';
 import type { ResetAction, ResetState } from '../types/reset';
 
@@ -25,6 +26,14 @@ type Phase = 'confirm' | 'sending' | 'running' | 'refused';
 const phase = ref<Phase>('confirm');
 const password = ref('');
 const failure = ref('');
+
+const server = useServerStore();
+watch(phase, (current) => {
+  server.awaited = current === 'running';
+});
+onBeforeUnmount(() => {
+  server.awaited = false;
+});
 
 const closable = computed(() => phase.value === 'confirm' || phase.value === 'refused');
 const shown = computed({

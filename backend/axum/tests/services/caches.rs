@@ -95,7 +95,7 @@ fn the_archive_of_the_antivirus_shows_only_when_it_holds_something() {
             cache.bytes,
             cache.items
         ),
-        ("nas-security-center", "antivirus-scans", 4096, 3)
+        ("nas-antivirus", "antivirus-scans", 4096, 3)
     );
 }
 
@@ -122,7 +122,7 @@ async fn emptying_checks_what_it_is_asked_and_finds_no_cache_without_its_applica
     );
 
     assert_eq!(
-        clear(&db, "nas-security-center", "antivirus-scans")
+        clear(&db, "nas-antivirus", "antivirus-scans")
             .await
             .expect_err("off")
             .0,

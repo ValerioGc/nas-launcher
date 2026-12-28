@@ -6,6 +6,7 @@ import { t } from '@/i18n';
 import { useSetupStore } from '@/stores/setupStore';
 import { useAppearance } from '@/composables/useAppearance';
 import { usePolling } from '@/composables/usePolling';
+import { localizedReason } from '@/utils/localizedReason';
 import type { SetupStep } from '@/types/types';
 
 import CommonIcon from '@/components/commons/CommonIcon.vue';
@@ -91,7 +92,9 @@ onMounted(refresh);
             :label="t(`task_${step.state}`)"
           />
           <span class="preparing_name">{{ step.name }}</span>
-          <span v-if="step.state === 'failed'" class="preparing_detail">{{ step.detail }}</span>
+          <span v-if="step.state === 'failed'" class="preparing_detail">{{
+            localizedReason(step.detail)
+          }}</span>
         </li>
       </ul>
 

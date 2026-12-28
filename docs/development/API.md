@@ -22,7 +22,7 @@ both again; `cargo test` and the pipeline fail while they are out of date. A fai
 `4XX` or `5XX` with `{ "error": "..." }`. This file keeps what the document cannot say: how the
 routes behave.
 
-`GET /health` is outside the API prefix.
+`GET /health` is outside the API prefix. Its `started_at` tells a restart from a lost connection.
 
 What an application may call, and how, is in [../APPS.md](external_apps/APPS.md).
 
@@ -595,7 +595,9 @@ When a value goes past a threshold the service records an alert and, if its grou
 notifications is on and the same cause was not notified in the last day, writes a warning with the
 `performance<Kind>` key and the `unit`, `value` and `normal` parameters. The journal of the unit
 holds the starts, the settings that changed, the new peaks and the alerts, shown by
-`GET /terminal/performance-log`. `GET /terminal/performance` answers `{ "enabled", "running" }` of
+`GET /terminal/performance-log`. The operations listed are the failed ones and those of the
+applications that say what they did, and a failure or an alert carries the `notification` that holds
+its log, while it is kept and `nas-log-manager` is installed. `GET /terminal/performance` answers `{ "enabled", "running" }` of
 the service, `false` where the machine cannot run it, and the Terminal app keeps its Performance
 view disabled while `enabled` is false.
 
@@ -761,17 +763,16 @@ offer as an upgrade answers **400**.
 
 ## Automatic check of the updates
 
-`GET`/`PUT /settings/update-check` hold when the NAS looks for updates on its own:
+`GET`/`PUT /settings/update-check` hold whether the NAS looks for updates when it starts:
 
 ```json
-{ "onStart": true, "periodic": true, "frequency": "daily" }
+{ "onStart": true }
 ```
 
-`frequency` is `hourly`, `daily` or `weekly`, counted from the last automatic check, which is kept
-across restarts. Both checks are off until they are chosen, except that they start on while a mail
-application is installed. One round, in `nas_system_settings/automatic_check.rs`, waits for the
-forge to be reachable, asks the repositories of the components and of the applications, refreshes
-the package index and never installs anything. It leaves a single `updatesAvailable` notification
-(`count`, `security`, `areas` with one or more of `nas`, `system` or `systemSecurity`, and `apps`),
-written again only for a version not told yet or after a restart. The applications are left out
-while the App Manager checks them periodically, since that check has its own notification.
+The check is off until it is chosen, except that it starts on while a mail application is installed.
+One round, in `nas_system_settings/automatic_check.rs`, waits for the forge to be reachable, asks
+the repositories of the components, refreshes the package index and never installs anything. It
+leaves a single `updatesAvailable` notification (`count`, `security` and `areas` with one or more of
+`nas`, `system` or `systemSecurity`). With a mail application the round also runs every six hours,
+only for its mails. The applications are left out, since the App Manager checks them with a
+notification of its own.

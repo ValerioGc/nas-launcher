@@ -24,6 +24,7 @@ export default {
   tokenLabel: 'Token per le release private',
   notInstalled: 'Non installata',
   installFailed: 'Installazione di {name} non riuscita ({reason}).',
+  installStopped: 'Installazione di {name} non riuscita.',
   installing: 'Installazione in corso',
   noInstalledApps: 'Nessuna applicazione installata',
   noInstalledAppsHint: 'Le applicazioni si installano dalla scheda Disponibili.',

@@ -1,10 +1,12 @@
 use crate::{
     http::{error::ApiFailure, state::AppState},
     services::registry,
+    utils::now_ms,
 };
 use axum::{extract::State, Json};
 use serde::Serialize;
 use sqlx::SqlitePool;
+use std::sync::LazyLock;
 use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
@@ -27,11 +29,15 @@ pub async fn health(State(db): State<SqlitePool>) -> Result<Json<Health>, ApiFai
     }))
 }
 
+static STARTED_AT: LazyLock<i64> = LazyLock::new(now_ms);
+
 #[derive(Serialize, ToSchema)]
 struct BackendStatus {
     service: &'static str,
     version: &'static str,
     online: bool,
+    /// When the launcher started, in milliseconds.
+    started_at: i64,
     system_apps: usize,
 }
 
@@ -42,6 +48,7 @@ async fn status() -> Json<BackendStatus> {
         service: env!("CARGO_PKG_NAME"),
         version: env!("CARGO_PKG_VERSION"),
         online: true,
+        started_at: *STARTED_AT,
         system_apps: registry::SYSTEM.len(),
     })
 }

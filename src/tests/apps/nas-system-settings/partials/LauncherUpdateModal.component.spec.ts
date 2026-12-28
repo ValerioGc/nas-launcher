@@ -1,3 +1,4 @@
+import { createPinia, setActivePinia } from 'pinia';
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import LauncherUpdateModal from '@/apps/nas-system-settings/components/LauncherUpdateModal.vue';
@@ -71,6 +72,7 @@ const planned = (id: string) =>
     .join(' ');
 
 beforeEach(() => {
+  setActivePinia(createPinia());
   setLocale('it');
   vi.useFakeTimers();
   endSession.mockClear();

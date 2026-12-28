@@ -1,6 +1,6 @@
 use crate::support::Machine;
 use nas_os_axum::services::{
-    health_watch,
+    database, health_watch,
     performance::{
         self,
         cgroups::Kind,
@@ -71,7 +71,10 @@ async fn names_the_applications_among_the_traced_units() {
     store::write_minute(&pool, at, &[(sample, UnitState::default())])
         .await
         .expect("minute");
-    let overview = performance::overview(&pool).await.expect("overview");
+    let launcher = database::open_in_memory().await.expect("launcher");
+    let overview = performance::overview(&pool, &launcher)
+        .await
+        .expect("overview");
     assert!(overview.available);
     assert_eq!(overview.units[0].name.as_deref(), Some("Email"));
 }

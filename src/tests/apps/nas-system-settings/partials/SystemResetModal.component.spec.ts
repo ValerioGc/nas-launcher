@@ -1,3 +1,4 @@
+import { createPinia, setActivePinia } from 'pinia';
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import SystemResetModal from '@/apps/nas-system-settings/components/SystemResetModal.vue';
@@ -29,6 +30,7 @@ async function confirmWith(password: string, testid = 'factory_reset') {
 }
 
 beforeEach(() => {
+  setActivePinia(createPinia());
   setLocale('it');
   vi.useFakeTimers();
   vi.mocked(request).mockReset();

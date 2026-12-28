@@ -1,9 +1,5 @@
-import type { UpdateFrequency } from '@/apps/nas-app-manager/types';
-
 export interface AutomaticCheck {
   onStart: boolean;
-  periodic: boolean;
-  frequency: UpdateFrequency;
 }
 
 export interface SystemPackage {

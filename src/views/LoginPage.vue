@@ -74,7 +74,7 @@ async function login() {
   showPassword.value = false;
   touched.password = false;
   await useShellStore().endSession();
-  await router.push({ name: 'main' });
+  await router.replace({ name: 'main' });
 }
 
 </script>

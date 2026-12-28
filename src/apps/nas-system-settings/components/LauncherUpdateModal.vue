@@ -1,10 +1,11 @@
 <script setup lang="ts">
 
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { t } from '@/i18n';
 import { request } from '@/api/client';
 import { logout } from '@/api/gateway';
 import { usePolling } from '@/composables/usePolling';
+import { useServerStore } from '@/stores/serverStore';
 import { useShellStore } from '@/stores/shellStore';
 import type { ComponentUpdate, NasUpdates } from '../types/update';
 import type { UserTask } from '@/types/widgets/tasks';
@@ -14,6 +15,7 @@ import CommonModal from '@/components/commons/CommonModal.vue';
 import ProgressBar from '@/components/alerts/ProgressBar.vue';
 import NasComponentVersions from './NasComponentVersions.vue';
 import { failureMessage } from '@/utils/failureMessage';
+import { localizedReason } from '@/utils/localizedReason';
 
 interface Props {
   components: ComponentUpdate[];
@@ -40,6 +42,15 @@ let idle = 0;
 /** The encryption engine updates on its own, without restarting the NAS or closing the session. */
 const engineOnly = computed(() => props.components.every((item) => item.component === 'cipher'));
 const working = computed(() => phase.value === 'progress' || phase.value === 'restarting');
+
+const server = useServerStore();
+watch(working, (following) => {
+  server.awaited = following;
+});
+onBeforeUnmount(() => {
+  server.awaited = false;
+});
+
 const progress = computed(() =>
   phase.value === 'restarting' ? null : (task.value?.progress ?? null),
 );
@@ -91,7 +102,7 @@ async function followTask() {
   try {
     const found = (await request<UserTask[]>('/tasks')).find((item) => item.id === task.value?.id);
     if (found?.state === 'failed') {
-      fail(found.detail || t('requestFailed'));
+      fail(localizedReason(found.detail) || t('requestFailed'));
     } else if (found && found.state !== 'done') {
       task.value = found;
     } else if (engineOnly.value) {

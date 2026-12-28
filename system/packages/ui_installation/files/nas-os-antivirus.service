@@ -1,5 +1,5 @@
 [Unit]
-Description=Optional ClamAV operation requested by the NAS Security Center
+Description=Optional ClamAV operation requested by the NAS Antivirus application
 After=local-fs.target nas-os-base-firewall.service
 
 [Service]

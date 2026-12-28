@@ -59,6 +59,7 @@ pub const CATALOGUE: &[(&str, &str)] = &[
     ("iconic", "github"),
     ("worker", "github"),
     ("updated", "github"),
+    ("nas-antivirus", "github"),
 ];
 
 const FAKE: &str = r#"#!/usr/bin/env bash

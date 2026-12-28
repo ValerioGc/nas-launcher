@@ -1,5 +1,6 @@
 import { request } from '@/api/client';
 import { CONFIRMATION_HEADER, LoginThrottled } from '@/api/gateway';
+import { reach } from '@/api/reach';
 import type { AccountInfo, MailStatus } from '@/types/types';
 
 const ACCOUNT_URL = '/auth/account';
@@ -29,7 +30,7 @@ async function call(
   path: string,
   options: { method?: string; body?: unknown; confirmation?: string } = {},
 ): Promise<Response> {
-  const response = await fetch(path, {
+  const response = await reach(path, {
     method: options.method ?? 'GET',
     credentials: 'include',
     cache: 'no-store',

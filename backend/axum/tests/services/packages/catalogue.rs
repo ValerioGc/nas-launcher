@@ -24,6 +24,7 @@ fn the_standard_catalogue_keeps_categories_and_declares_initial_installation_sep
                 | "nas-text-editor"
                 | "nas-music-library"
                 | "nas-docs-reader"
+                | "nas-antivirus"
         );
         assert_eq!(app.system, !optional, "{} classification", app.id);
         assert_eq!(app.preinstall, !optional, "{} initial installation", app.id);

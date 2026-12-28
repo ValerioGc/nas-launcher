@@ -2,6 +2,7 @@ import { onBeforeUnmount, reactive, ref, watch, type InjectionKey } from 'vue';
 import { locale } from '@/i18n';
 import { randomUuid } from '@/utils/randomUuid';
 import { request } from '@/api/client';
+import { reach } from '@/api/reach';
 import { useSettingsStore } from '@/apps/nas-system-settings/store';
 import { useShellStore } from '@/stores/shellStore';
 import { useAppsStore } from '@/stores/appsStore';
@@ -25,6 +26,7 @@ import {
 } from '@/types/types';
 import { noticeMessage, noticeTitle, sourceLabel } from '@/apps/nas-notification-manager/text';
 import { accessCall } from '@/api/access';
+import { ANTIVIRUS_CALLS } from '@/api/antivirus';
 import { httpsSettings } from '@/api/securityCertificates';
 import { gateway } from '@/api/securityDevices';
 import { diskCall, waitForTask } from '@/api/disks';
@@ -40,6 +42,7 @@ import type { PowerSettings } from '@/apps/nas-system-settings/types/power';
 const LOG_MANAGER = 'nas-log-manager';
 const DISK_MANAGER = 'nas-disk-manager';
 const SECURITY_CENTER = 'nas-security-center';
+const ANTIVIRUS = 'nas-antivirus';
 const NOTIFICATION_ID = /^\d{1,20}$/;
 
 /** The frame of the processes widget, apart from the window of the same application. */
@@ -540,7 +543,7 @@ export function useAppBridge() {
           (endpoint) => !endpoint.endsWith('/'),
           'No network disk provider is installed',
         );
-        const response = await fetch(url, {
+        const response = await reach(url, {
           cache: 'no-store',
           signal: AbortSignal.timeout(10000),
         });
@@ -689,8 +692,9 @@ export function useAppBridge() {
   }
 
   async function access(id: string, message: Extract<AppMessage, { type: AccessRequest }>) {
+    const owner = Object.hasOwn(ANTIVIRUS_CALLS, message.type) ? ANTIVIRUS : SECURITY_CENTER;
     const call = accessCall(message.type, message.payload);
-    if (id === SECURITY_CENTER && validRequest(message.requestId) && call) {
+    if (id === owner && validRequest(message.requestId) && call) {
       let saved: unknown;
       await answer(
         id,

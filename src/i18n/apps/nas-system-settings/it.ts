@@ -162,8 +162,6 @@ export default {
   automaticCheck: 'Controllo automatico',
   automaticCheckNote: 'Ricerca automatica degli aggiornamenti, segnalati con un’unica notifica.',
   checkOnStart: 'Controllo all’avvio del NAS',
-  automaticCheckApps:
-    'Sono inclusi i componenti del NAS, i pacchetti di sistema e le applicazioni.',
   nasComponent_launcher: 'Launcher e interfaccia',
   nasComponent_gateway: 'Gateway',
   nasComponent_wizard: 'Wizard',
@@ -218,8 +216,7 @@ export default {
   accentHint: 'Colore degli elementi in evidenza nel launcher e nelle applicazioni.',
   windowGlass: 'Trasparenza delle finestre',
   glassEffect: 'Effetto vetro',
-  glassHint:
-    'Lo sfondo del desktop si intravede sfocato dietro le finestre. Il massimo dipende da tema e sfondo, in modo che i testi restino leggibili.',
+  glassHint: 'Regola la trasparenza delle finestre del launcher e delle applicazioni.',
   useThemeAccent: 'Usa quello del tema',
   aurora: 'Aurora',
   shapes: 'Forme',

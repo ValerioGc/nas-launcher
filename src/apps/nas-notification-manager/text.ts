@@ -1,6 +1,7 @@
 import { formatDate, formatList, t } from '@/i18n';
 import { appLabel } from '@/apps/registry';
 import { useAppsStore } from '@/stores/appsStore';
+import { localizedReason } from '@/utils/localizedReason';
 import type { AppNotification } from './types';
 
 /**
@@ -20,7 +21,7 @@ function localized(name: string, value: string) {
   }
   const key = `noticeValue_${value}`;
   const translated = t(key);
-  return translated === key ? value : translated;
+  return translated === key ? localizedReason(value) : translated;
 }
 
 const SSH_SECTION: NoticeTarget = { app: 'nas-security-center', location: '?section=ssh' };
@@ -35,7 +36,7 @@ const NOTICE_LINKS: Record<string, NoticeTarget> = {
   sshOff: SSH_SECTION,
   sshKept: SSH_SECTION,
   sshNotClosed: SSH_SECTION,
-  antivirusOutdated: { app: 'nas-security-center', location: '?section=antivirus' },
+  antivirusOutdated: { app: 'nas-antivirus' },
   updatesAvailable: { app: 'nas-system-settings', query: 'updates' },
 };
 
@@ -71,7 +72,11 @@ function translated(item: AppNotification, part: 'title' | 'message', link?: str
     Object.entries(item.params ?? {}).map(([name, value]) => [name, localized(name, value)]),
   );
 
-  const text = t(key, link === undefined ? params : { ...params, link });
+  const values = link === undefined ? params : { ...params, link };
+  // Some notices have a text of their own for a single item.
+  const single = `${key}_one`;
+  const one = item.params?.count === '1' ? t(single, values) : single;
+  const text = one === single ? t(key, values) : one;
   return text === key ? item[part] : text.trim();
 }
 

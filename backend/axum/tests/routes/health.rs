@@ -507,17 +507,12 @@ async fn the_automatic_update_check_is_a_settings_section() {
 async fn the_automatic_check_of_the_updates_is_chosen_from_the_settings() {
     let router = session().await;
     let path = "/api/settings/update-check";
-    let wanted = r#"{"onStart":true,"periodic":true,"frequency":"weekly"}"#;
-    let (status, _) = send(&router, "PUT", path, wanted).await;
+    let (status, _) = send(&router, "PUT", path, r#"{"onStart":true}"#).await;
     assert_eq!(status, StatusCode::OK);
     let (_, saved) = send(&router, "GET", path, "").await;
-    assert_eq!(saved["onStart"], true);
-    assert_eq!(saved["frequency"], "weekly");
+    assert_eq!(saved, serde_json::json!({ "onStart": true }));
 
-    for refused in [
-        r#"{"onStart":true,"periodic":true,"frequency":"minutely"}"#,
-        r#"{"onStart":true}"#,
-    ] {
+    for refused in [r#"{"onStart":"always"}"#, "{}"] {
         let (status, _) = send(&router, "PUT", path, refused).await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
     }

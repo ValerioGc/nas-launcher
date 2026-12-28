@@ -280,6 +280,7 @@ onMounted(() => {
         <fieldset class="settings_field settings_full choice_group">
           <legend>{{ t('windowGlass') }}</legend>
           <div class="glass_choices">
+            <p class="muted">{{ t('glassHint') }}</p>
             <CommonSwitch v-model="draft.glass" :label="t('glassEffect')" testid="settings_glass" />
             <label class="settings_field range_field">
               <span class="range_label">
@@ -296,7 +297,6 @@ onMounted(() => {
                 data-testid="settings_glass_level"
               />
             </label>
-            <p class="muted">{{ t('glassHint') }}</p>
           </div>
         </fieldset>
       </div>

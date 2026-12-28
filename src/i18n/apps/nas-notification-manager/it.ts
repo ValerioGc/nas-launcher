@@ -71,7 +71,6 @@ export default {
   noticeArea_nas: 'componenti del NAS',
   noticeArea_system: 'pacchetti di sistema',
   noticeArea_systemSecurity: 'pacchetti di sistema (anche di sicurezza)',
-  noticeArea_apps: 'applicazioni',
   notice_searchWatchesNear_title: 'Ricerca dell’app File vicina al limite',
   notice_searchWatchesNear_message:
     'L’app File monitora {watched} cartelle su un massimo di {limit}. Oltre il limite, la ricerca nelle cartelle aggiuntive si aggiorna ogni 10 minuti.',
@@ -160,7 +159,7 @@ export default {
     'Nuove versioni installabili dalla sezione Aggiornamenti delle Impostazioni.',
   notice_updatesAvailable_title: 'Aggiornamenti da installare ({count})',
   notice_updatesAvailable_message:
-    'Nuove versioni disponibili per {areas}. L’installazione si esegue dalla {link} e, per le applicazioni, dal Gestore applicazioni.',
+    'Nuove versioni disponibili per {areas}. L’installazione si esegue dalla {link}.',
   notice_updatesAvailable_link: 'sezione Aggiornamenti delle Impostazioni',
   notice_componentUpdateAvailable_title: 'Aggiornamento del NAS disponibile',
   notice_componentUpdateAvailable_message:
@@ -209,8 +208,9 @@ export default {
   notice_networkFailed_title: 'Cambio di rete non riuscito',
   notice_networkFailed_message: 'Resta attivo il collegamento precedente ({reason}).',
   notice_appUpdatesAvailable_title: 'Aggiornamenti disponibili',
-  notice_appUpdatesAvailable_message:
-    'Nuove versioni di {apps} installabili dal Gestore applicazioni.',
+  notice_appUpdatesAvailable_message: 'Sono disponibili aggiornamenti per {count} applicazioni.',
+  notice_appUpdatesAvailable_message_one:
+    'Nuova versione di {apps} installabile dal Gestore applicazioni.',
   notice_packageNotVerified_title: 'Pacchetto non verificato',
   notice_packageNotVerified_message:
     'Pacchetto di {app} installato senza verifica di integrità. Il repository {repository} non pubblica il checksum di {asset}.',
@@ -227,8 +227,7 @@ export default {
   notice_antivirusClean_title: 'Scansione antivirus completata',
   notice_antivirusClean_message: '{scanned} file controllati. Nessuna minaccia rilevata.',
   notice_antivirusThreats_title: 'Allarme antivirus',
-  notice_antivirusThreats_message:
-    '{count} minacce rilevate. Dettagli nella sezione Antivirus del Centro sicurezza.',
+  notice_antivirusThreats_message: '{count} minacce rilevate. Dettagli nell’app Antivirus.',
   notice_antivirusFailed_title: 'Operazione antivirus non riuscita',
   notice_antivirusFailed_message: '{reason}',
   notice_antivirusJobSkipped_title: 'Scansione periodica non eseguita',
@@ -245,8 +244,8 @@ export default {
   notice_serviceRestored_message: '{unit} di nuovo in funzione.',
   notice_antivirusOutdated_title: 'Firme antivirus non aggiornate',
   notice_antivirusOutdated_message:
-    'Ultimo aggiornamento delle firme antivirus del {updatedAt}. Le minacce più recenti potrebbero non essere rilevate. Dettagli nella {link}.',
-  notice_antivirusOutdated_link: 'sezione Antivirus del Centro sicurezza',
+    'Ultimo aggiornamento delle firme antivirus del {updatedAt}. Le minacce più recenti potrebbero non essere rilevate. Dettagli nell’{link}.',
+  notice_antivirusOutdated_link: 'app Antivirus',
   notice_antivirusUpdated_title: 'Firme antivirus aggiornate',
   notice_antivirusUpdated_message: 'Il rilevamento include di nuovo le minacce più recenti.',
   notice_diskSpaceLow_title: 'Spazio su disco in esaurimento',

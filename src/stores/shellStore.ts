@@ -50,6 +50,12 @@ export const useShellStore = defineStore('shell', () => {
   const starts = new Map<string, Promise<void>>();
   const closes = new Map<string, Promise<void>>();
   let restoring = openedIds.value.length > 0;
+  /** The applications in the order they were shown, for the back and forward buttons. */
+  let visits = openedIds.value.filter((id) => id !== activeId.value);
+  if (activeId.value) {
+    visits.push(activeId.value);
+  }
+  let visit = visits.length - 1;
 
   const openApps = computed(() =>
     openedIds.value.flatMap((id) => appsStore.apps.filter((app) => app.id === id)),
@@ -85,6 +91,34 @@ export const useShellStore = defineStore('shell', () => {
     },
     { deep: true },
   );
+
+  watch(
+    activeId,
+    (id) => {
+      if (id && id !== visits[visit]) {
+        visits = [...visits.slice(0, visit + 1), id];
+        visit = visits.length - 1;
+      }
+    },
+    { flush: 'sync' },
+  );
+
+  /** Shows the open application visited before or after the current one, if there is one. */
+  function travel(step: -1 | 1) {
+    const current = visits[visit];
+    if (step === -1 && !activeId.value && current && openedIds.value.includes(current)) {
+      open(current);
+      return;
+    }
+    for (let index = visit + step; index >= 0 && index < visits.length; index += step) {
+      const id = visits[index];
+      if (id && id !== activeId.value && openedIds.value.includes(id)) {
+        visit = index;
+        open(id);
+        return;
+      }
+    }
+  }
 
   /** The launcher answers at once when the process already runs. */
   function start(id: string) {
@@ -239,6 +273,8 @@ export const useShellStore = defineStore('shell', () => {
     locations.value = {};
     startErrors.value = {};
     restoring = false;
+    visits = [];
+    visit = -1;
     sessionStorage.removeItem(SESSION_KEY);
     await request('/apps/close', { method: 'POST', signal: AbortSignal.timeout(35000) }).catch(
       () => {},
@@ -265,6 +301,7 @@ export const useShellStore = defineStore('shell', () => {
     remove,
     reorder,
     showDesktop,
+    travel,
     endSession,
   };
 });

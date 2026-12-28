@@ -273,7 +273,6 @@ When('I turn on the check of the updates at the start of the NAS', async ({ page
   await page.getByTestId('app_menu_settings').click();
   await page.getByRole('button', { name: 'Aggiornamenti', exact: true }).click();
   const card = page.getByTestId('automatic_check');
-  await expect(card.getByTestId('updates_frequency')).toBeDisabled();
   await card.getByTestId('updates_on_start').click();
   const saved = async () => (await request.get('/api/settings/update-check')).json();
   await expect.poll(async () => (await saved()).onStart).toBe(true);

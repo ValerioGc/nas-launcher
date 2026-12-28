@@ -38,8 +38,13 @@ export async function configureNas(page: Page) {
 export async function openConsole(page: Page) {
   await configureNas(page);
   await page.goto('/login');
-  await page.getByTestId('login-username').fill(ACCOUNT.username);
-  await page.getByTestId('login-password').fill(ACCOUNT.password);
-  await page.getByTestId('login-submit').click();
+  const username = page.getByTestId('login-username');
+  // A session still open goes to the console at once.
+  await username.or(page.getByTestId('header_menu_toggle')).first().waitFor();
+  if (await username.isVisible()) {
+    await username.fill(ACCOUNT.username);
+    await page.getByTestId('login-password').fill(ACCOUNT.password);
+    await page.getByTestId('login-submit').click();
+  }
   await expect(page).toHaveURL(/\/console$/);
 }

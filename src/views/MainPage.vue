@@ -4,26 +4,31 @@ import { t } from '@/i18n';
 import { computed, onMounted, onBeforeUnmount, provide, ref, watch } from 'vue';
 
 import { useAppsStore } from '@/stores/appsStore';
+import { useServerStore } from '@/stores/serverStore';
 import { useShellStore } from '@/stores/shellStore';
 import { useSettingsStore } from '@/apps/nas-system-settings/store';
 import { backgroundStyle } from '@/apps/nas-system-settings/background';
 import { useNotificationsStore } from '@/apps/nas-notification-manager/store';
 import { useAppearance } from '@/composables/useAppearance';
+import { useBackForward } from '@/composables/useBackForward';
 import { usePolling } from '@/composables/usePolling';
 import { APP_BRIDGE, useAppBridge } from '@/composables/useAppBridge';
 import { SYSTEM_MONITOR } from '@/api/systemMonitor';
+import { UNREACHABLE } from '@/api/reach';
 
 import HeaderBar from '@/components/HeaderBar.vue';
 import MonitorDrawer from '@/widgets/monitor/MonitorDrawer.vue';
 import TaskDrawer from '@/widgets/tasks/TaskDrawer.vue';
 import DesktopGrid from '@/components/DesktopGrid.vue';
 import AppMenu from '@/components/header/AppMenu.vue';
+import ServerOfflineOverlay from '@/components/header/ServerOfflineOverlay.vue';
 import AppHost from '@/apps/AppHost.vue';
 import AppTabs from '@/apps/AppTabs.vue';
 import NotificationToasts from '@/apps/nas-notification-manager/components/NotificationToasts.vue';
 
 const apps = useAppsStore();
 const shell = useShellStore();
+const server = useServerStore();
 const settings = useSettingsStore();
 const notifications = useNotificationsStore();
 const menuVisible = ref(false);
@@ -90,21 +95,28 @@ reportFailure(
   },
 );
 
+const SERVER_CHECK_MS = 5 * 60 * 1000;
+
 const refreshNotifications = () => {
   notifications.refresh();
 };
 
 usePolling(notifications.refresh, ref(15000));
+usePolling(server.check, ref(SERVER_CHECK_MS));
+useBackForward(shell.travel);
 
 onMounted(() => {
   apps.fetchInstalled();
   settings.load();
   notifications.refresh();
+  server.check();
   window.addEventListener('nas:mutation', refreshNotifications);
+  window.addEventListener(UNREACHABLE, server.check);
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener('nas:mutation', refreshNotifications);
+  window.removeEventListener(UNREACHABLE, server.check);
 });
 
 </script>
@@ -144,7 +156,8 @@ onBeforeUnmount(() => {
       <TaskDrawer v-model="tasksVisible" />
     </div>
 
-    <NotificationToasts />
+    <NotificationToasts v-if="!server.offline" />
+    <ServerOfflineOverlay />
   </div>
 </template>
 

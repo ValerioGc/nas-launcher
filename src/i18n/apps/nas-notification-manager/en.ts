@@ -71,7 +71,6 @@ export default {
   noticeArea_nas: 'NAS components',
   noticeArea_system: 'system packages',
   noticeArea_systemSecurity: 'system packages (security included)',
-  noticeArea_apps: 'applications',
   notice_searchWatchesNear_title: 'Files search near its limit',
   notice_searchWatchesNear_message:
     'Files watches {watched} folders out of a maximum of {limit}. Past the limit, the search in the extra folders updates every 10 minutes.',
@@ -161,7 +160,7 @@ export default {
     'New versions can be installed from the Updates section of the Settings.',
   notice_updatesAvailable_title: 'Updates to install ({count})',
   notice_updatesAvailable_message:
-    'New versions available for {areas}. The installation runs from the {link} and, for the applications, from the Application manager.',
+    'New versions available for {areas}. The installation runs from the {link}.',
   notice_updatesAvailable_link: 'Updates section of the Settings',
   notice_componentUpdateAvailable_title: 'NAS update available',
   notice_componentUpdateAvailable_message:
@@ -208,8 +207,9 @@ export default {
   notice_networkFailed_title: 'Network change failed',
   notice_networkFailed_message: 'The previous connection stays active ({reason}).',
   notice_appUpdatesAvailable_title: 'Updates available',
-  notice_appUpdatesAvailable_message:
-    'New versions of {apps} can be installed from the Application manager.',
+  notice_appUpdatesAvailable_message: 'Updates are available for {count} applications.',
+  notice_appUpdatesAvailable_message_one:
+    'A new version of {apps} can be installed from the Application manager.',
   notice_packageNotVerified_title: 'Package not verified',
   notice_packageNotVerified_message:
     'Package of {app} installed without integrity check. The repository {repository} does not publish the checksum of {asset}.',
@@ -226,8 +226,7 @@ export default {
   notice_antivirusClean_title: 'Antivirus scan completed',
   notice_antivirusClean_message: '{scanned} files scanned. No threats detected.',
   notice_antivirusThreats_title: 'Antivirus alert',
-  notice_antivirusThreats_message:
-    '{count} threats detected. Details in the Antivirus section of Security Center.',
+  notice_antivirusThreats_message: '{count} threats detected. Details in the Antivirus app.',
   notice_antivirusFailed_title: 'Antivirus operation failed',
   notice_antivirusFailed_message: '{reason}',
   notice_antivirusJobSkipped_title: 'Scheduled scan not run',
@@ -245,7 +244,7 @@ export default {
   notice_antivirusOutdated_title: 'Antivirus signatures out of date',
   notice_antivirusOutdated_message:
     'Antivirus signatures last updated on {updatedAt}. The most recent threats may not be detected. Details in the {link}.',
-  notice_antivirusOutdated_link: 'Antivirus section of Security Center',
+  notice_antivirusOutdated_link: 'Antivirus app',
   notice_antivirusUpdated_title: 'Antivirus signatures updated',
   notice_antivirusUpdated_message: 'Detection covers the most recent threats again.',
   notice_diskSpaceLow_title: 'Low disk space',

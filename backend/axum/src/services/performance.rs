@@ -11,22 +11,27 @@ pub mod trace;
 
 use crate::{
     http::error::ApiFailure,
-    services::{manifest, watchdog},
+    services::{manifest, notifications, watchdog},
     utils::{self, now_ms, Mode},
 };
+use alerts::AlertKind;
 use cgroups::Kind;
 use serde::{Deserialize, Serialize};
 use settings::Settings;
 use sqlx::SqlitePool;
-use std::{path::PathBuf, time::Duration};
+use std::{collections::BTreeMap, path::PathBuf, time::Duration};
 use store::{AlertRow, Operation, Peak, Point, DAY_MS};
 
 pub const TRACE_UNIT: &str = "nas-os-trace.service";
 const CONTROL_TIMEOUT: Duration = Duration::from_secs(30);
 const STATE_TIMEOUT: Duration = Duration::from_secs(5);
 const MONTH_MS: i64 = 30 * DAY_MS;
-const SHOWN_OPERATIONS: u32 = 30;
+const SHOWN_OPERATIONS: u32 = 100;
 const SHOWN_ALERTS: u32 = 50;
+/// The application that shows the log of a notification.
+const LOG_MANAGER: &str = "nas-log-manager";
+/// A notification is written right after what it tells, within this time.
+const NOTIFIED_WITHIN_MS: i64 = 3 * store::MINUTE_MS;
 /// The drop-in that turns the watchdog on, one for the launcher and one for the gateway.
 const WATCHDOG_DROPIN: &str = "nas-os.service.d/nas-os-watchdog.conf";
 
@@ -159,7 +164,81 @@ fn summary(requests: &store::Requests) -> RequestSummary {
     }
 }
 
-pub async fn overview(pool: &SqlitePool) -> Result<Overview, ApiFailure> {
+struct Logged {
+    id: i64,
+    source: String,
+    key: Option<String>,
+    params: BTreeMap<String, String>,
+    at: i64,
+}
+
+impl Logged {
+    fn says(&self, name: &str, value: &str) -> bool {
+        self.params.get(name).is_some_and(|param| param == value)
+    }
+}
+
+/// The notifications with a log, the newest first.
+async fn logged(launcher: &SqlitePool) -> Result<Vec<Logged>, ApiFailure> {
+    type Row = (i64, String, Option<String>, String, i64);
+    let rows: Vec<Row> = sqlx::query_as(
+        "SELECT id, source, key, params, created_at FROM notifications
+         WHERE log IS NOT NULL AND tone IN ('warning', 'error') ORDER BY id DESC",
+    )
+    .fetch_all(launcher)
+    .await
+    .map_err(|_| notifications::unavailable())?;
+    Ok(rows
+        .into_iter()
+        .map(|(id, source, key, params, at)| Logged {
+            id,
+            source,
+            key,
+            params: serde_json::from_str(&params).unwrap_or_default(),
+            at,
+        })
+        .collect())
+}
+
+/// Ties every failure and every alert to the notification that holds its log.
+fn link(operations: &mut [Operation], alerts: &mut [AlertRow], logged: &[Logged]) {
+    for operation in operations
+        .iter_mut()
+        .filter(|item| item.outcome == "failed")
+    {
+        let ended =
+            operation.started_at + i64::try_from(operation.duration_ms).unwrap_or(i64::MAX / 2);
+        operation.notification = logged
+            .iter()
+            .filter(|notice| {
+                notice.source == operation.source
+                    && (notice.key.as_deref() != Some("taskFailed")
+                        || notice.says("name", &operation.name))
+                    && notice.at >= operation.started_at
+                    && notice.at <= ended + NOTIFIED_WITHIN_MS
+            })
+            .min_by_key(|notice| {
+                let named = notice.key.as_deref() == Some("taskFailed");
+                (!named, (notice.at - ended).abs())
+            })
+            .map(|notice| notice.id.to_string());
+    }
+    for alert in alerts {
+        // The same cause is notified once a day, and its log is the one of the last time.
+        alert.notification = AlertKind::parse(&alert.kind).and_then(|kind| {
+            logged
+                .iter()
+                .find(|notice| {
+                    notice.key.as_deref() == Some(kind.notice())
+                        && notice.says("unit", &alert.unit)
+                        && notice.at <= alert.at + NOTIFIED_WITHIN_MS
+                })
+                .map(|notice| notice.id.to_string())
+        });
+    }
+}
+
+pub async fn overview(pool: &SqlitePool, launcher: &SqlitePool) -> Result<Overview, ApiFailure> {
     let now = now_ms();
     let units = store::units(pool).await.map_err(ApiFailure::unavailable)?;
     let day = store::peaks_since(pool, now - DAY_MS)
@@ -196,19 +275,26 @@ pub async fn overview(pool: &SqlitePool) -> Result<Overview, ApiFailure> {
             id: unit.unit,
         })
         .collect();
+    let settings = store::settings(pool).await;
+    let mut operations = store::operations(pool, SHOWN_OPERATIONS)
+        .await
+        .map_err(ApiFailure::unavailable)?;
+    let mut alerts = store::alerts(pool, SHOWN_ALERTS)
+        .await
+        .map_err(ApiFailure::unavailable)?;
+    operations.retain(|item| item.outcome != "failed" || !settings.excludes(&item.source));
+    if manifest::read(LOG_MANAGER).await.is_some() {
+        link(&mut operations, &mut alerts, &logged(launcher).await?);
+    }
     Ok(Overview {
         available: utils::is_real(Mode::Performance),
         service: service_state().await,
         watchdog: watchdog_state().await,
-        settings: store::settings(pool).await,
+        settings,
         defaults: Settings::default(),
         units,
-        operations: store::operations(pool, SHOWN_OPERATIONS)
-            .await
-            .map_err(ApiFailure::unavailable)?,
-        alerts: store::alerts(pool, SHOWN_ALERTS)
-            .await
-            .map_err(ApiFailure::unavailable)?,
+        operations,
+        alerts,
     })
 }
 

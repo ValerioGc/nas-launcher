@@ -7,11 +7,11 @@ import { setLocale } from '@/i18n';
 vi.mock('@/api/client', () => ({ request: vi.fn() }));
 
 const PATH = '/settings/update-check';
-let saved = { onStart: false, periodic: false, frequency: 'daily' };
+let saved = { onStart: false };
 
 beforeEach(() => {
   setLocale('it');
-  saved = { onStart: false, periodic: false, frequency: 'daily' };
+  saved = { onStart: false };
   vi.mocked(request)
     .mockReset()
     .mockImplementation(async (_path, init) => {
@@ -36,24 +36,10 @@ describe('the automatic check of the updates', () => {
 
     expect(request).toHaveBeenCalledWith(PATH, {
       method: 'PUT',
-      body: '{"onStart":true,"periodic":false,"frequency":"daily"}',
+      body: '{"onStart":true}',
     });
     const box = wrapper.get('[data-testid="updates_on_start_input"]').element;
     expect((box as HTMLInputElement).checked).toBe(true);
-  });
-
-  it('offers the frequency only while the periodic check is on', async () => {
-    const wrapper = await mounted();
-    const frequency = () => wrapper.get('[data-testid="updates_frequency"]');
-    expect(frequency().attributes('disabled')).toBeDefined();
-
-    await wrapper.get('[data-testid="updates_auto_check_input"]').setValue(true);
-    await flushPromises();
-    expect(frequency().attributes('disabled')).toBeUndefined();
-    await frequency().setValue('weekly');
-    await flushPromises();
-
-    expect(saved).toEqual({ onStart: false, periodic: true, frequency: 'weekly' });
   });
 
   it('goes back to the saved choice when the NAS refuses a new one', async () => {

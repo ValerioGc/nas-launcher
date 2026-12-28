@@ -516,8 +516,8 @@ impl Trace {
                 at
             }
         };
-        let ended: Vec<(String, String, String, String, i64, i64)> = sqlx::query_as(
-            "SELECT id, source, name, state, created_at, updated_at FROM tasks
+        let ended: Vec<(String, String, String, String, String, i64, i64)> = sqlx::query_as(
+            "SELECT id, source, name, detail, state, created_at, updated_at FROM tasks
              WHERE updated_at > ? AND state IN ('done', 'failed', 'cancelled')
              ORDER BY updated_at",
         )
@@ -527,7 +527,7 @@ impl Trace {
         .map_err(|error| format!("the tasks of the launcher cannot be read: {error}"))?;
         let mut raised = Vec::new();
         let mut cursor = since;
-        for (task, source, name, state, created_at, updated_at) in ended {
+        for (task, source, name, detail, state, created_at, updated_at) in ended {
             cursor = cursor.max(updated_at);
             let operation = Operation {
                 task,
@@ -536,6 +536,8 @@ impl Trace {
                 started_at: created_at,
                 duration_ms: u64::try_from(updated_at - created_at).unwrap_or(0),
                 outcome: state,
+                detail,
+                notification: None,
             };
             let earlier = store::add_operation(&self.store, &operation, EARLIER).await?;
             if operation.outcome == "done" {

@@ -400,8 +400,9 @@ so a later installation opens the files encrypted before.
 ## Optional antivirus
 
 Installation copies `nas-os-antivirus.service` and `57-nas-os-antivirus.rules` without enabling
-antivirus or installing ClamAV. Security Center requests `clamav` and `clamav-freshclam` through
-the application package helper only when enabled. The unit runs `--antivirus-job` and revalidates
+antivirus or installing ClamAV. The application nas-antivirus requests `clamav` and
+`clamav-freshclam` through the application package helper when it is installed, and gives them back
+when it is removed. The unit runs `--antivirus-job` and revalidates
 its request. Scanning/quarantine never grants privileged system access to the external UI.
 
 FreshClam runs for signature updates while enabled and stops/disables when antivirus is disabled.
@@ -416,7 +417,7 @@ wait minutes for a download that cannot start. The executor turns both off whene
 the start of the launcher.
 
 `/var/lib/nas-os-antivirus` quarantine remains root-private and survives launcher removal.
-Permanent isolated-file deletion requires confirmation through the Antivirus page.
+Permanent isolated-file deletion requires confirmation in the Antivirus application.
 
 The optional `nas-os-antivirus-lifecycle.service` is installed disabled. The executor enables it
 only for requested boot/shutdown scans. Boot ID prevents scans on feature enablement or launcher

@@ -6197,6 +6197,10 @@
             "items": {
               "$ref": "#/components/schemas/ProcessUse"
             }
+          },
+          "notification": {
+            "type": ["string", "null"],
+            "description": "The notification with the log of the alert, while it is kept."
           }
         }
       },
@@ -6356,26 +6360,18 @@
       },
       "AutomaticCheck": {
         "type": "object",
-        "description": "When the NAS looks for updates on its own.",
-        "required": ["onStart", "periodic", "frequency"],
+        "description": "When the NAS looks for updates on its own.\nUnknown fields are accepted, since earlier versions saved and exported a periodic check here.",
+        "required": ["onStart"],
         "properties": {
           "onStart": {
             "type": "boolean",
             "description": "Once at every start of the NAS."
-          },
-          "periodic": {
-            "type": "boolean"
-          },
-          "frequency": {
-            "$ref": "#/components/schemas/Frequency",
-            "description": "How often the periodic check runs, counted from the last automatic one."
           }
-        },
-        "additionalProperties": false
+        }
       },
       "BackendStatus": {
         "type": "object",
-        "required": ["service", "version", "online", "system_apps"],
+        "required": ["service", "version", "online", "started_at", "system_apps"],
         "properties": {
           "service": {
             "type": "string"
@@ -6385,6 +6381,11 @@
           },
           "online": {
             "type": "boolean"
+          },
+          "started_at": {
+            "type": "integer",
+            "format": "int64",
+            "description": "When the launcher started, in milliseconds."
           },
           "system_apps": {
             "type": "integer",
@@ -7949,7 +7950,7 @@
       },
       "Operation": {
         "type": "object",
-        "required": ["task", "source", "name", "startedAt", "durationMs", "outcome"],
+        "required": ["task", "source", "name", "startedAt", "durationMs", "outcome", "detail"],
         "properties": {
           "task": {
             "type": "string"
@@ -7971,6 +7972,13 @@
           },
           "outcome": {
             "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "notification": {
+            "type": ["string", "null"],
+            "description": "The notification with the log of a failure, while it is kept."
           }
         }
       },

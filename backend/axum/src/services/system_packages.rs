@@ -80,6 +80,18 @@ pub async fn remove(id: &str) -> Result<(), String> {
     run(id).await
 }
 
+/// Moves the request of an application to the one that took its place, so the packages stay
+/// installed and are removed with the new one.
+pub async fn hand_over(from: &str, to: &str) {
+    if !utils::is_real(Mode::Apps) {
+        return;
+    }
+    let Some(directory) = requests_directory() else {
+        return;
+    };
+    let _ = tokio::fs::rename(directory.join(from), directory.join(to)).await;
+}
+
 #[cfg(test)]
 #[path = "../../tests/services/system_packages.rs"]
 mod tests;

@@ -112,7 +112,7 @@ stop_unit nas-os-hostname.service stop
 stop_unit nas-os-antivirus-lifecycle.service disable --now
 stop_unit nas-os-antivirus.service stop
 stop_unit nas-os-cleanup.service stop
-if [[ -f $STATE/app-packages/nas-security-center ]]; then
+if grep -qsxF clamav-freshclam "$STATE"/app-packages/*; then
   stop_unit clamav-freshclam.service disable --now
 fi
 

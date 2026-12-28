@@ -31,9 +31,19 @@ describe('router', () => {
   });
 
   it('redirects unauthenticated navigation to login', async () => {
+    vi.mocked(hasSession).mockClear();
     await router.push('/console');
     expect(router.currentRoute.value.name).toBe('login');
-    expect(hasSession).toHaveBeenCalledOnce();
+    expect(hasSession).toHaveBeenCalled();
+  });
+
+  it('opens the console in place of the sign-in while the session lasts', async () => {
+    vi.mocked(hasSession).mockResolvedValue(true);
+    await router.push('/console');
+    await router.push('/login');
+    expect(router.currentRoute.value.name).toBe('main');
+    await router.push('/');
+    expect(router.currentRoute.value.name).toBe('main');
   });
 
   it('allows console navigation with a server session', async () => {

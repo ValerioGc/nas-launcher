@@ -7,6 +7,7 @@ pub mod forge;
 pub mod logos;
 
 use crate::{
+    apps::services::antivirus,
     http::error::ApiFailure,
     services::{
         database, desktop, grants, lifecycle, manifest,
@@ -448,6 +449,11 @@ async fn run_install(
     record_installed(db, app, &release.version).await?;
     if new_install || matches!(context, InstallContext::Setup) {
         context.add_shortcut(db, &app.id).await?;
+    }
+    if new_install && app.id == antivirus::APP {
+        if let Err(ApiFailure(_, reason)) = antivirus::activate(db).await {
+            trace(log, &format!("Antivirus left off\n{reason}")).await;
+        }
     }
     trace(log, &format!("Installed version {}", release.version)).await;
     Ok(release.version)

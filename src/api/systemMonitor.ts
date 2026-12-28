@@ -1,5 +1,8 @@
 import { request } from '@/api/client';
+import { sourceLabel } from '@/apps/nas-notification-manager/text';
+import type { components } from '@/types/api';
 import type { SystemMonitorRequest } from '@/types/types';
+import { taskDetail, taskName } from '@/widgets/tasks/taskText';
 
 /** Process actions validated here, and telemetry forwarded for the older clients. */
 
@@ -37,6 +40,24 @@ function processAction(payload: unknown): Call | null {
     });
 }
 
+/** The tracing with the names and the reasons in the language of the interface. */
+async function performance() {
+  const overview = await request<components['schemas']['Overview']>('/performance');
+  return {
+    ...overview,
+    operations: overview.operations.map((operation) => {
+      const task = { id: operation.task, name: operation.name, detail: operation.detail };
+      return {
+        ...operation,
+        name: taskName(task),
+        detail: taskDetail(task),
+        sourceName: sourceLabel(operation.source),
+      };
+    }),
+    alerts: overview.alerts.map((alert) => ({ ...alert, unitName: sourceLabel(alert.unit) })),
+  };
+}
+
 const TRACED_UNIT = /^[\w@-]{1,64}$/;
 
 function performanceUnit(payload: unknown): Call | null {
@@ -69,7 +90,7 @@ export function monitorCall(type: SystemMonitorRequest, payload: unknown): Call 
     case 'process-action':
       return processAction(payload);
     case 'performance':
-      return () => request('/performance');
+      return performance;
     case 'performance-unit':
       return performanceUnit(payload);
     case 'performance-settings':

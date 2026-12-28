@@ -1,4 +1,5 @@
 use crate::{
+    apps::services::antivirus,
     http::error::ApiFailure,
     services::{
         background, desktop, grants, lifecycle, mail_events, manifest,
@@ -456,6 +457,9 @@ pub async fn uninstall(
         return Err(ApiFailure::missing(format!("unknown application: {id}")));
     }
 
+    if id == antivirus::APP {
+        antivirus::removable().await?;
+    }
     let name = rows(db)
         .await?
         .into_iter()
@@ -475,7 +479,13 @@ pub async fn uninstall(
     sync_ports::revoke(&id).await;
     // Removes the application immediately and schedules apt dependency cleanup afterward.
     let removed = id.clone();
+    let pool = db.clone();
     tokio::spawn(async move {
+        if removed == antivirus::APP {
+            if let Err(ApiFailure(_, reason)) = antivirus::retire(&pool).await {
+                eprintln!("the antivirus was not turned off: {reason}");
+            }
+        }
         if let Err(reason) = system_packages::remove(&removed).await {
             eprintln!("{reason}");
         }

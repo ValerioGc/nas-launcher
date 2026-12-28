@@ -1,4 +1,4 @@
-//! Security Center's optional ClamAV client. All machine changes run in a dedicated root unit.
+//! ClamAV client behind nas-antivirus. All machine changes run in a dedicated root unit.
 pub mod definitions;
 pub mod executor;
 pub mod progress;
@@ -27,7 +27,12 @@ use tokio::{sync::Mutex, task::JoinHandle};
 pub use types::*;
 
 const UNIT: &str = "nas-os-antivirus.service";
-const APP: &str = "nas-security-center";
+const BUSY: &str = "an antivirus operation is already running";
+/// The application that brings the engine, installed and removed with it.
+pub const APP: &str = "nas-antivirus";
+/// The application the antivirus belonged to, whose engine is handed over.
+const FORMER_APP: &str = "nas-security-center";
+const ENGINE: [&str; 2] = ["clamav", "clamav-freshclam"];
 const INSTALL_PROGRESS: &str = "/var/lib/nas-os-app-packages/antivirus-install.progress";
 const INSTALL_TASK: &str = "antivirus-install";
 const UPDATE_TASK: &str = "antivirus-update";
@@ -162,7 +167,7 @@ async fn reserve(phase: &str) -> Result<(), ApiFailure> {
     }
     let mut operation = OPERATION.lock().await;
     if !operation.phase.is_empty() {
-        return Err(ApiFailure::bad("an antivirus operation is already running"));
+        return Err(ApiFailure::bad(BUSY));
     }
     *operation = Operation {
         phase: phase.to_owned(),
@@ -184,7 +189,7 @@ pub async fn toggle(db: &SqlitePool, enabled: bool) -> Result<(), ApiFailure> {
         };
         let result = async {
             if enabled {
-                system_packages::install(APP, &["clamav", "clamav-freshclam"])
+                system_packages::install(APP, &ENGINE)
                     .await
                     .map_err(ApiFailure::unavailable)?;
                 OPERATION.lock().await.phase = "updating".into();
@@ -217,6 +222,49 @@ pub async fn toggle(db: &SqlitePool, enabled: bool) -> Result<(), ApiFailure> {
         conclude(&db, followed, &result).await;
         finish(&db, result, false).await;
     });
+    Ok(())
+}
+
+/// Turns the engine on once its application is installed. One already on keeps its settings.
+pub async fn activate(db: &SqlitePool) -> Result<(), ApiFailure> {
+    if load(db).await?.enabled {
+        return Ok(());
+    }
+    toggle(db, true).await
+}
+
+/// Refuses while an operation is running, so the engine is never removed under it.
+pub async fn removable() -> Result<(), ApiFailure> {
+    if OPERATION.lock().await.phase.is_empty() {
+        Ok(())
+    } else {
+        Err(ApiFailure::bad(BUSY))
+    }
+}
+
+/// Stops scans, signature updates and lifecycle units before the engine is removed. The settings
+/// and the quarantine stay for a later installation.
+pub async fn retire(db: &SqlitePool) -> Result<(), ApiFailure> {
+    {
+        let _change = CHANGE.lock().await;
+        let mut config = load(db).await?;
+        config.enabled = false;
+        settings::write(db, Section::Antivirus, &config).await?;
+        scheduler::changed();
+    }
+    if !utils::is_real(Mode::Apps) {
+        return Ok(());
+    }
+    // A scan the scheduler started meanwhile ends first.
+    while reserve("disabling").await.is_err() {
+        tokio::time::sleep(FOLLOW_INTERVAL).await;
+    }
+    let result = async {
+        run_job(Job::Disable).await?;
+        run_job(Job::Forget).await
+    }
+    .await;
+    finish(db, result, false).await;
     Ok(())
 }
 
@@ -521,6 +569,7 @@ pub async fn resume(db: SqlitePool) {
         for task in [INSTALL_TASK, UPDATE_TASK] {
             close(&db, task, Some("interrupted")).await;
         }
+        system_packages::hand_over(FORMER_APP, APP).await;
         deliver_lifecycle_notices(&db).await;
         let result = resume_configuration(&db).await;
         finish(&db, result, false).await;
@@ -538,9 +587,10 @@ async fn wait_for_operations() -> bool {
     };
     let requested_scan = matches!(interrupted, Some(Job::Scan { .. }));
     let mut running_scan = false;
+    let packages = format!("nas-os-app-packages@{APP}.service");
     loop {
         let mut waiting = false;
-        for unit in [UNIT, "nas-os-app-packages@nas-security-center.service"] {
+        for unit in [UNIT, packages.as_str()] {
             let active = tokio::process::Command::new("systemctl")
                 .args(["is-active", unit])
                 .output()

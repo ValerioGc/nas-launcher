@@ -1,3 +1,4 @@
+import { createPinia, setActivePinia } from 'pinia';
 import { mount, flushPromises } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import LauncherUpdates from '@/apps/nas-system-settings/components/LauncherUpdates.vue';
@@ -45,6 +46,7 @@ const versions = (wrapper: { findAll: (selector: string) => { element: Element }
     );
 
 beforeEach(() => {
+  setActivePinia(createPinia());
   setLocale('it');
   vi.mocked(request).mockReset();
 });

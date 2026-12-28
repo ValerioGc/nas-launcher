@@ -1740,8 +1740,8 @@ while (($#)); do
 done
 /usr/bin/install "\${args[@]}"`,
     );
-    const installed = packages('nas-security-center', {
-      'nas-security-center': 'clamav\nclamav-freshclam\n',
+    const installed = packages('nas-antivirus', {
+      'nas-antivirus': 'clamav\nclamav-freshclam\n',
     });
     expect(installed.result.code).toBe(0);
     expect(installed.record).toBe('clamav\nclamav-freshclam\n');

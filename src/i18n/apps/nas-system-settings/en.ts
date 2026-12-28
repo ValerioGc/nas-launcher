@@ -159,7 +159,6 @@ export default {
   automaticCheck: 'Automatic check',
   automaticCheckNote: 'Automatic search for updates, reported in a single notification.',
   checkOnStart: 'Check when the NAS starts',
-  automaticCheckApps: 'NAS components, system packages and applications are included.',
   nasComponent_launcher: 'Launcher and interface',
   nasComponent_gateway: 'Gateway',
   nasComponent_wizard: 'Wizard',
@@ -214,8 +213,7 @@ export default {
   accentHint: 'Colour of the highlighted elements in the launcher and in the applications.',
   windowGlass: 'Window transparency',
   glassEffect: 'Glass effect',
-  glassHint:
-    'The desktop background shows blurred behind the windows. The maximum depends on theme and background, so that texts stay readable.',
+  glassHint: 'Adjusts the transparency of the launcher and application windows.',
   useThemeAccent: 'Use the theme one',
   aurora: 'Aurora',
   shapes: 'Shapes',

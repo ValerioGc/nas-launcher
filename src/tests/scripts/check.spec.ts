@@ -21,6 +21,7 @@ function repositories(catalogue: string, launcher: string) {
 describe('check.sh', () => {
   it('tries the token on the launcher and on every GitHub repository of the catalogue', () => {
     expect(repositories(join(SYSTEM, 'files/catalogue.json'), 'ValerioGc/nas-launcher')).toEqual([
+      'ValerioGc/nas-antivirus',
       'ValerioGc/nas-backup-manager',
       'ValerioGc/nas-cleanup-manager',
       'ValerioGc/nas-disk-manager',

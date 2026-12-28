@@ -1,5 +1,6 @@
 import { t } from '@/i18n';
 import { request } from '@/api/client';
+import { reach } from '@/api/reach';
 import { externalUrl } from '@/apps/registry';
 import type { FileSearch, SearchProvider, SearchResult } from '@/apps/nas-global-search/types';
 
@@ -44,7 +45,7 @@ export async function searchProvider(
       method: 'POST',
       signal: AbortSignal.timeout(35000),
     });
-    response = await fetch(url.toString(), options);
+    response = await reach(url.toString(), options);
   }
   if (!response.ok) {
     throw new Error(t('searchFailed'));

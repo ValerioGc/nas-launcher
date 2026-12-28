@@ -5,7 +5,7 @@ use crate::{
     },
 };
 use axum::{
-    extract::{Path, Query},
+    extract::{Path, Query, State},
     http::StatusCode,
     Json,
 };
@@ -20,8 +20,8 @@ struct SeriesQuery {
 
 /// Units, peaks, operations, alerts and settings of the performance tracing
 #[utoipa::path(get, path = "/performance", responses((status = OK, body = Overview)))]
-async fn overview() -> Result<Json<Overview>, ApiFailure> {
-    performance::overview(&store::shared().await?)
+async fn overview(State(state): State<AppState>) -> Result<Json<Overview>, ApiFailure> {
+    performance::overview(&store::shared().await?, &state.db)
         .await
         .map(Json)
 }

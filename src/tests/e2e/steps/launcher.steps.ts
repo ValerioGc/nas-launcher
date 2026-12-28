@@ -383,3 +383,49 @@ Then(
     await expect(draft).toHaveValue('unsaved');
   },
 );
+
+Then(
+  'back and forward show the applications opened before and after without leaving the console',
+  async ({ page }) => {
+    await openConsole(page);
+    const active = (id: string) =>
+      expect(page.getByTestId(`app_tab_${id}`)).toHaveAttribute('aria-pressed', 'true');
+    // Nothing to go back to yet, not even the sign-in page.
+    await page.goBack();
+    await expect(page).toHaveURL(/\/console$/);
+    await expect(page.getByTestId('header_menu_toggle')).toBeVisible();
+
+    const apps = ['nas-app-manager', 'nas-notification-manager'];
+    for (const id of apps) {
+      await page.getByTestId('header_menu_toggle').click();
+      await page.getByTestId(`app_menu_app_${id}`).click();
+      await active(id);
+    }
+    await page.goBack();
+    await active(apps[0]!);
+    await page.goBack();
+    await active(apps[0]!);
+    await page.goForward();
+    await active(apps[1]!);
+    await page.reload();
+    await active(apps[1]!);
+    await page.goBack();
+    await active(apps[0]!);
+    await page.goto('/login');
+    await expect(page).toHaveURL(/\/console$/);
+  },
+);
+
+Then(
+  'the console says that the server cannot be reached and goes on when it comes back',
+  async ({ page }) => {
+    await openConsole(page);
+    await page.route('**/api/**', (route) => route.abort('connectionrefused'));
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('nas:mutation')));
+    await expect(page.getByTestId('server_offline')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId('notification_toasts')).toHaveCount(0);
+    await page.unroute('**/api/**');
+    await expect(page.getByTestId('server_offline')).toHaveCount(0, { timeout: 10_000 });
+    await expect(page).toHaveURL(/\/console$/);
+  },
+);

@@ -78,7 +78,7 @@ async fn dispatch(db: &SqlitePool, at: i64, job: Schedule) {
         .with("at", at.to_string())
         .detail("antivirus-schedule", &error.1, None)
         .await;
-        notifications::record(db, "nas-security-center", Tone::Warning, notice).await;
+        notifications::record(db, super::APP, Tone::Warning, notice).await;
     }
 }
 

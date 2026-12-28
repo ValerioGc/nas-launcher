@@ -7,8 +7,8 @@ import { request } from '@/api/client';
 import { recoveryOffered, requestPasswordReset, resetPassword } from '@/api/account';
 import { t } from '@/i18n';
 
-const push = vi.fn();
-vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }));
+const replace = vi.fn();
+vi.mock('vue-router', () => ({ useRouter: () => ({ replace }) }));
 vi.mock('@/api/client', () => ({ request: vi.fn() }));
 vi.mock('@/api/account', () => ({
   recoveryOffered: vi.fn().mockResolvedValue(false),
@@ -37,7 +37,7 @@ describe('LoginPage', () => {
     setActivePinia(createPinia());
     vi.mocked(request).mockReset().mockResolvedValue(undefined);
     vi.mocked(gatewayLogin).mockReset().mockResolvedValue({ username: 'mock-user', device: null });
-    push.mockReset().mockResolvedValue(undefined);
+    replace.mockReset().mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -80,7 +80,7 @@ describe('LoginPage', () => {
     await flushPromises();
     expect(gatewayLogin).toHaveBeenCalledTimes(1);
     expect(wrapper.get<HTMLInputElement>('[name="password"]').element.value).toBe('');
-    expect(push).toHaveBeenCalledWith({ name: 'main' });
+    expect(replace).toHaveBeenCalledWith({ name: 'main' });
     wrapper.unmount();
   });
 
@@ -91,7 +91,7 @@ describe('LoginPage', () => {
     await wrapper.get('form').trigger('submit');
     await flushPromises();
     expect(wrapper.get('[role="alert"]').text()).toContain('Accesso non riuscito');
-    expect(push).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
     wrapper.unmount();
   });
 
@@ -102,7 +102,7 @@ describe('LoginPage', () => {
     await wrapper.get('form').trigger('submit');
     await flushPromises();
     expect(wrapper.get('[role="alert"]').text()).toBe('Nome utente o password non corretti.');
-    expect(push).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
     wrapper.unmount();
   });
 

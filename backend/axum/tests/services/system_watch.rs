@@ -173,7 +173,7 @@ fn every_problem_has_its_notice() {
         ),
         (
             outdated,
-            "nas-security-center",
+            "nas-antivirus",
             Tone::Warning,
             "antivirusOutdated",
             Some("antivirusUpdated"),

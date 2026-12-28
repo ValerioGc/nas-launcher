@@ -67,7 +67,7 @@ if [[ -f $REQUESTS/$id ]]; then
   for name in "${names[@]}"; do
     is_present "$name" && continue
     grep -qxF -- "$name" "$RECORD" || printf '%s\n' "$name" >>"$RECORD"
-    if [[ $id == nas-security-center ]]; then
+    if [[ $name == clamav* ]]; then
       progress="$(dirname "$RECORD")/antivirus-install.progress"
       rm -f -- "$progress"
       install -m 0644 -o root -g root /dev/null "$progress"

@@ -205,6 +205,8 @@ async fn records_operations_alerts_and_cursors() {
         started_at: 1,
         duration_ms,
         outcome: outcome.into(),
+        detail: String::new(),
+        notification: None,
     };
     assert!(add_operation(&pool, &operation("a", 100, "done"), 10)
         .await
@@ -218,6 +220,34 @@ async fn records_operations_alerts_and_cursors() {
         .expect("c");
     assert_eq!(earlier, [100], "failed runs are not a measure");
     assert_eq!(operations(&pool, 2).await.expect("list")[0].task, "c");
+    let from = |task: &str, source: &str, outcome: &str, detail: &str| Operation {
+        source: source.into(),
+        detail: detail.into(),
+        ..operation(task, 5, outcome)
+    };
+    for item in [
+        from("install", "nas-app-manager", "done", "version 1.0.0"),
+        from("refused", "nas-app-manager", "failed", "no space left"),
+        from("silent", "nas-file-manager", "done", ""),
+        from("restore", "nas-file-manager", "done", "12 file"),
+    ] {
+        add_operation(&pool, &item, 10).await.expect("operation");
+    }
+    let shown: Vec<(String, String)> = operations(&pool, 10)
+        .await
+        .expect("list")
+        .into_iter()
+        .map(|item| (item.task, item.detail))
+        .collect();
+    assert_eq!(
+        shown[..2],
+        [
+            ("restore".to_owned(), "12 file".to_owned()),
+            ("refused".to_owned(), "no space left".to_owned()),
+        ],
+        "an operation that says nothing is not shown"
+    );
+    assert_eq!(shown.len(), 5, "and the backups are always shown");
 
     let alert = Alert::new("app", AlertKind::Cpu, 91, 80);
     assert_eq!(last_alert(&pool, "app", "cpu").await.expect("none"), None);

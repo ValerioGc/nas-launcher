@@ -200,7 +200,7 @@ function retry(id: string) {
 
         <iframe
           v-if="mounted(app.id)"
-          :key="reloads.get(app.id) ?? 0"
+          :key="`${reloads.get(app.id) ?? 0}${shell.locations[app.id] ?? ''}`"
           :ref="(element) => attach(app.id, element as HTMLIFrameElement | null)"
           :src="address(app.id, app.entry.source.url)"
           :title="app.name"
@@ -275,6 +275,8 @@ function retry(id: string) {
   @extend %full_wh;
   border: 0;
   background: transparent;
+  // Browsers paint an opaque canvas behind a page whose scheme differs from the one of its frame.
+  color-scheme: normal;
 }
 
 .file_picker_overlay {
@@ -308,6 +310,7 @@ function retry(id: string) {
     flex: 1;
     width: 100%;
     border: 0;
+    color-scheme: normal;
   }
 }
 

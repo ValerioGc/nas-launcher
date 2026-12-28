@@ -19,7 +19,7 @@ pub const CAPABILITY: &str = "cache";
 /// good.
 pub const TRASH: &str = "trash";
 /// The application the archive of the antivirus scans is shown under, and its id.
-const ANTIVIRUS: (&str, &str) = ("nas-security-center", "antivirus-scans");
+const ANTIVIRUS: (&str, &str) = (antivirus::APP, "antivirus-scans");
 
 /// A cache, made again when emptied, or a trash, whose content goes for good.
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]

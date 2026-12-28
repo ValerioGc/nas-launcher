@@ -19,6 +19,7 @@ import type {
   TokenChanges,
 } from './types';
 import { failureMessage } from '@/utils/failureMessage';
+import { localizedReason } from '@/utils/localizedReason';
 
 /** Returns what went wrong, nothing when the token was accepted. */
 async function saveToken(token: string) {
@@ -28,6 +29,14 @@ async function saveToken(token: string) {
   } catch (reason) {
     return failureMessage(reason);
   }
+}
+
+/** A translated reason is made of whole sentences, any other one stays in brackets. */
+function installFailure({ name, detail }: UserTask) {
+  const reason = localizedReason(detail);
+  return reason === detail
+    ? t('installFailed', { name, reason })
+    : `${t('installStopped', { name })} ${reason}`;
 }
 
 const SELF = 'nas-app-manager';
@@ -234,9 +243,7 @@ export const useAppManagerStore = defineStore('nas-app-manager', () => {
       await Promise.all([load(), apps.fetchInstalled()]);
     }
     if (failed.length) {
-      error.value = failed
-        .map((task) => t('installFailed', { name: task.name, reason: task.detail }))
-        .join(' ');
+      error.value = failed.map(installFailure).join(' ');
     }
     followLater();
   }

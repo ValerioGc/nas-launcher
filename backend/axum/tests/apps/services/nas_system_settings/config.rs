@@ -52,15 +52,9 @@ async fn configured() -> SqlitePool {
     )
     .await
     .expect("power");
-    super::super::save_automatic_check(
-        &db,
-        AutomaticCheck {
-            on_start: true,
-            ..AutomaticCheck::default()
-        },
-    )
-    .await
-    .expect("automatic check");
+    super::super::save_automatic_check(&db, AutomaticCheck { on_start: true })
+        .await
+        .expect("automatic check");
     db
 }
 
@@ -116,7 +110,7 @@ async fn an_import_replaces_the_settings_and_keeps_the_name_of_the_nas() {
     let check = super::super::load_automatic_check(&db)
         .await
         .expect("automatic check");
-    assert!(check.on_start && !check.periodic);
+    assert!(check.on_start);
     let general = load_general(&db).await.expect("general");
     assert_eq!(general.nas_name, "cellar");
     assert!(matches!(general.theme, Theme::Dark));

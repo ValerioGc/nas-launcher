@@ -24,6 +24,7 @@ export default {
   tokenLabel: 'Token for private releases',
   notInstalled: 'Not installed',
   installFailed: 'Installation of {name} failed ({reason}).',
+  installStopped: 'Installation of {name} failed.',
   installing: 'Installing',
   noInstalledApps: 'No applications installed',
   noInstalledAppsHint: 'Applications can be installed from the Available tab.',

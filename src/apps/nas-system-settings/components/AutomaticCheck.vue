@@ -5,7 +5,6 @@ import { useResource } from '@/composables/useResource';
 import type { AutomaticCheck } from '../types/update';
 
 import CommonSwitch from '@/components/commons/CommonSwitch.vue';
-import PeriodicCheck from '@/apps/nas-app-manager/components/PeriodicCheck.vue';
 import SettingsStatus from './SettingsStatus.vue';
 
 const PATH = '/settings/update-check';
@@ -13,12 +12,12 @@ const PATH = '/settings/update-check';
 const { data, loading, error, busy, act } = useResource<AutomaticCheck | null>(PATH, null);
 
 /** Shows the choice at once, and the saved one again when the NAS refuses it. */
-async function save(change: Partial<AutomaticCheck>) {
+async function save(onStart: boolean) {
   const saved = data.value;
   if (!saved) {
     return;
   }
-  data.value = { ...saved, ...change };
+  data.value = { onStart };
   if (!(await act(PATH, 'PUT', data.value))) {
     data.value = saved;
   }
@@ -41,18 +40,8 @@ async function save(change: Partial<AutomaticCheck>) {
         :label="t('checkOnStart')"
         :disabled="busy"
         testid="updates_on_start"
-        @update:model-value="save({ onStart: $event })"
+        @update:model-value="save"
       />
-      <PeriodicCheck
-        :enabled="data.periodic"
-        :frequency="data.frequency"
-        :label="t('periodicCheck')"
-        :disabled="busy"
-        testid="updates"
-        @update:enabled="save({ periodic: $event })"
-        @update:frequency="save({ frequency: $event })"
-      />
-      <p class="muted">{{ t('automaticCheckApps') }}</p>
     </template>
 
     <SettingsStatus :loading="loading && !data" :error="error" />

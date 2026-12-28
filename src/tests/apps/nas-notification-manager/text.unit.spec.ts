@@ -39,6 +39,13 @@ describe('the text of a notification', () => {
     );
   });
 
+  it('explains a known reason in the language of the interface', () => {
+    const reason = 'the forge limit on requests stopped a/b, try again in 9 minutes';
+    expect(noticeMessage(notice({ key: 'taskFailed', params: { name: 'Music', reason } }))).toBe(
+      'Operation “Music” not completed. The request limit of the package source has been reached. Try again in 9 min.',
+    );
+  });
+
   it('offers a restart only for a process that stopped answering', () => {
     const params = { process: 'nas-file-manager', name: 'Files' };
     expect(recoverableProcess(notice({ key: 'processNotResponding', params }))).toBe(
@@ -102,10 +109,7 @@ describe('the text of a notification', () => {
       params: { updatedAt: String(Date.UTC(2026, 11, 10)) },
     });
     expect(noticeMessage(old)).toMatch(/last updated on .*26/);
-    expect(noticeParts(old)?.target).toEqual({
-      app: 'nas-security-center',
-      location: '?section=antivirus',
-    });
+    expect(noticeParts(old)?.target).toEqual({ app: 'nas-antivirus' });
   });
 
   it('says where the updates are and opens their section of the settings', () => {
@@ -113,13 +117,25 @@ describe('the text of a notification', () => {
     const updates = (areas: string) =>
       notice({ key: 'updatesAvailable', params: { count: '7', security: '2', areas } });
     expect(noticeTitle(updates('system'))).toBe('Aggiornamenti da installare (7)');
-    expect(noticeMessage(updates('nas,systemSecurity,apps'))).toBe(
-      'Nuove versioni disponibili per componenti del NAS, pacchetti di sistema (anche di sicurezza) e applicazioni. L’installazione si esegue dalla sezione Aggiornamenti delle Impostazioni e, per le applicazioni, dal Gestore applicazioni.',
+    expect(noticeMessage(updates('nas,systemSecurity'))).toBe(
+      'Nuove versioni disponibili per componenti del NAS e pacchetti di sistema (anche di sicurezza). L’installazione si esegue dalla sezione Aggiornamenti delle Impostazioni.',
     );
     expect(noticeParts(updates('system'))?.target).toEqual({
       app: 'nas-system-settings',
       query: 'updates',
     });
+  });
+
+  it('names one application to update, and only counts them when they are more', () => {
+    setLocale('it');
+    const updates = (count: string, apps: string) =>
+      noticeMessage(notice({ key: 'appUpdatesAvailable', params: { count, apps } }));
+    expect(updates('1', 'Musica')).toBe(
+      'Nuova versione di Musica installabile dal Gestore applicazioni.',
+    );
+    expect(updates('3', 'Musica, Email, File')).toBe(
+      'Sono disponibili aggiornamenti per 3 applicazioni.',
+    );
   });
 
   it('has no link for a notification without a known key', () => {

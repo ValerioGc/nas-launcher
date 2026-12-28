@@ -1931,6 +1931,8 @@ export interface components {
       normal: number;
       notified: boolean;
       processes: components['schemas']['ProcessUse'][];
+      /** @description The notification with the log of the alert, while it is kept. */
+      notification?: string | null;
     };
     /** @description Privileged storage-operation result. */
     Answer: {
@@ -1978,18 +1980,23 @@ export interface components {
       'nas-notification-manager'?: components['schemas']['NotificationSettings'] | null;
       'nas-system-terminal'?: components['schemas']['TerminalSettings'] | null;
     };
-    /** @description When the NAS looks for updates on its own. */
+    /**
+     * @description When the NAS looks for updates on its own.
+     *     Unknown fields are accepted, since earlier versions saved and exported a periodic check here.
+     */
     AutomaticCheck: {
       /** @description Once at every start of the NAS. */
       onStart: boolean;
-      periodic: boolean;
-      /** @description How often the periodic check runs, counted from the last automatic one. */
-      frequency: components['schemas']['Frequency'];
     };
     BackendStatus: {
       service: string;
       version: string;
       online: boolean;
+      /**
+       * Format: int64
+       * @description When the launcher started, in milliseconds.
+       */
+      started_at: number;
       system_apps: number;
     };
     Background: {
@@ -2556,6 +2563,9 @@ export interface components {
       /** Format: int64 */
       durationMs: number;
       outcome: string;
+      detail: string;
+      /** @description The notification with the log of a failure, while it is kept. */
+      notification?: string | null;
     };
     /** @description What an operation is doing now. */
     OperationStep: {

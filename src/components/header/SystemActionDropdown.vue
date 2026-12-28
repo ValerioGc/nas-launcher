@@ -3,6 +3,7 @@
 import { onBeforeUnmount, ref } from 'vue';
 import { request } from '@/api/client';
 import { logout } from '@/api/gateway';
+import { useServerStore } from '@/stores/serverStore';
 import { useShellStore } from '@/stores/shellStore';
 import { t } from '@/i18n';
 import type { PowerBusy, SystemAction } from '@/types/types';
@@ -17,6 +18,7 @@ import restartIcon from '@/assets/icons/system/restart.svg';
 import shutdownIcon from '@/assets/icons/system/shutdown.svg';
 import logoutIcon from '@/assets/icons/system/logout.svg';
 
+const server = useServerStore();
 const shell = useShellStore();
 const root = ref<HTMLElement | null>(null);
 const dropdownOpen = ref(false);
@@ -149,6 +151,7 @@ async function execute(): Promise<void> {
         selected.value = null;
         restartWentDown = false;
         restarting.value = true;
+        server.awaited = true;
         scheduleRestartPoll();
         return;
       }

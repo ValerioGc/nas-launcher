@@ -496,6 +496,7 @@ theme, the theme of the type, the accent or the language changes. Two things you
 | `{ nas: 1, type: 'diagnostic-log', requestId, notification }`                            | nas-log-manager only: the log behind one notification (its id, digits only). Answered with `diagnostic-log-result`.                                                                        |
 | `{ nas: 1, type: 'remove-diagnostic', requestId, notification }`                         | nas-log-manager only: removes one notification. Answered with `remove-diagnostic-result`.                                                                                                  |
 | `{ nas: 1, type: '<access request>', requestId, payload? }`                              | nas-security-center only: the access of the NAS. See below.                                                                                                                                |
+| `{ nas: 1, type: '<antivirus request>', requestId, payload? }`                           | nas-antivirus only: scans, settings and quarantine. See below.                                                                                                                             |
 | `{ nas: 1, type: '<monitor request>', requestId, payload? }`                             | nas-system-monitor only, window or widget: the telemetry of the machine and the actions on its processes. See below.                                                                       |
 
 The requests of nas-security-center are `access-settings`, `save-access-settings`
@@ -530,7 +531,7 @@ process outside a NAS application. The legacy `system-telemetry` request forward
 The shell opens `/apps/nas-system-monitor/?view=widget` in its drawer only while the application
 is installed, with the same context as its window. The drawer is a host for the iframe.
 
-The three requests of nas-log-manager, those of nas-security-center, those of nas-system-monitor,
+The three requests of nas-log-manager, those of nas-security-center, of nas-antivirus and of nas-system-monitor,
 `network-disks` and `power-schedule` are answered with
 `{ nas: 1, type: '<request>-result', requestId, success, data?, error? }`: the shell does them with
 the session of the console, so the application never needs the launcher's API for what it shows.
@@ -868,9 +869,9 @@ curl http://127.0.0.1:3000/apps/myApp/
 The end-to-end suite does the same thing in `src/tests/e2e/fixtures/app.mjs`: a stand-in
 application on a socket, opened at `/apps/fileExplorer/`.
 
-## Optional antivirus client
+## Antivirus client
 
-Only the registered `nas-security-center` frame can request `antivirus-status`,
+Only the registered `nas-antivirus` frame can request `antivirus-status`,
 `antivirus-enable` (`{ enabled }`), `antivirus-settings` (the settings document),
 `antivirus-scan` (`{ kind: 'full' | 'quick' | 'file' | 'custom', paths: string[], skipUnchanged?:
 boolean }`), `antivirus-quarantine`, `antivirus-restore`, `antivirus-delete` (`{ id }`),
@@ -879,7 +880,8 @@ existing `{ nas: 1, type, requestId, payload }` envelope and `<type>-result` rep
 The shell validates them and uses its authenticated launcher client. Paths are absolute NAS
 paths; the existing Explorer picker remains limited to NAS storage.
 
-ClamAV is optional, disabled by default and absent from this app's manifest packages. Enabling
-requests `clamav` and `clamav-freshclam` through the same package helper as Email. The launcher
+The manifest of nas-antivirus asks for `clamav` and `clamav-freshclam`, installed and removed with
+it through the same package helper as Email. The launcher turns the antivirus on after the first
+installation and refuses the removal while an operation is running. It
 persists settings, schedules jobs using the NAS timezone, reports operation status and records
 notifications even when the app is closed. Machine operations require `NAS_APPS_MODE=real`.

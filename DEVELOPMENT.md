@@ -632,6 +632,18 @@ as the files are replaced, or put back when the replacement fails. Uninstall sto
 removing files. Meanwhile `shellStore.updating`, fed by the App Manager store, unmounts the page of
 an open application, and the page loads again on the installed version when the update ends.
 
+### Navigation and connection
+
+`composables/useBackForward.ts` keeps an entry of the browser history on each side of the console,
+so the arrows of the browser call `shellStore.travel()` and never leave the page. The login page of
+an open session goes to the console.
+
+Every request goes through `api/reach.ts`, which turns a missing answer into a translated text and
+announces it. `serverStore` then asks `/health`, as it does every five minutes, and
+`ServerOfflineOverlay.vue` covers the console until the NAS answers. The page is loaded again only
+when `started_at` changed. The restarts asked from the interface set `awaited` and keep their own
+progress window.
+
 ### Frame messaging
 
 Applications use their own relative API paths. The intended shell/application communication
@@ -1042,9 +1054,9 @@ Chromium, or Chrome, falling back to Puppeteer's browser. The GitHub pipeline in
 Puppeteer Chrome, and `CI` launches it without browser sandboxing. Fenced Bash blocks use the
 highlighter already included in md-to-pdf, without a direct undeclared dependency.
 
-## Optional antivirus
+## Antivirus
 
-`apps/services/antivirus/` implements the Security Center ClamAV client, persistent settings,
+`apps/services/antivirus/` implements the ClamAV client behind nas-antivirus, persistent settings,
 serialized operations, scheduling, and privileged executor. Routes include `GET /api/antivirus`,
 `PUT /api/antivirus/settings`, `POST /api/antivirus/enabled`, `POST /api/antivirus/scan`,
 `POST /api/antivirus/quarantine/{quarantine|restore|delete}`,
@@ -1067,13 +1079,19 @@ exclusions. Candidates use `clamscan --file-list`, with newline-containing names
 arguments. An OK result is cached only when ctime is not newer than scan start. FOUND removes a
 cached entry, and results expire after 30 days. Cache failures fall back to full scanning. Reports
 include `skipped` and `planned`, allowing real progress percentages; `scanned/forget` clears
-history. The iframe uses `src/api/antivirus.ts` through the Security Center bridge.
+history. The iframe uses `src/api/antivirus.ts` through the bridge, which accepts it from
+nas-antivirus only.
 
-The external application's manifest requires no ClamAV packages. Enabling antivirus alone asks
-`system_packages` for `clamav` and `clamav-freshclam`. Apt reports actual Status-Fd progress in
+The manifest of nas-antivirus asks for `clamav` and `clamav-freshclam`, so its installation brings
+the engine. After the first installation `services/packages.rs` calls `antivirus::activate`, which
+downloads the signatures and turns the antivirus on, while an update leaves the choice as it is. The
+removal is refused while an operation is running. It calls `antivirus::retire`, which stops scans,
+FreshClam and the lifecycle unit, and only then removes the packages, keeping settings and
+quarantine. An engine installed by an earlier Security Center goes on working at the next start of
+the launcher, which moves its package request to nas-antivirus. Apt reports actual Status-Fd progress in
 `/var/lib/nas-os-app-packages/antivirus-install.progress`. Root `nas-os-antivirus.service` runs
 `nas-os-axum --antivirus-job` against `/var/lib/nas-os/antivirus.request.json`. Polkit permits only
-starting it. Installation does not enable it, and launcher startup does not install packages.
+starting it. Installing the launcher does not enable it, and launcher startup does not install packages.
 The helper refreshes signatures and manages FreshClam only after enablement.
 
 Public results are stored in `/var/lib/nas-os/antivirus.result.json`. Root-private quarantine
@@ -1097,7 +1115,7 @@ uninstall disable lifecycle scanning while preserving quarantine.
 
 Antivirus tests run with the regular Rust suite, including simulated machine scenarios.
 `pnpm run coverage:rust` generates the backend LCOV report. `pnpm run test:coverage` collects
-frontend coverage, including Security Center. `pnpm run test:sonar` generates both reports,
+frontend coverage. `pnpm run test:sonar` generates both reports,
 collects Clippy output, and invokes the scanner. These commands are declared directly in
 `package.json`, without standalone coverage or Sonar test scripts. Machine tests require local
 sockets. Tests never install or execute real ClamAV.

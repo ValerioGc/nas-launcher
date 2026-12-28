@@ -92,7 +92,7 @@ rm -f '/etc/systemd/system/nas-os-process@.service' /usr/local/lib/nas-os/act-on
 
 stop_unit nas-os-antivirus-lifecycle.service disable --now
 stop_unit nas-os-antivirus.service stop
-if [[ -f /var/lib/nas-os/app-packages/nas-security-center ]]; then
+if grep -qsxF clamav-freshclam /var/lib/nas-os/app-packages/*; then
   stop_unit clamav-freshclam.service disable --now
 fi
 rm -f /etc/systemd/system/nas-os-antivirus-lifecycle.service /etc/systemd/system/nas-os-antivirus.service /etc/polkit-1/rules.d/57-nas-os-antivirus.rules

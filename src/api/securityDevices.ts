@@ -1,4 +1,5 @@
 import { CONFIRMATION_HEADER, confirmPassword } from '@/api/gateway';
+import { reach } from '@/api/reach';
 import type { SecurityDeviceRequest } from '@/types/types';
 
 /**
@@ -39,7 +40,7 @@ export async function gateway(
   init: RequestInit = {},
   code?: string,
 ): Promise<unknown> {
-  const response = await fetch(path, {
+  const response = await reach(path, {
     ...init,
     credentials: 'include',
     cache: 'no-store',

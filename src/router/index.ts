@@ -34,7 +34,7 @@ export const router = createRouter({
   routes,
 });
 
-router.beforeEach(async (to) => {
+router.beforeEach(async (to, from) => {
   const phase = await useSetupStore(pinia).check();
   if (phase !== 'ready') {
     return to.name === 'preparing' || { name: 'preparing' };
@@ -44,11 +44,12 @@ router.beforeEach(async (to) => {
     return { name: 'login' };
   }
 
-  if (to.name !== 'main') {
-    return true;
+  if (to.name === 'login') {
+    return (await useAuthStore(pinia).checkSession()) ? { name: 'main' } : true;
   }
 
-  return (await useAuthStore(pinia).checkSession()) || { name: 'login' };
+  // The back and forward buttons stay in the console, where a lost session is noticed anyway.
+  return from.name === 'main' || (await useAuthStore(pinia).checkSession()) || { name: 'login' };
 });
 
 export default router;

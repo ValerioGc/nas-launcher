@@ -426,7 +426,7 @@ pub fn found_notice(problem: &Problem) -> (&'static str, Tone, Notice) {
             )
         }
         Problem::Definitions { updated_at } => (
-            "nas-security-center",
+            antivirus::APP,
             Tone::Warning,
             Notice::new(
                 "antivirusOutdated",

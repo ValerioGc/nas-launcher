@@ -310,3 +310,46 @@ describe('open applications', () => {
     expect(shell.openApps).toEqual([]);
   });
 });
+
+describe('back and forward', () => {
+  it('goes through the open applications in the order they were shown', async () => {
+    const { shell } = await ready([...list, { id: 'nas-system-settings', name: 's', info: '' }]);
+    shell.travel(-1);
+    expect(shell.activeId).toBeNull();
+
+    shell.open('nas-app-manager');
+    shell.travel(-1);
+    expect(shell.activeId).toBe('nas-app-manager');
+    shell.open('nas-disk-manager');
+    shell.open('nas-system-settings');
+
+    shell.travel(-1);
+    expect(shell.activeId).toBe('nas-disk-manager');
+    shell.travel(-1);
+    expect(shell.activeId).toBe('nas-app-manager');
+    shell.travel(-1);
+    expect(shell.activeId).toBe('nas-app-manager');
+    shell.travel(1);
+    shell.travel(1);
+    expect(shell.activeId).toBe('nas-system-settings');
+    shell.travel(1);
+    expect(shell.activeId).toBe('nas-system-settings');
+  });
+
+  it('skips a closed application and comes back from the desktop to the last one', async () => {
+    const { shell } = await ready([...list, { id: 'nas-system-settings', name: 's', info: '' }]);
+    shell.open('nas-app-manager');
+    shell.open('nas-disk-manager');
+    shell.open('nas-system-settings');
+    shell.remove('nas-disk-manager');
+    shell.travel(-1);
+    expect(shell.activeId).toBe('nas-app-manager');
+
+    shell.showDesktop();
+    shell.travel(-1);
+    expect(shell.activeId).toBe('nas-app-manager');
+    await shell.endSession();
+    shell.travel(-1);
+    expect(shell.activeId).toBeNull();
+  });
+});

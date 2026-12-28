@@ -402,6 +402,31 @@ describe('app manager store', () => {
     expect(request).not.toHaveBeenCalled();
   });
 
+  it('explains in whole sentences an installation the request limit stopped', async () => {
+    const detail =
+      'the forge limit on anonymous requests stopped a/photos, try again in 9 minutes or set a token';
+    vi.mocked(request).mockImplementation(
+      async (path: string) =>
+        (path === '/tasks'
+          ? [
+              {
+                id: 'install-photos',
+                source: 'nas-app-manager',
+                name: 'Foto',
+                detail,
+                state: 'failed',
+              },
+            ]
+          : []) as never,
+    );
+    const store = useAppManagerStore();
+    store.installing = ['photos'];
+    await store.follow();
+    expect(store.error).toBe(
+      'Installazione di Foto non riuscita. Raggiunto il limite di richieste all’origine dei pacchetti. Riprovare tra 9 min. Con un token il limite è più alto.',
+    );
+  });
+
   it('picks up an installation already running when it opens', async () => {
     vi.mocked(request).mockImplementation(
       async (path: string) =>

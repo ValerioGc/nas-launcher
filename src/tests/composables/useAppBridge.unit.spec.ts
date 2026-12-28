@@ -1094,7 +1094,7 @@ describe('the bridge between the shell and an application', () => {
     const { api, wrapper } = bridge();
     const monitor = frame();
     api.attach('nas-system-monitor', monitor.element);
-    vi.mocked(request).mockResolvedValueOnce({ available: true });
+    vi.mocked(request).mockResolvedValueOnce({ available: true, operations: [], alerts: [] });
     arrive(
       { nas: APP_PROTOCOL, type: 'performance', requestId: 'trace-1' },
       ORIGIN,
@@ -1364,12 +1364,12 @@ describe('the bridge between the shell and an application', () => {
   });
 });
 
-it('accepts antivirus requests only from the registered Security Center frame', async () => {
+it('accepts antivirus requests only from the registered Antivirus frame', async () => {
   const { api, wrapper } = bridge();
-  const security = frame();
+  const antivirus = frame();
   const other = frame();
-  api.attach('nas-security-center', security.element);
-  api.attach('nas-log-manager', other.element);
+  api.attach('nas-antivirus', antivirus.element);
+  api.attach('nas-security-center', other.element);
   const message = {
     nas: APP_PROTOCOL,
     type: 'antivirus-scan',
@@ -1377,15 +1377,16 @@ it('accepts antivirus requests only from the registered Security Center frame', 
     payload: { kind: 'quick', paths: [] },
   };
   arrive(message, ORIGIN, other.element.contentWindow);
+  arrive({ ...message, type: 'access-settings' }, ORIGIN, antivirus.element.contentWindow);
   await flushPromises();
   expect(request).not.toHaveBeenCalled();
-  arrive(message, ORIGIN, security.element.contentWindow);
+  arrive(message, ORIGIN, antivirus.element.contentWindow);
   await flushPromises();
   expect(request).toHaveBeenCalledWith('/antivirus/scan', {
     method: 'POST',
     body: '{"kind":"quick","paths":[]}',
   });
-  expect(security.sent.postMessage).toHaveBeenCalledWith(
+  expect(antivirus.sent.postMessage).toHaveBeenCalledWith(
     expect.objectContaining({ type: 'antivirus-scan-result', success: true }),
     ORIGIN,
   );

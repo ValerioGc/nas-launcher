@@ -1,3 +1,4 @@
+import { createPinia, setActivePinia } from 'pinia';
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import SystemReset from '@/apps/nas-system-settings/components/SystemReset.vue';
@@ -8,6 +9,7 @@ import type { ResetAction, ResetState } from '@/apps/nas-system-settings/types/r
 vi.mock('@/api/client', () => ({ request: vi.fn() }));
 
 beforeEach(() => {
+  setActivePinia(createPinia());
   setLocale('it');
   vi.mocked(request).mockReset();
 });

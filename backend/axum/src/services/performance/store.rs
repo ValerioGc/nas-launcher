@@ -541,6 +541,9 @@ pub struct Operation {
     pub started_at: i64,
     pub duration_ms: u64,
     pub outcome: String,
+    pub detail: String,
+    /// The notification with the log of a failure, while it is kept.
+    pub notification: Option<String>,
 }
 
 /// Records an operation that ended and gives back the durations of the earlier ones of its kind.
@@ -560,8 +563,8 @@ pub async fn add_operation(
     .await
     .map_err(failure)?;
     sqlx::query(
-        "INSERT INTO operations (task, source, name, started_at, duration_ms, outcome)
-         VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT INTO operations (task, source, name, started_at, duration_ms, outcome, detail)
+         VALUES (?, ?, ?, ?, ?, ?, ?)",
     )
     .bind(&operation.task)
     .bind(&operation.source)
@@ -569,6 +572,7 @@ pub async fn add_operation(
     .bind(operation.started_at)
     .bind(signed(operation.duration_ms))
     .bind(&operation.outcome)
+    .bind(&operation.detail)
     .execute(pool)
     .await
     .map_err(failure)?;
@@ -578,9 +582,15 @@ pub async fn add_operation(
         .collect())
 }
 
+/// The operations worth showing, the failed ones and those of the applications that say what they
+/// did. The launcher tells by itself how its own operations ended.
 pub async fn operations(pool: &SqlitePool, limit: u32) -> Result<Vec<Operation>, String> {
-    let rows: Vec<(String, String, String, i64, i64, String)> = sqlx::query_as(
-        "SELECT task, source, name, started_at, duration_ms, outcome FROM operations
+    let rows: Vec<(String, String, String, i64, i64, String, String)> = sqlx::query_as(
+        "SELECT task, source, name, started_at, duration_ms, outcome, detail FROM operations
+         WHERE outcome = 'failed'
+            OR source = 'nas-backup-manager'
+            OR (detail <> '' AND source NOT IN ('nas-app-manager', 'nas-disk-manager',
+                                                'nas-system-settings', 'nas-security-center'))
          ORDER BY id DESC LIMIT ?",
     )
     .bind(limit)
@@ -590,13 +600,15 @@ pub async fn operations(pool: &SqlitePool, limit: u32) -> Result<Vec<Operation>,
     Ok(rows
         .into_iter()
         .map(
-            |(task, source, name, started_at, duration_ms, outcome)| Operation {
+            |(task, source, name, started_at, duration_ms, outcome, detail)| Operation {
                 task,
                 source,
                 name,
                 started_at,
                 duration_ms: unsigned(duration_ms),
                 outcome,
+                detail,
+                notification: None,
             },
         )
         .collect())
@@ -664,6 +676,8 @@ pub struct AlertRow {
     pub normal: u64,
     pub notified: bool,
     pub processes: Vec<ProcessUse>,
+    /// The notification with the log of the alert, while it is kept.
+    pub notification: Option<String>,
 }
 
 type AlertRecord = (i64, i64, String, String, i64, i64, i64, String);
@@ -689,6 +703,7 @@ pub async fn alerts(pool: &SqlitePool, limit: u32) -> Result<Vec<AlertRow>, Stri
                 normal: unsigned(normal),
                 notified: notified != 0,
                 processes: serde_json::from_str(&processes).unwrap_or_default(),
+                notification: None,
             },
         )
         .collect())

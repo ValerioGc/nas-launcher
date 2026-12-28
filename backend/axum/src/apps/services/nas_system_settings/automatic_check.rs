@@ -1,25 +1,22 @@
-//! The automatic check of the updates, when the NAS starts and at the chosen frequency.
+//! The automatic check of the updates, when the NAS starts.
 //!
-//! One round reads components, Debian packages and applications and leaves a single notification,
-//! without installing anything. The applications are left out while the App Manager checks them on
-//! its own. With a mail application installed a round runs every few hours whatever the settings,
-//! because the mails follow the settings of that application.
+//! One round reads the components and the Debian packages and leaves a single notification, without
+//! installing anything. The App Manager checks the applications on its own. With a mail application
+//! installed a round also runs every few hours, only for the mails of that application.
 
 use super::{
     system_updates::{self, Level, Package},
     updates::{self, NewReleases},
 };
 use crate::{
-    apps::services::nas_app_manager::{self, Frequency},
     http::error::ApiFailure,
     services::{
         mail_events, manifest, network_watch,
         notifications::{self, Notice, Tone},
-        packages::{self, Offer},
         session::Session,
         settings::{self, Section},
     },
-    utils::{self, now_ms, Mode},
+    utils::{self, Mode},
 };
 use serde::{Deserialize, Serialize};
 use sqlx::SqlitePool;
@@ -36,38 +33,12 @@ const REFRESH_TRIES: u32 = 3;
 const REFRESH_AGAIN: Duration = Duration::from_secs(5 * 60);
 
 /// When the NAS looks for updates on its own.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
+/// Unknown fields are accepted, since earlier versions saved and exported a periodic check here.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct AutomaticCheck {
     /// Once at every start of the NAS.
     pub on_start: bool,
-    pub periodic: bool,
-    /// How often the periodic check runs, counted from the last automatic one.
-    pub frequency: Frequency,
-}
-
-impl Default for AutomaticCheck {
-    fn default() -> Self {
-        Self {
-            on_start: false,
-            periodic: false,
-            frequency: Frequency::Daily,
-        }
-    }
-}
-
-impl AutomaticCheck {
-    fn enabled(self) -> bool {
-        self.on_start || self.periodic
-    }
-
-    /// Whether a round is due, with `starting` until the first one after a start. A last round in
-    /// the future comes from a clock set back and is ignored.
-    pub fn due(self, starting: bool, last: Option<i64>, now: i64) -> bool {
-        let period = i64::try_from(self.frequency.period().as_millis()).unwrap_or(i64::MAX);
-        (self.on_start && starting)
-            || (self.periodic && last.is_none_or(|at| at > now || now - at >= period))
-    }
 }
 
 /// Until the settings are saved, the check is on only while a mail application is installed.
@@ -75,11 +46,8 @@ pub async fn load(db: &SqlitePool) -> Result<AutomaticCheck, ApiFailure> {
     if let Some(saved) = settings::read(db, Section::AutomaticCheck).await? {
         return Ok(saved);
     }
-    let mail = mail_installed().await;
     Ok(AutomaticCheck {
-        on_start: mail,
-        periodic: mail,
-        ..AutomaticCheck::default()
+        on_start: mail_installed().await,
     })
 }
 
@@ -93,21 +61,18 @@ async fn mail_installed() -> bool {
     mail_events::receiver(&manifest::all().await).is_some()
 }
 
-/// What one round read. A source without an answer, or left out, is `None`.
+/// What one round read. A source without an answer is `None`.
 #[derive(Debug, Default)]
 pub struct Found {
     pub nas: Option<NewReleases>,
     pub system: Option<Vec<Package>>,
-    pub apps: Option<Vec<Offer>>,
 }
 
-/// The releases each source had at its last answer, so that a version is announced once.
+/// The releases each source had at its last answer, so that a version is mailed once.
 #[derive(Debug, Default)]
 pub struct Seen {
     nas: BTreeSet<String>,
     system: BTreeSet<String>,
-    apps: BTreeSet<String>,
-    notified: BTreeSet<String>,
 }
 
 impl Seen {
@@ -140,40 +105,13 @@ impl Seen {
         });
         Self::take(&mut self.system, ids)
     }
-
-    fn take_apps(&mut self, found: Option<&[Offer]>) -> bool {
-        Self::take(&mut self.apps, found.map(nas_app_manager::newer_releases))
-    }
-
-    fn take_untold(&mut self) -> bool {
-        let named = |source: &str, ids: &BTreeSet<String>| {
-            ids.iter()
-                .map(|id| format!("{source}:{id}"))
-                .collect::<Vec<_>>()
-        };
-        let all: BTreeSet<String> = [
-            named("nas", &self.nas),
-            named("system", &self.system),
-            named("apps", &self.apps),
-        ]
-        .concat()
-        .into_iter()
-        .collect();
-        Self::take(&mut self.notified, Some(all))
-    }
 }
 
 /// `areas` says where the updates are, for the interface to translate.
 pub fn notice(found: &Found) -> Option<Notice> {
     let nas = found.nas.as_ref().map_or(0, |found| found.len());
     let system = found.system.as_deref().unwrap_or_default();
-    let apps = found
-        .apps
-        .iter()
-        .flatten()
-        .filter(|offer| offer.update_available)
-        .count();
-    let count = nas + system.len() + apps;
+    let count = nas + system.len();
     if count == 0 {
         return None;
     }
@@ -185,7 +123,6 @@ pub fn notice(found: &Found) -> Option<Notice> {
         (nas > 0, "nas"),
         (!system.is_empty() && security == 0, "system"),
         (security > 0, "systemSecurity"),
-        (apps > 0, "apps"),
     ]
     .into_iter()
     .filter_map(|(present, area)| present.then_some(area))
@@ -195,7 +132,7 @@ pub fn notice(found: &Found) -> Option<Notice> {
         Notice::new(
             "updatesAvailable",
             format!("Updates to install ({count})"),
-            "Updates can be installed from Settings > Updates and, for the applications, from the Application manager.",
+            "Updates can be installed from Settings > Updates.",
         )
         .with("count", count.to_string())
         .with("security", security.to_string())
@@ -226,15 +163,12 @@ fn answer<T>(source: &str, found: Result<T, ApiFailure>) -> Option<T> {
         .ok()
 }
 
-async fn read(db: &SqlitePool, session: &Session, with_apps: bool) -> Found {
+async fn read(db: &SqlitePool, session: &Session) -> Found {
     let mut found = Found::default();
     if utils::is_real(Mode::Packages) {
         found.nas = answer("NAS components", updates::find().await);
         if let Some(newer) = &found.nas {
             updates::keep(db, session, newer).await;
-        }
-        if with_apps {
-            found.apps = answer("applications", packages::check(db, false).await);
         }
     }
     if utils::is_real(Mode::Apt) {
@@ -244,13 +178,9 @@ async fn read(db: &SqlitePool, session: &Session, with_apps: bool) -> Found {
     found
 }
 
-async fn round(db: &SqlitePool, session: &Session, wanted: AutomaticCheck, seen: &mut Seen) {
-    let with_apps = wanted.enabled()
-        && !nas_app_manager::load_settings(db)
-            .await
-            .unwrap_or_default()
-            .auto_check;
-    let found = read(db, session, with_apps).await;
+/// `told` is off for a round that only sends the mails.
+async fn round(db: &SqlitePool, session: &Session, told: bool, seen: &mut Seen) {
+    let found = read(db, session).await;
 
     // The mails of the components are sent as their releases are kept.
     seen.take_nas(found.nas.as_ref());
@@ -262,14 +192,8 @@ async fn round(db: &SqlitePool, session: &Session, wanted: AutomaticCheck, seen:
                 .with("packages", mail_events::upgrades_list(packages)),
         );
     }
-    let apps = found.apps.as_deref();
-    if seen.take_apps(apps) {
-        if let Some(notice) = packages::updates_notice(apps.unwrap_or_default()) {
-            mail_events::forward(&notice);
-        }
-    }
 
-    if wanted.enabled() && seen.take_untold() {
+    if told {
         if let Some(notice) = notice(&found) {
             notifications::announce(db, "nas-system-settings", Tone::Info, notice).await;
         }
@@ -284,9 +208,8 @@ pub async fn watch(db: SqlitePool, session: Session) {
     let mut starting = true;
     let mut last: Option<Instant> = None;
     loop {
-        let wanted = load(&db).await.unwrap_or_default();
-        let checked = updates::checks(&db).await.automatic;
-        let due = wanted.due(starting, checked, now_ms())
+        let at_start = starting && load(&db).await.unwrap_or_default().on_start;
+        let due = at_start
             || (last.is_none_or(|at| at.elapsed() >= MAIL_EVERY) && mail_installed().await);
         if !due {
             // Turning the check at the start on later waits for the next start.
@@ -294,7 +217,7 @@ pub async fn watch(db: SqlitePool, session: Session) {
         } else if network_watch::online().await {
             starting = false;
             last = Some(Instant::now());
-            round(&db, &session, wanted, &mut seen).await;
+            round(&db, &session, at_start, &mut seen).await;
             updates::record_check(&db, |checks| &mut checks.automatic).await;
         }
         tokio::time::sleep(TICK).await;
