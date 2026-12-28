@@ -1007,6 +1007,9 @@ steps in `steps/base_page.ts` select `data-testid`, supporting navigation, click
 text, and URL checks. Add custom steps only when those primitives are insufficient. Production
 strips test IDs; development retains them.
 
+`src/tests/e2e/warmup.ts` compiles the lazy pages once before the scenarios, so the first ones do not
+run out of time on a busy machine.
+
 Integrated scenarios start backend and Vite in `e2e` mode without file watching, avoiding inotify
 exhaustion, and use a fresh `backend/data/e2e.db`. The gateway is replaced by
 `src/tests/e2e/fixtures/gateway.mjs` with one test account and the login/session/logout/policy

@@ -11,6 +11,7 @@ const SHARED = ['catalogue', 'settings', 'launcher', 'tasks'];
 
 export default defineConfig({
   testDir,
+  globalSetup: './src/tests/e2e/warmup.ts',
   fullyParallel: true,
   workers: 4,
   reporter: 'list',
