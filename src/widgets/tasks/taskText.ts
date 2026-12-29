@@ -26,7 +26,7 @@ const STEPS: Record<string, string> = {
 
 export function taskName(task: Pick<UserTask, 'id' | 'name'>) {
   const key = NAMES[task.id];
-  return key ? t(key) : task.name;
+  return key ? t(key) : localizedReason(task.name);
 }
 
 export function taskDetail(task: Pick<UserTask, 'id' | 'detail'>) {

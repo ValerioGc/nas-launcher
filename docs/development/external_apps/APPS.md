@@ -384,8 +384,9 @@ the same skips and refusals as sealing. `written` lists the targets and `failure
 The Security Center lists the keys of the rules of every application, with the application they
 belong to, and removes one with its password. A body holds 32 KiB at most. Each job shows among the
 operations of the launcher, where it can be stopped. The errors carry the code of the engine, such
-as `wrong_password`, `password_required`, `weak_password`, `target_exists`, `not_active` or
-`too_many_files`.
+as `wrong_password`, `password_required`, `weak_password`, `target_exists`, `not_active`,
+`too_many_files`, `path_not_found` or `access_denied`, the last when the engine may not enter a
+folder.
 
 #### Files on the cloud disks
 

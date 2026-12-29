@@ -19,6 +19,47 @@ const REFUSALS: [RegExp, string[]][] = [
   [/^the encryption engine did not start$/, ['cipherNotStarted']],
 ];
 
+/** The names of the operations of the encryption engine and the codes of its refusals. */
+const ENGINE = new Map([
+  ['Encrypt files', 'cipherSealTask'],
+  ['Decrypt files', 'cipherOpenTask'],
+  ['invalid_path', 'cipherInvalidPath'],
+  ['not_a_file', 'cipherInvalidPath'],
+  ['path_not_found', 'cipherPathNotFound'],
+  ['access_denied', 'cipherAccessDenied'],
+  ['wrong_password', 'cipherWrongPassword'],
+  ['password_required', 'cipherPasswordRequired'],
+  ['target_exists', 'cipherTargetExists'],
+  ['damaged', 'cipherDamaged'],
+  ['no_matching_key', 'cipherNoKey'],
+  ['key_not_found', 'cipherNoKey'],
+  ['not_active', 'cipherNotActive'],
+  ['too_many_files', 'cipherTooManyFiles'],
+  ['io', 'cipherDiskError'],
+]);
+
+const ENGINE_FILES = /^(\d+) of (\d+) files$/;
+const ENGINE_FAILURES = /^(\d+) of (\d+) files not processed, the first because of (\w+)$/;
+
+function engineText(reason: string) {
+  const key = ENGINE.get(reason);
+  if (key) {
+    return t(key);
+  }
+  const files = ENGINE_FILES.exec(reason);
+  if (files) {
+    const [, done = '', total = ''] = files;
+    return t('cipherFiles', { done, total });
+  }
+  const failures = ENGINE_FAILURES.exec(reason);
+  if (!failures) {
+    return '';
+  }
+  const [, failed = '', total = '', code = ''] = failures;
+  const cause = ENGINE.get(code);
+  return [t('cipherFailures', { failed, total }), cause ? t(cause) : code].join(' ');
+}
+
 function limitText(reason: string) {
   const found = LIMIT.exec(reason);
   if (!found) {
@@ -35,5 +76,7 @@ function limitText(reason: string) {
 /** The reason in the language of the interface when it is a known one, otherwise as it came. */
 export function localizedReason(reason: string) {
   const refusal = REFUSALS.find(([pattern]) => pattern.test(reason));
-  return refusal ? refusal[1].map((key) => t(key)).join(' ') : limitText(reason) || reason;
+  return refusal
+    ? refusal[1].map((key) => t(key)).join(' ')
+    : engineText(reason) || limitText(reason) || reason;
 }

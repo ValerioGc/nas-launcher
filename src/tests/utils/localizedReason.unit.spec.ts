@@ -30,6 +30,14 @@ it.each([
 });
 
 it.each([
+  ['Encrypt files', 'Cifratura di file'],
+  ['access_denied', 'Il motore di cifratura non ha accesso al file o alla cartella.'],
+  ['2 of 5 files', '2 file su 5'],
+  [
+    '1 of 2 files not processed, the first because of target_exists',
+    '1 file su 2 non elaborati. Esiste già un file con lo stesso nome.',
+  ],
+  ['1 of 2 files not processed, the first because of pgp', '1 file su 2 non elaborati. pgp'],
   ['the encryption engine did not start', 'Il motore di cifratura non si è avviato.'],
   [
     'the installer of the encryption engine stopped',
