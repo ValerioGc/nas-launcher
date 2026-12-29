@@ -6,6 +6,7 @@ use super::{
     RECOVERY_SLOT,
 };
 use crate::services::storage::{
+    access,
     cloud::{self, CloudCredential},
     contains_system,
     eject::mountpoints,
@@ -429,6 +430,7 @@ fn release(device: &Device) -> Result<(), String> {
     if let Some(system) = mounted.iter().find(|path| system_mount(path)) {
         return Err(format!("{system} belongs to the system"));
     }
+    access::interrupt();
     let users = users_of(Path::new("/proc"), &mounted);
     if !users.is_empty() {
         return Err(format!("the volume is in use by {}", users.join(", ")));

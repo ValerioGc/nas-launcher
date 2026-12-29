@@ -65,12 +65,14 @@ rm -f /etc/systemd/system/nas-os-reset.service /etc/systemd/system/nas-os-remova
 say "Applications"
 stop_unit nas-os-storage.timer disable --now
 stop_unit nas-os-storage.service stop
+stop_unit nas-os-storage-access.service stop
 stop_unit nas-os-storage-crypt.socket disable --now
 rm -f /etc/systemd/system/nas-os-storage-crypt.socket '/etc/systemd/system/nas-os-storage-crypt@.service'
 for key in /etc/credstore.encrypted/nas-os.luks-*; do
   [[ -f $key ]] && echo "   automatic key kept: $key"
 done
 rm -f /etc/systemd/system/nas-os-storage.service /etc/systemd/system/nas-os-storage-initialize.service /etc/systemd/system/nas-os-storage-rename.service /etc/systemd/system/nas-os-storage-eject.service /etc/systemd/system/nas-os-storage-smart.service \
+  /etc/systemd/system/nas-os-storage-access.service \
   /etc/systemd/system/nas-os-storage.timer \
   /etc/udev/rules.d/90-nas-os-storage.rules
 udevadm control --reload >/dev/null 2>&1 || true

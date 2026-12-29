@@ -54,11 +54,12 @@ describe('installation scripts', () => {
     }
   });
 
-  // The launcher itself, the SSH setting at boot, and units only a root helper turns on and off.
+  // The launcher itself, the SSH setting at boot, and units only a root process starts.
   const STARTED_ELSEWHERE = [
     'nas-os.service',
     'nas-os-antivirus-lifecycle.service',
     'nas-os-ssh.service',
+    'nas-os-storage-access.service',
     'nas-os-trace.service',
   ];
 

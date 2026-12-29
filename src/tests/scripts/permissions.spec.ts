@@ -455,6 +455,26 @@ describe('the systemd units', () => {
     );
   });
 
+  it.each(['', '-initialize', '-rename', '-eject', '-crypt@'])(
+    'lets nas-os-storage%s prepare folders that pass their group on',
+    (name) => {
+      const unit = code(`files/nas-os-storage${name}.service`);
+      expect(unit).toMatch(/^CapabilityBoundingSet=.*CAP_CHOWN CAP_FOWNER CAP_FSETID/m);
+      expect(unit).not.toContain('RestrictSUIDSGID=yes');
+    },
+  );
+
+  it('repairs the access to the data disks without writing anywhere else', () => {
+    const unit = code('files/nas-os-storage-access.service');
+    expect(unit).toMatch(/^ExecStart=\/usr\/local\/bin\/nas-os-axum --share-storage$/m);
+    expect(unit).toMatch(/^ProtectSystem=strict$/m);
+    expect(unit).toMatch(/^ReadWritePaths=-\/srv\/nas-volumes$/m);
+    expect(unit).toMatch(/^CapabilityBoundingSet=.*CAP_FSETID/m);
+    expect(unit).not.toContain('RestrictSUIDSGID=yes');
+    expect(unit).not.toContain('[Install]');
+    expect(read('scripts/uninstall.sh')).toContain('stop_unit nas-os-storage-access.service stop');
+  });
+
   it('hides from every application what the launcher does not grant it', () => {
     expect(template).toMatch(
       /^TemporaryFileSystem=\/srv:ro \/mnt:ro \/media:ro \/var\/log:ro \/var\/lib\/nas-os:ro$/m,
@@ -678,7 +698,7 @@ describe('the terminal', () => {
   });
 
   it('starts the app PTY as the configured user and permits authenticated su and sudo', () => {
-    expect(shell).toContain('User=nobody');
+    expect(shell).toMatch(/^User=nas-os-terminal-unset$/m);
     expect(shell).toContain('NoNewPrivileges=no');
     expect(shell).toContain(
       'ExecStart=/var/lib/nas-os/apps/nas-system-terminal/bin/nas-system-terminal-axum --shell',

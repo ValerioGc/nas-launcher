@@ -98,6 +98,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
             performance::trace::run().await.map_err(Into::into)
         }
         Some("--reconcile-storage") => storage::reconcile().await.map_err(Into::into),
+        Some("--share-storage") => storage::access::run().await.map_err(Into::into),
         Some(command @ "--initialize-storage") => {
             let request = request_file(&mut arguments, command)?;
             storage::initialize_reported(std::path::Path::new(&request))
@@ -147,10 +148,7 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
     tokio::spawn(provisioning::resume(db.clone()));
     tokio::spawn({
         let db = db.clone();
-        async move {
-            catalogue::offer_released(&db).await;
-            nas_app_manager::watch_updates(db).await;
-        }
+        async move { catalogue::offer_released(&db).await }
     });
     tokio::spawn(database::keep_copy(db.clone(), path.clone()));
     tokio::spawn(network::keep_disabled(db.clone()));

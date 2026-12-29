@@ -259,7 +259,7 @@ async fn the_settings_of_the_applications_and_the_desktop_travel_with_the_file()
         .await
         .expect("terminal");
     let manager = nas_app_manager::ManagerSettings {
-        auto_check: true,
+        check_on_open: true,
         ..Default::default()
     };
     nas_app_manager::save_settings(&source, manager)

@@ -80,6 +80,7 @@ describe('install.sh', () => {
     expect(output).toContain('/etc/systemd/system/nas-os-storage-rename.service');
     expect(output).toContain('/etc/systemd/system/nas-os-storage-eject.service');
     expect(output).toContain('/etc/systemd/system/nas-os-storage-smart.service');
+    expect(output).toContain('/etc/systemd/system/nas-os-storage-access.service');
     expect(output).toContain('/etc/systemd/system/nas-os-storage.timer');
     expect(output).toContain('/etc/udev/rules.d/90-nas-os-storage.rules');
     expect(output).toContain('/etc/polkit-1/rules.d/90-nas-os-storage.rules');

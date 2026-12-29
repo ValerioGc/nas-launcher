@@ -21,8 +21,8 @@ read shared state and call actions directly, without passing catalogue or view p
 - `components/modals/DetailModal.vue` reads metadata only when opened;
   `ConfirmationModal.vue` presents the pending action. Shared contracts live in `types.ts`.
 - `components/modals/ManagerSettings.vue`, opened from the gear in the toolbar, loads and saves
-  everything in it with one button at the bottom. It is made of `UpdateSchedule.vue` (the automatic update
-  check and how often it runs, and what happens each time the manager opens), `AppToken.vue` (the release token, write-only) and
+  everything in it with one button at the bottom. It is made of `UpdateSchedule.vue` (what
+  happens each time the manager opens), `AppToken.vue` (the release token, write-only) and
   `CatalogueEditor.vue` (the applications on offer). Editing an entry opens
   `CatalogueEntryForm.vue` in place of the rest, with applying and cancelling in the footer. The
   form takes the logo as an image, checked for format and size before anything is sent, and a
@@ -54,9 +54,8 @@ launcher adds the applications of its own released catalogue that this one has n
 saves the result. Each of them is added once, so an entry removed afterwards stays removed. Every entry is checked before anything is saved: the identifier, the
 repository and the asset end up in directories, unit names, host names and forge paths.
 
-`POST /api/apps/updates` is the "check updates" button. With the automatic check on
-(`/api/settings/apps`: every hour, day or week) the launcher also runs it on its own, and leaves a
-notification only for a release it has not announced yet. Opening the manager reaches the
+`POST /api/apps/updates` is the "check updates" button. It leaves a notification,
+and the mail event of the updates, only for releases it has not announced yet. Opening the manager reaches the
 internet only when the settings ask for it (`checkOnOpen`). Then it runs the same check, reusing
 a release read in the last ten minutes (`?recent=true`), and, with
 `updateOnOpen` too, installs what it found one application at a time, as **Update all** does. The

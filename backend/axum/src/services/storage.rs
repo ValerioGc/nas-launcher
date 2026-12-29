@@ -1,6 +1,7 @@
 //! Discovers data filesystems and publishes only the wizard user's directories to Explorer.
 //! This entry point runs as root from a dedicated oneshot unit, never from an HTTP handler.
 
+pub mod access;
 pub mod cloud;
 pub mod crypt;
 pub mod eject;
@@ -969,6 +970,7 @@ pub async fn reconcile() -> Result<(), String> {
     if changed {
         volumes_changed();
     }
+    access::start_pending(&user, gid);
     Ok(())
 }
 

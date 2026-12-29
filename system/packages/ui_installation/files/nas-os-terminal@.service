@@ -5,7 +5,8 @@ Description=nas-os: interactive terminal session
 Documentation=https://github.com/ValerioGc/nas-system-terminal
 
 [Service]
-User=nobody
+# Not a real account, so without the drop-in of terminal-user.sh no shell starts.
+User=nas-os-terminal-unset
 SupplementaryGroups=nas-os
 ExecStart=/var/lib/nas-os/apps/nas-system-terminal/bin/nas-system-terminal-axum --shell
 StandardInput=socket

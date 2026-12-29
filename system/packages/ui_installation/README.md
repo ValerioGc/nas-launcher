@@ -187,6 +187,14 @@ accepted only with the `nas-os terminal` account comment. Only the launcher open
 A timer and udev repeat reconciliation after boot/hotplug. ui_configuration reconciles again after
 creating the user because installation-time reconciliation could not publish its area yet.
 
+The user's folder is `2770 <user>:nas-storage`, so whatever is created in it inherits the group that
+every application and the encryption engine share. Setting that bit needs `CAP_FSETID` in each unit
+that reconciles, without it the kernel drops the bit and reports no error. Files created before are
+given to the group once per disk by `nas-os-storage-access.service`, which the discovery starts only
+while a disk lacks the marker `.nas-users/.access-<user>`. It follows no link, writes only below
+`/srv/nas-volumes` and can be stopped with `sudo systemctl stop nas-os-storage-access.service`. The
+next discovery starts it again. Files already in the group keep their permissions.
+
 Files outside that area are neither exposed nor modified. Unsupported/unformatted partitions
 are excluded. The registry contains ready volumes only; inspect mount failures with
 `journalctl -u nas-os-storage.service`. Each run also writes the reason of every volume left

@@ -10,7 +10,7 @@ use crate::{
     apps::services::antivirus,
     http::error::ApiFailure,
     services::{
-        database, desktop, grants, lifecycle, manifest,
+        database, desktop, grants, lifecycle, mail_events, manifest,
         notifications::{self, Notice, Tone},
         packages::catalogue::CatalogueApp,
         registry, shares, sync_ports, system_packages,
@@ -20,7 +20,12 @@ use crate::{
 };
 use serde::Serialize;
 use sqlx::SqlitePool;
-use std::{collections::HashMap, path::PathBuf, time::Duration};
+use std::{
+    collections::{BTreeSet, HashMap},
+    path::PathBuf,
+    sync::Mutex,
+    time::Duration,
+};
 use tokio::{io::AsyncWriteExt, process::Command};
 
 const UNPACK_TIMEOUT: Duration = Duration::from_secs(300);
@@ -162,8 +167,37 @@ pub fn updates_notice(found: &[Offer]) -> Option<Notice> {
     )
 }
 
+/// The releases already mailed, so opening the App Manager again does not repeat the mail.
+static MAILED: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+
+fn newer_releases(found: &[Offer]) -> BTreeSet<String> {
+    found
+        .iter()
+        .filter(|offer| offer.update_available)
+        .filter_map(|offer| {
+            offer
+                .latest_version
+                .as_ref()
+                .map(|version| format!("{}@{version}", offer.id))
+        })
+        .collect()
+}
+
+/// Takes the releases found and says whether some are new.
+fn take_new(mailed: &mut BTreeSet<String>, found: BTreeSet<String>) -> bool {
+    let fresh = !found.is_subset(mailed);
+    *mailed = found;
+    fresh
+}
+
 pub async fn announce(db: &SqlitePool, found: &[Offer]) {
     if let Some(notice) = updates_notice(found) {
+        let fresh = MAILED
+            .lock()
+            .is_ok_and(|mut mailed| take_new(&mut mailed, newer_releases(found)));
+        if fresh {
+            mail_events::forward(&notice);
+        }
         notifications::announce(db, "nas-app-manager", Tone::Info, notice).await;
     }
 }

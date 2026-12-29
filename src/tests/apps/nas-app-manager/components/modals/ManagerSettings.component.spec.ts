@@ -52,7 +52,7 @@ beforeEach(() => {
       }
       return Promise.resolve(
         (path === '/settings/apps'
-          ? { autoCheck: false, frequency: 'daily', checkOnOpen: false, updateOnOpen: false }
+          ? { checkOnOpen: false, updateOnOpen: false }
           : path === '/apps/catalogue'
             ? [photos]
             : path === '/settings/general'

@@ -207,7 +207,7 @@ describe('app manager store', () => {
     const opening = (checkOnOpen: boolean, updateOnOpen: boolean) =>
       vi.mocked(request).mockImplementation(async (path: string, options?: RequestInit) => {
         if (path === '/settings/apps') {
-          return { autoCheck: false, frequency: 'daily', checkOnOpen, updateOnOpen } as never;
+          return { checkOnOpen, updateOnOpen } as never;
         }
         if (path === '/apps/credentials') {
           return { ...credentials, configured: true } as never;

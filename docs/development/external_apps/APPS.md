@@ -153,8 +153,8 @@ version, while the notification log keeps a single notification for all the comp
 `launcherRolledBack` and `launcherRollbackFailed` (`version`, `reason`, `stage`
 `updateAfterRestart` or `updateDuringInstall`, `cause` such as `updateLauncher` or `updateInternet`),
 `launcherUpdateFailed` (`version`, `reason`, `cause`) and `launcherUpdateInterrupted`
-(`version`, `step`, `reason`); `appUpdatesAvailable` (`count`, `apps` the names), only from the automatic
-checks, once per set of new releases; `systemUpdatesAvailable` (`count`, `security`, `stable`, `other`, and
+(`version`, `step`, `reason`); `appUpdatesAvailable` (`count`, `apps` the names), from the check of the App Manager,
+once per set of new releases; `systemUpdatesAvailable` (`count`, `security`, `stable`, `other`, and
 `packages`, one `name current -> version (level)` per line). While a provider is installed, the
 launcher looks for a launcher update and for system upgrades every six hours, so these events do
 not wait for someone to open the settings. A level is `security` for an upgrade from

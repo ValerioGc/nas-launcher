@@ -2,7 +2,7 @@
 //! of Explorer first. Disks marked as not removable are refused, by the UUID of their filesystem.
 
 use super::{
-    contains_system,
+    access, contains_system,
     inventory::{self, external},
     output_logged, reconcile, system_mount, valid_device_name, Device, Devices, EXPLORER_ROOT,
     VOLUMES_ROOT,
@@ -271,6 +271,7 @@ pub async fn eject(db: &SqlitePool, input: EjectRequest) -> Result<(), ApiFailur
 /// A disk without `delete` in sysfs, as some card readers, stays attached but unmounted, which is
 /// as safe to unplug.
 fn detach(disk: &Device, log: &Path) -> Result<(), String> {
+    access::interrupt();
     output_logged("sync", &[], log)?;
     for mountpoint in mountpoints(disk) {
         if system_mount(&mountpoint) {

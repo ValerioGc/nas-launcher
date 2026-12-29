@@ -259,6 +259,7 @@ fi
 [[ -f /etc/systemd/system/nas-os-storage-rename.service ]] && ok "storage rename unit installed" || no "storage rename unit missing"
 [[ -f /etc/systemd/system/nas-os-storage-eject.service ]] && ok "storage eject unit installed" || no "storage eject unit missing, external disks cannot be ejected"
 [[ -f /etc/systemd/system/nas-os-storage-smart.service ]] && ok "storage S.M.A.R.T. unit installed" || no "storage S.M.A.R.T. unit missing"
+[[ -f /etc/systemd/system/nas-os-storage-access.service ]] && ok "storage access unit installed" || no "storage access unit missing, files already on the disks may stay closed to the applications"
 systemctl is-active --quiet nas-os-storage-crypt.socket && ok "encryption socket listening" || no "encryption socket not listening, encrypted volumes cannot be managed"
 if [[ $(setting NAS_ENCRYPTION_MODE) == real ]]; then
   ok "encryption mode: real"

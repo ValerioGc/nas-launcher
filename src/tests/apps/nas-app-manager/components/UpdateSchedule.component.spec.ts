@@ -16,47 +16,8 @@ function schedule(settings: ManagerSettings) {
   });
 }
 
-it('offers the frequency only once the automatic check is on', async () => {
-  const settings: ManagerSettings = {
-    autoCheck: false,
-    frequency: 'daily',
-    checkOnOpen: false,
-    updateOnOpen: false,
-  };
-  const wrapper = schedule(settings);
-  const frequency = wrapper.get('[data-testid="app_manager_frequency"]');
-
-  expect(frequency.attributes('disabled')).toBeDefined();
-  expect(frequency.findAll('option').map((option) => option.text())).toEqual([
-    'Ogni ora',
-    'Ogni giorno',
-    'Ogni settimana',
-  ]);
-
-  await wrapper.get('[data-testid="app_manager_auto_check_input"]').setValue(true);
-
-  expect(settings.autoCheck).toBe(true);
-  expect(frequency.attributes('disabled')).toBeUndefined();
-});
-
-it('writes the chosen frequency into the settings it was given', async () => {
-  const settings: ManagerSettings = {
-    autoCheck: true,
-    frequency: 'daily',
-    checkOnOpen: false,
-    updateOnOpen: false,
-  };
-  const wrapper = schedule(settings);
-
-  await wrapper.get('[data-testid="app_manager_frequency"]').setValue('weekly');
-
-  expect(settings.frequency).toBe('weekly');
-});
-
 it('installs on opening only while it also checks on opening', async () => {
   const settings: ManagerSettings = {
-    autoCheck: false,
-    frequency: 'daily',
     checkOnOpen: false,
     updateOnOpen: false,
   };

@@ -2,67 +2,30 @@ use crate::{
     apps::services::antivirus,
     http::error::ApiFailure,
     services::{
-        background, desktop, grants, lifecycle, mail_events, manifest,
+        background, desktop, grants, lifecycle, manifest,
         notifications::{self, Notice, Tone},
-        packages::{self, catalogue, logos, Offer},
+        packages::{self, catalogue, logos},
         registry,
         settings::{self, Section},
         shares, sync_ports, system_packages,
     },
-    utils::{self, Mode},
 };
 use catalogue::{CatalogueApp, Category};
 use manifest::Manifest;
 use serde::{Deserialize, Serialize};
 use sqlx::SqlitePool;
-use std::{
-    collections::{BTreeSet, HashMap},
-    path::PathBuf,
-    time::{Duration, Instant},
-};
+use std::{collections::HashMap, path::PathBuf};
 
-const WATCH_TICK: Duration = Duration::from_secs(60);
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
-#[serde(rename_all = "lowercase")]
-pub enum Frequency {
-    Hourly,
-    Daily,
-    Weekly,
-}
-
-impl Frequency {
-    pub fn period(self) -> Duration {
-        Duration::from_secs(match self {
-            Self::Hourly => 60 * 60,
-            Self::Daily => 24 * 60 * 60,
-            Self::Weekly => 7 * 24 * 60 * 60,
-        })
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
+/// Unknown fields are accepted, since earlier versions saved and exported a periodic check here.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct ManagerSettings {
-    pub auto_check: bool,
-    pub frequency: Frequency,
     /// Looks for newer releases each time the App Manager is opened.
     #[serde(default)]
     pub check_on_open: bool,
     /// Applies updates found by the associated check.
     #[serde(default)]
     pub update_on_open: bool,
-}
-
-impl Default for ManagerSettings {
-    fn default() -> Self {
-        Self {
-            auto_check: false,
-            frequency: Frequency::Daily,
-            check_on_open: false,
-            update_on_open: false,
-        }
-    }
 }
 
 impl ManagerSettings {
@@ -86,56 +49,6 @@ pub async fn save_settings(
     settings::write(db, Section::AppManager, &input).await?;
     settings::record_saved(db, Section::AppManager).await;
     Ok(input)
-}
-
-pub fn due(last: Option<Instant>, now: Instant, frequency: Frequency) -> bool {
-    last.is_none_or(|at| now.duration_since(at) >= frequency.period())
-}
-
-pub fn newer_releases(found: &[Offer]) -> BTreeSet<String> {
-    found
-        .iter()
-        .filter(|offer| offer.update_available)
-        .filter_map(|offer| {
-            offer
-                .latest_version
-                .as_ref()
-                .map(|version| format!("{}@{version}", offer.id))
-        })
-        .collect()
-}
-
-async fn announce_updates(db: &SqlitePool, found: &[Offer]) {
-    packages::announce(db, found).await;
-    // Sends mail only for automatic checks. Manual checks return results in the interface.
-    if let Some(notice) = packages::updates_notice(found) {
-        mail_events::forward(&notice);
-    }
-}
-
-pub async fn watch_updates(db: SqlitePool) {
-    let mut last = None;
-    let mut announced = BTreeSet::new();
-    loop {
-        let wanted = load_settings(&db).await.unwrap_or_default();
-        if wanted.auto_check
-            && utils::is_real(Mode::Packages)
-            && due(last, Instant::now(), wanted.frequency)
-        {
-            last = Some(Instant::now());
-            match packages::check(&db, false).await {
-                Ok(found) => {
-                    let fresh = newer_releases(&found);
-                    if !fresh.is_subset(&announced) {
-                        announce_updates(&db, &found).await;
-                    }
-                    announced = fresh;
-                }
-                Err(failure) => eprintln!("automatic update check failed: {}", failure.1),
-            }
-        }
-        tokio::time::sleep(WATCH_TICK).await;
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, utoipa::ToSchema)]

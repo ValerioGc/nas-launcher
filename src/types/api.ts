@@ -2329,8 +2329,6 @@ export interface components {
     };
     /** @enum {string} */
     ForgeProvider: 'github' | 'gitlab';
-    /** @enum {string} */
-    Frequency: 'hourly' | 'daily' | 'weekly';
     General: {
       nasName?: string;
       theme: components['schemas']['Theme'];
@@ -2438,9 +2436,8 @@ export interface components {
       /** @description An SMTP server and sender are configured for verification-code delivery. */
       sender: boolean;
     };
+    /** @description Unknown fields are accepted, since earlier versions saved and exported a periodic check here. */
     ManagerSettings: {
-      autoCheck: boolean;
-      frequency: components['schemas']['Frequency'];
       /** @description Looks for newer releases each time the App Manager is opened. */
       checkOnOpen?: boolean;
       /** @description Applies updates found by the associated check. */

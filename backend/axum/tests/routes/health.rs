@@ -464,43 +464,31 @@ async fn a_catalogue_entry_that_is_not_valid_leaves_the_catalogue_as_it_was() {
 }
 
 #[tokio::test]
-async fn the_automatic_update_check_is_a_settings_section() {
+async fn the_update_check_on_opening_is_a_settings_section() {
     let router = session().await;
-    let (_, defaults) = send(&router, "GET", "/api/settings/apps", "").await;
-    assert_eq!(defaults["autoCheck"], false);
-    assert_eq!(defaults["frequency"], "daily");
-    assert_eq!(defaults["checkOnOpen"], false);
-    assert_eq!(defaults["updateOnOpen"], false);
+    let path = "/api/settings/apps";
+    let (_, defaults) = send(&router, "GET", path, "").await;
+    assert_eq!(
+        defaults,
+        serde_json::json!({ "checkOnOpen": false, "updateOnOpen": false })
+    );
 
-    let (status, _) = send(
-        &router,
-        "PUT",
-        "/api/settings/apps",
-        r#"{"autoCheck":true,"frequency":"hourly"}"#,
-    )
-    .await;
+    let wanted = r#"{"checkOnOpen":true,"updateOnOpen":true}"#;
+    let (status, _) = send(&router, "PUT", path, wanted).await;
     assert_eq!(status, StatusCode::OK);
-    let (_, saved) = send(&router, "GET", "/api/settings/apps", "").await;
-    assert_eq!(saved["autoCheck"], true);
-    assert_eq!(saved["frequency"], "hourly");
+    let (_, saved) = send(&router, "GET", path, "").await;
+    assert_eq!(
+        saved,
+        serde_json::json!({ "checkOnOpen": true, "updateOnOpen": true })
+    );
 
-    let (status, _) = send(
-        &router,
-        "PUT",
-        "/api/settings/apps",
-        r#"{"autoCheck":true,"frequency":"minutely"}"#,
-    )
-    .await;
-    assert_eq!(status, StatusCode::BAD_REQUEST);
-
-    let (status, _) = send(
-        &router,
-        "PUT",
-        "/api/settings/apps",
-        r#"{"autoCheck":false,"frequency":"daily","checkOnOpen":false,"updateOnOpen":true}"#,
-    )
-    .await;
-    assert_eq!(status, StatusCode::BAD_REQUEST);
+    for refused in [
+        r#"{"checkOnOpen":"always"}"#,
+        r#"{"checkOnOpen":false,"updateOnOpen":true}"#,
+    ] {
+        let (status, _) = send(&router, "PUT", path, refused).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    }
 }
 
 #[tokio::test]

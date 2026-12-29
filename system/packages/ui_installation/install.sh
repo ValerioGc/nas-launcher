@@ -49,6 +49,7 @@ readonly STORAGE_INITIALIZE_UNIT_TARGET=/etc/systemd/system/nas-os-storage-initi
 readonly STORAGE_RENAME_UNIT_TARGET=/etc/systemd/system/nas-os-storage-rename.service
 readonly STORAGE_EJECT_UNIT_TARGET=/etc/systemd/system/nas-os-storage-eject.service
 readonly STORAGE_SMART_UNIT_TARGET=/etc/systemd/system/nas-os-storage-smart.service
+readonly STORAGE_ACCESS_UNIT_TARGET=/etc/systemd/system/nas-os-storage-access.service
 readonly STORAGE_TIMER_TARGET=/etc/systemd/system/nas-os-storage.timer
 readonly STORAGE_CRYPT_SOCKET_TARGET=/etc/systemd/system/nas-os-storage-crypt.socket
 readonly STORAGE_CRYPT_UNIT_TARGET='/etc/systemd/system/nas-os-storage-crypt@.service'
@@ -345,6 +346,8 @@ run install -m 0644 -o root -g root "$here/files/nas-os-storage-eject.service" \
   "$STORAGE_EJECT_UNIT_TARGET"
 run install -m 0644 -o root -g root "$here/files/nas-os-storage-smart.service" \
   "$STORAGE_SMART_UNIT_TARGET"
+run install -m 0644 -o root -g root "$here/files/nas-os-storage-access.service" \
+  "$STORAGE_ACCESS_UNIT_TARGET"
 run install -m 0644 -o root -g root "$here/files/nas-os-storage.timer" "$STORAGE_TIMER_TARGET"
 run install -m 0644 -o root -g root "$here/files/nas-os-storage-crypt.socket" "$STORAGE_CRYPT_SOCKET_TARGET"
 run install -m 0644 -o root -g root "$here/files/nas-os-storage-crypt@.service" "$STORAGE_CRYPT_UNIT_TARGET"

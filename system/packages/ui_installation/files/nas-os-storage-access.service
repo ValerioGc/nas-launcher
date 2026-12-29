@@ -1,0 +1,41 @@
+# Gives the group nas-storage the files already on the data disks, once per disk, through
+# nas-os-axum --share-storage. Started by the storage discovery, never enabled. It stops with
+#   sudo systemctl stop nas-os-storage-access.service
+
+[Unit]
+Description=Group access to the files already on the NAS data disks
+Documentation=https://github.com/ValerioGc/nas-launcher
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/nas-os-axum --share-storage
+TimeoutStartSec=12h
+
+# Gives way to the rest of the NAS.
+Nice=19
+CPUWeight=20
+IOSchedulingClass=idle
+
+# Everything but the data disks is read only.
+ProtectSystem=strict
+ReadWritePaths=-/srv/nas-volumes
+CapabilityBoundingSet=CAP_CHOWN CAP_FOWNER CAP_FSETID CAP_DAC_OVERRIDE
+NoNewPrivileges=yes
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service

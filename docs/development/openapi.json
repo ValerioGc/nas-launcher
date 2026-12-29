@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "nas-os launcher",
-    "version": "0.9.24"
+    "version": "0.9.25"
   },
   "paths": {
     "/health": {
@@ -7354,10 +7354,6 @@
         "type": "string",
         "enum": ["github", "gitlab"]
       },
-      "Frequency": {
-        "type": "string",
-        "enum": ["hourly", "daily", "weekly"]
-      },
       "General": {
         "type": "object",
         "required": ["theme", "language", "createShortcut", "background"],
@@ -7625,14 +7621,8 @@
       },
       "ManagerSettings": {
         "type": "object",
-        "required": ["autoCheck", "frequency"],
+        "description": "Unknown fields are accepted, since earlier versions saved and exported a periodic check here.",
         "properties": {
-          "autoCheck": {
-            "type": "boolean"
-          },
-          "frequency": {
-            "$ref": "#/components/schemas/Frequency"
-          },
           "checkOnOpen": {
             "type": "boolean",
             "description": "Looks for newer releases each time the App Manager is opened."
@@ -7641,8 +7631,7 @@
             "type": "boolean",
             "description": "Applies updates found by the associated check."
           }
-        },
-        "additionalProperties": false
+        }
       },
       "MountRequest": {
         "type": "object",

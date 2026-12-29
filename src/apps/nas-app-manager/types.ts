@@ -80,11 +80,7 @@ export interface CatalogueEntry {
 export const LOGO_TYPES = ['image/svg+xml', 'image/png', 'image/jpeg', 'image/webp'];
 export const LOGO_MAX_BYTES = 256 * 1024;
 
-export type UpdateFrequency = 'hourly' | 'daily' | 'weekly';
-
 export interface ManagerSettings {
-  autoCheck: boolean;
-  frequency: UpdateFrequency;
   checkOnOpen: boolean;
   updateOnOpen: boolean;
 }

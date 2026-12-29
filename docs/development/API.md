@@ -357,7 +357,7 @@ everything it already has.
 ### Checking, installing, updating
 
 `POST /apps/updates` is the one moment the NAS talks to the internet, and it happens because a
-button was pressed or a timer fired. It asks each repository for its latest release, compares the
+button was pressed or the App Manager was opened with that check on. It asks each repository for its latest release, compares the
 tag with the installed version (numerically, so `1.10.0` is newer than `1.9.0`) and answers with
 the same shape, `latestVersion` and `updateAvailable` filled in. A repository that cannot be
 reached leaves its entry without a latest version rather than failing the whole answer. With

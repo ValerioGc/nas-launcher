@@ -195,3 +195,30 @@ async fn setup_installations_keep_their_outcome_without_notifications() {
         }
     }
 }
+
+#[test]
+fn a_set_of_new_releases_is_mailed_once() {
+    let offer = |id: &str, latest: Option<&str>, update_available: bool| Offer {
+        system: false,
+        id: id.to_owned(),
+        name: id.to_owned(),
+        info: String::new(),
+        repository: format!("example/{id}"),
+        logo: String::new(),
+        installed_version: Some("1.0.0".to_owned()),
+        latest_version: latest.map(str::to_owned),
+        update_available,
+    };
+    let found = newer_releases(&[
+        offer("photos", Some("1.2.0"), true),
+        offer("disks", Some("1.0.0"), false),
+        offer("music", None, false),
+    ]);
+    assert_eq!(found, BTreeSet::from(["photos@1.2.0".to_owned()]));
+
+    let mut mailed = BTreeSet::new();
+    assert!(take_new(&mut mailed, found.clone()));
+    assert!(!take_new(&mut mailed, found));
+    let newer = newer_releases(&[offer("photos", Some("1.3.0"), true)]);
+    assert!(take_new(&mut mailed, newer));
+}

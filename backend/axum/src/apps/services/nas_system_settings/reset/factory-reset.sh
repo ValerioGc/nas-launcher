@@ -107,6 +107,7 @@ rm -f -- "$STORAGE_RULE"
 udevadm control --reload-rules
 stop_unit nas-os-storage.timer disable --now
 stop_unit nas-os-storage.service stop
+stop_unit nas-os-storage-access.service stop
 stop_unit nas-os-hostname.service stop
 # Optional antivirus work outlives a launcher restart, but must stop before its state is reset.
 stop_unit nas-os-antivirus-lifecycle.service disable --now

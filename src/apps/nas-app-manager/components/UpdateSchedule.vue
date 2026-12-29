@@ -6,7 +6,6 @@ import type { ManagerSettings } from '@/apps/nas-app-manager/types';
 
 import CommonIcon from '@/components/commons/CommonIcon.vue';
 import CommonSwitch from '@/components/commons/CommonSwitch.vue';
-import PeriodicCheck from '@/apps/nas-app-manager/components/PeriodicCheck.vue';
 import refreshIcon from '@/assets/icons/system/refresh.svg';
 
 const settings = defineModel<ManagerSettings>({ required: true });
@@ -31,17 +30,6 @@ watch(
         <p class="muted">{{ t('autoUpdatesNote') }}</p>
       </div>
     </header>
-
-    <fieldset class="update_group">
-      <legend>{{ t('periodicCheck') }}</legend>
-      <PeriodicCheck
-        v-model:enabled="settings.autoCheck"
-        v-model:frequency="settings.frequency"
-        :label="t('autoCheckUpdates')"
-        testid="app_manager"
-      />
-      <p class="muted">{{ t('autoCheckNote') }}</p>
-    </fieldset>
 
     <fieldset class="update_group">
       <legend>{{ t('onManagerOpen') }}</legend>
@@ -74,11 +62,6 @@ watch(
     width: 100%;
     font-size: $text_label;
     font-weight: 650;
-  }
-
-  p {
-    margin: 0;
-    font-size: $text_label;
   }
 }
 

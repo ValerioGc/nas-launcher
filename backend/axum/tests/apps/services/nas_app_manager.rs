@@ -1,5 +1,5 @@
 use super::*;
-use crate::services::database;
+use crate::services::{database, packages::Offer};
 use std::path::PathBuf;
 
 fn on_disk(id: &str, name: &str, version: &str) -> Manifest {
@@ -206,25 +206,6 @@ async fn a_package_file_is_served_only_from_inside_the_package() {
     tokio::fs::remove_dir_all(&root).await.unwrap();
 }
 
-#[test]
-fn the_first_automatic_check_runs_at_once_then_once_per_period() {
-    let start = Instant::now();
-
-    assert!(due(None, start, Frequency::Weekly));
-    assert!(!due(
-        Some(start),
-        start + Duration::from_secs(59 * 60),
-        Frequency::Hourly
-    ));
-    assert!(due(
-        Some(start),
-        start + Frequency::Hourly.period(),
-        Frequency::Hourly
-    ));
-    assert!(Frequency::Hourly.period() < Frequency::Daily.period());
-    assert!(Frequency::Daily.period() < Frequency::Weekly.period());
-}
-
 fn offer(id: &str, latest: Option<&str>, update: bool) -> Offer {
     Offer {
         system: false,
@@ -239,33 +220,17 @@ fn offer(id: &str, latest: Option<&str>, update: bool) -> Offer {
     }
 }
 
-#[test]
-fn only_releases_that_are_updates_count_as_news() {
-    let found = [
-        offer("photos", Some("1.2.0"), true),
-        offer("disks", Some("1.0.0"), false),
-        offer("music", None, false),
-    ];
-
-    assert_eq!(
-        newer_releases(&found),
-        BTreeSet::from(["photos@1.2.0".to_owned()])
-    );
-}
-
 #[tokio::test]
-async fn the_automatic_check_is_off_until_the_settings_turn_it_on() {
+async fn the_check_on_opening_is_off_until_the_settings_turn_it_on() {
     let db = database::open_in_memory().await.expect("database");
     assert_eq!(
         load_settings(&db).await.expect("defaults"),
         ManagerSettings::default()
     );
 
-    assert!(!ManagerSettings::default().auto_check);
+    assert!(!ManagerSettings::default().check_on_open);
 
     let wanted = ManagerSettings {
-        auto_check: true,
-        frequency: Frequency::Weekly,
         check_on_open: true,
         update_on_open: true,
     };
@@ -294,12 +259,16 @@ async fn updates_on_opening_need_the_check_on_opening() {
 }
 
 #[test]
-fn settings_saved_before_the_opening_options_still_read() {
+fn the_periodic_check_of_an_earlier_version_is_left_out() {
     let stored: ManagerSettings =
-        serde_json::from_str(r#"{"autoCheck":true,"frequency":"hourly"}"#).expect("stored");
+        serde_json::from_str(r#"{"autoCheck":true,"frequency":"hourly","checkOnOpen":true}"#)
+            .expect("stored");
 
-    assert!(stored.auto_check);
-    assert!(!stored.check_on_open && !stored.update_on_open);
+    assert!(stored.check_on_open && !stored.update_on_open);
+    assert_eq!(
+        serde_json::to_string(&stored).expect("written"),
+        r#"{"checkOnOpen":true,"updateOnOpen":false}"#
+    );
 }
 
 #[tokio::test]
