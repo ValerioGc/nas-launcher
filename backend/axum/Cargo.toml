@@ -1,6 +1,6 @@
 [package]
 name = "nas-os-axum"
-version = "0.9.23"
+version = "0.9.24"
 edition = "2021"
 autotests = false
 default-run = "nas-os-axum"
