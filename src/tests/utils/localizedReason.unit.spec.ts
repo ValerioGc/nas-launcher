@@ -30,6 +30,11 @@ it.each([
 });
 
 it.each([
+  ['the encryption engine did not start', 'Il motore di cifratura non si è avviato.'],
+  [
+    'the installer of the encryption engine stopped',
+    'L’installazione del motore di cifratura si è interrotta.',
+  ],
   ['a/b refused the token, which is invalid or expired', 'Il token non è valido o è scaduto.'],
   [
     'an antivirus operation is already running',

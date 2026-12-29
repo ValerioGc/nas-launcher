@@ -33,6 +33,7 @@ export default {
   noticeValue_launcher: 'Launcher',
   noticeValue_gateway: 'Gateway',
   'noticeValue_nas-cipher': 'Motore di cifratura',
+  'noticeValue_Encryption engine installation': 'Installazione del motore di cifratura',
   noticeValue_systemDisk: 'disco di sistema',
   noticeValue_restart: 'riavvio',
   noticeValue_shutdown: 'spegnimento',

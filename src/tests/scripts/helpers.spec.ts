@@ -2352,10 +2352,14 @@ describe('install-cipher.sh', () => {
       `printf 'systemctl %s\\n' "$*" >> ${JSON.stringify(calls)}
        case "$*" in
          'is-active --quiet nas-cipher.service') [[ -e ${JSON.stringify(flag('active'))} ]] ;;
-         'enable --now nas-cipher.service' | 'restart nas-cipher.service') touch ${JSON.stringify(flag('active'))} ;;
+         'is-enabled --quiet nas-cipher.service') [[ -e ${JSON.stringify(flag('enabled'))} ]] ;;
+         'enable --now nas-cipher.service' | 'restart nas-cipher.service')
+           [[ -e ${JSON.stringify(flag('broken'))} && $(cat ${JSON.stringify(binary)}) == new ]] && exit 1
+           touch ${JSON.stringify(flag('active'))} ;;
          'disable --now nas-cipher.service') rm -f ${JSON.stringify(flag('active'))} ;;
        esac`,
     );
+    fakeCommand(temp.path, 'journalctl', "echo 'the reason of the engine'");
     if (options.archive ?? true) {
       const release = join(temp.path, 'release/packages/cipher_installation');
       mkdirSync(release, { recursive: true });
@@ -2459,6 +2463,33 @@ describe('install-cipher.sh', () => {
     expect(nas.status()).toContain('the installer of the encryption engine stopped');
     expect(nas.binary()).toBe('old\n');
     expect(nas.calls()).not.toContain('restart');
+  });
+
+  it('tells an engine that does not start from an installer that stops, with its journal', () => {
+    const nas = engine({ installed: false });
+    writeFileSync(nas.flag('refuse'), '');
+    const stopped = nas.act('install');
+    expect(nas.status()).toContain('the installer of the encryption engine stopped');
+    expect(stopped.output).not.toContain('the reason of the engine');
+
+    temp.remove();
+    temp = workspace();
+    const silent = engine({ installed: false });
+    writeFileSync(silent.flag('refuse'), '');
+    writeFileSync(silent.flag('enabled'), '');
+    const result = silent.act('install');
+    expect(result.code).not.toBe(0);
+    expect(silent.status()).toBe('the encryption engine did not start\n');
+    expect(result.output).toContain('the reason of the engine');
+  });
+
+  it('starts an engine that was turned on but not running once its new version is there', () => {
+    const nas = engine();
+    writeFileSync(nas.flag('enabled'), '');
+
+    expect(nas.act('update').code).toBe(0);
+    expect(nas.binary()).toBe('new\n');
+    expect(nas.calls()).toContain('systemctl restart nas-cipher.service');
   });
 
   it('turns the engine on and off, and refuses to update or turn on what is not installed', () => {

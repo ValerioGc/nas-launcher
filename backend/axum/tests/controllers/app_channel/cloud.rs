@@ -73,7 +73,7 @@ async fn the_files_of_a_disk_are_written_listed_read_and_removed() {
     let fake = Fake::start().await;
     let cloud = fake.cloud(folder.clone()).await;
     let connect = CloudRequest::CloudConnect {
-        name: "Drive".to_owned(),
+        name: Some("Drive".to_owned()),
         provider: CloudProvider::GoogleDrive,
         client_id: "client.apps".to_owned(),
         client_secret: "client-secret".to_owned(),

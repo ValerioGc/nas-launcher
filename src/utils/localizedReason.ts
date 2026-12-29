@@ -1,6 +1,6 @@
 import { t } from '@/i18n';
 
-/** The failures of the package source as `backend/axum/src/services/packages/forge.rs` words them. */
+/** The failures as the launcher words them, those of the package source in `packages/forge.rs`. */
 const LIMIT =
   /^the forge limit on (?:anonymous )?requests stopped .+, try again (?:later|in (\d+) minutes?)( or set a token)?$/;
 
@@ -15,6 +15,8 @@ const REFUSALS: [RegExp, string[]][] = [
   [/^the forge failed on .+ \(\d+\), try again later$/, ['forgeUnavailable', 'forgeLater']],
   [/^cannot reach [\w.-]+\/[\w./-]+: /, ['forgeUnreachable', 'forgeLater']],
   [/^an antivirus operation is already running$/, ['antivirusBusy']],
+  [/^the installer of the encryption engine stopped$/, ['cipherInstallStopped']],
+  [/^the encryption engine did not start$/, ['cipherNotStarted']],
 ];
 
 function limitText(reason: string) {

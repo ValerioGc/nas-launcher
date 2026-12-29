@@ -253,9 +253,9 @@ Samba does not re-share network disks. Network disks are enabled by default;
 `NAS_NETWORK_DISKS_MODE=off` disables them. Full removal deletes their passwords.
 
 The credentials of the cloud disks are sealed through the same socket as `nas-os.cloud-<id>`.
-Cloud disks are off by default. `NAS_CLOUD_MODE=real` in `nas-os.local.env` and
-`systemctl restart nas-os.service` turn them on, and removing the line with another restart turns
-them off. Full removal and factory reset delete the credentials, while the files on the cloud stay.
+Cloud disks are enabled by default and reach the service only once a disk is connected.
+`NAS_CLOUD_MODE=off` in `nas-os.local.env` and `systemctl restart nas-os.service` turn them off.
+Full removal and factory reset delete the credentials, while the files on the cloud stay.
 
 nas-disk-manager may rename writable ext2/ext3/ext4 volumes through fixed
 `nas-os-storage-rename.service`. Root code revalidates device, filesystem, and data-area ownership
@@ -389,7 +389,8 @@ downloads the release of `ValerioGc/nas-cipher`, checks the published checksum, 
 `cipher-update.tar` and starts `nas-os-cipher@install.service`. The other instances are `update`,
 `enable`, `disable` and `remove`, the only names the polkit rule accepts. The helper runs as root
 under a lock, keeps the previous engine when an update fails and writes the reason of a failure to
-`/run/nas-os-cipher/status`.
+`/run/nas-os-cipher/status`. When the engine does not start, its journal is copied to the one of the
+helper unit, `journalctl -u 'nas-os-cipher@*'`.
 
 The engine runs as `nas-cipher.service` with a dynamic user and the groups `nas-cipher` and
 `nas-storage`, and answers only on `/run/nas-cipher/cipher.sock`. It works on `/srv/storage` and

@@ -2,11 +2,12 @@ import { t } from '@/i18n';
 import { localizedReason } from '@/utils/localizedReason';
 import type { UserTask } from '@/types/widgets/tasks';
 
-/** The operations the launcher runs for the antivirus, whose detail is a step such as `unpack:clamav` */
+/** The operations of the launcher itself, whose detail is a step such as `unpack:clamav` */
 const NAMES: Record<string, string> = {
   'antivirus-install': 'antivirusInstallTask',
   'antivirus-update': 'antivirusUpdateTask',
   'antivirus-scan': 'antivirusScanTask',
+  'cipher-install': 'cipherInstallTask',
 };
 
 const STEPS: Record<string, string> = {
@@ -18,6 +19,9 @@ const STEPS: Record<string, string> = {
   settings: 'antivirusStepSettings',
   scanned: 'antivirusStepScanned',
   interrupted: 'antivirusStepInterrupted',
+  downloading: 'cipherStepDownload',
+  installing: 'cipherStepInstall',
+  installed: 'cipherStepInstalled',
 };
 
 export function taskName(task: Pick<UserTask, 'id' | 'name'>) {

@@ -29,6 +29,12 @@ fail() {
   exit 1
 }
 
+# The unit of this script keeps the output, so its journal also holds the reason of the engine.
+not_started() {
+  journalctl --unit "$SERVICE" --lines 40 --no-pager --output=short-iso --quiet >&2
+  fail "$1"
+}
+
 running() {
   local attempt
   for ((attempt = 0; attempt < TRIES; attempt++)); do
@@ -74,30 +80,37 @@ rm -f -- "$STATUS"
 case $action in
   install)
     staged
-    bash "$installer" --enable || fail "the installer of the encryption engine stopped"
-    running || fail "the encryption engine did not start"
+    if ! bash "$installer" --enable; then
+      systemctl is-enabled --quiet "$SERVICE" && not_started "the encryption engine did not start"
+      fail "the installer of the encryption engine stopped"
+    fi
+    running || not_started "the encryption engine did not start"
     ;;
   update)
     [[ -x $BINARY ]] || fail "the encryption engine is not installed"
     staged
-    was_active=false
-    systemctl is-active --quiet "$SERVICE" && was_active=true
+    # An engine turned on that does not run is started too, the new version may be its repair.
+    was_on=false
+    { systemctl is-active --quiet "$SERVICE" || systemctl is-enabled --quiet "$SERVICE"; } && was_on=true
     install -d -m 0700 "$work/backup"
     cp -p -- "$BINARY" "$work/backup/nas-cipher" || fail "the installed engine cannot be backed up"
     [[ -f $UNIT ]] && cp -p -- "$UNIT" "$work/backup/nas-cipher.service"
     if ! bash "$installer"; then
-      restore "$was_active"
+      restore "$was_on"
       fail "the installer of the encryption engine stopped, the previous version is back"
     fi
-    if $was_active && ! running; then
+    if $was_on && ! systemctl is-active --quiet "$SERVICE"; then
+      systemctl restart "$SERVICE"
+    fi
+    if $was_on && ! running; then
       restore true
-      fail "the new version of the encryption engine did not start, the previous one is back"
+      not_started "the new version of the encryption engine did not start, the previous one is back"
     fi
     ;;
   enable)
     [[ -x $BINARY ]] || fail "the encryption engine is not installed"
-    systemctl enable --now "$SERVICE" || fail "the encryption engine cannot be turned on"
-    running || fail "the encryption engine did not start"
+    systemctl enable --now "$SERVICE" || not_started "the encryption engine did not start"
+    running || not_started "the encryption engine did not start"
     ;;
   disable)
     systemctl disable --now "$SERVICE" || fail "the encryption engine cannot be turned off"

@@ -26,9 +26,11 @@ use std::{
 };
 use tokio::sync::Mutex;
 
-const APP: &str = "nas-security-center";
+pub(crate) const APP: &str = "nas-security-center";
 const SERVICE: &str = "nas-cipher.service";
-const INSTALL_TASK: &str = "cipher-install";
+pub(crate) const INSTALL_TASK: &str = "cipher-install";
+/// Its journal also holds the reason the engine gave.
+pub(crate) const INSTALL_UNIT: &str = "nas-os-cipher@install.service";
 const EXCHANGE_TIMEOUT: Duration = Duration::from_secs(120);
 const ACTION_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 const QUERY_TIMEOUT: Duration = Duration::from_secs(5);

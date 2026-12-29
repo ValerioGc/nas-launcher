@@ -7,7 +7,7 @@ async fn the_secret_of_the_client_travels_only_over_https() {
     let cloud = Cloud::new(database::open_in_memory().await.expect("db"));
     let connect = || {
         ValidJson(CloudRequest::CloudConnect {
-            name: "Drive".to_owned(),
+            name: Some("Drive".to_owned()),
             provider: CloudProvider::GoogleDrive,
             client_id: "id".to_owned(),
             client_secret: "secret".to_owned(),

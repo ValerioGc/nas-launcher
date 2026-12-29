@@ -167,6 +167,11 @@ describe('what the disk manager may ask about the cloud disks', () => {
       body: JSON.stringify(change),
       signal: expect.any(AbortSignal),
     });
+    await diskCall('cloud-disk', { request: { op: 'cloudFolder', name: 'Backup' } })?.();
+    expect(request).toHaveBeenLastCalledWith(
+      '/storage/cloud',
+      expect.objectContaining({ body: JSON.stringify({ op: 'cloudFolder', name: 'Backup' }) }),
+    );
     expect(diskCall('cloud-disk', { request: { op: 'networkConnect', id: 'n-1' } })).toBeNull();
   });
 

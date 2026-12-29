@@ -33,6 +33,7 @@ export default {
   noticeValue_launcher: 'Launcher',
   noticeValue_gateway: 'Gateway',
   'noticeValue_nas-cipher': 'Encryption engine',
+  'noticeValue_Encryption engine installation': 'Encryption engine installation',
   noticeValue_systemDisk: 'the system disk',
   noticeValue_restart: 'restart',
   noticeValue_shutdown: 'shutdown',

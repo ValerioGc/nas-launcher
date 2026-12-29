@@ -1,5 +1,5 @@
 //! Cloud disks, folders on an online service where the NAS keeps copies. They are never mounted,
-//! and only the launcher holds the credentials. Off until `NAS_CLOUD_MODE=real`. DEVELOPMENT.md
+//! and only the launcher holds the credentials. On with `NAS_CLOUD_MODE=real`. DEVELOPMENT.md
 //! describes the connection.
 
 pub mod google;
@@ -55,6 +55,8 @@ pub enum Failure {
     UnknownDisk,
     /// The account no longer lets the NAS in and has to be connected again.
     Unauthorized,
+    /// The authorization ended before the disk was connected.
+    Expired,
     /// The client registered by the owner is wrong or of another type.
     Client,
     /// The project of the owner does not have the service turned on.
@@ -76,6 +78,7 @@ impl Failure {
             Self::Off => "cloud_off",
             Self::UnknownDisk => "cloud_unknown_disk",
             Self::Unauthorized => "cloud_unauthorized",
+            Self::Expired => "cloud_expired",
             Self::Client => "cloud_client",
             Self::ApiDisabled => "cloud_api_disabled",
             Self::Missing => "cloud_missing",
@@ -93,7 +96,9 @@ impl From<Failure> for ApiFailure {
     fn from(failure: Failure) -> Self {
         let status = match failure {
             Failure::UnknownDisk | Failure::Missing => StatusCode::NOT_FOUND,
-            Failure::Unauthorized | Failure::Client | Failure::ApiDisabled => StatusCode::CONFLICT,
+            Failure::Unauthorized | Failure::Expired | Failure::Client | Failure::ApiDisabled => {
+                StatusCode::CONFLICT
+            }
             Failure::Full => StatusCode::INSUFFICIENT_STORAGE,
             Failure::Limit => StatusCode::TOO_MANY_REQUESTS,
             Failure::Incomplete => StatusCode::BAD_REQUEST,
@@ -192,6 +197,8 @@ pub struct CloudPending {
     pub address: String,
     /// Unix milliseconds.
     pub expires_at: i64,
+    /// The account let the NAS in, and the new disk waits for the name of its folder.
+    pub authorized: bool,
     /// Why it stopped, `cloud_denied`, `cloud_expired` or the code of a failure.
     pub error: Option<String>,
 }
@@ -208,10 +215,12 @@ pub struct CloudDisks {
 #[derive(Clone, Deserialize, utoipa::ToSchema)]
 #[serde(tag = "op", rename_all = "camelCase", deny_unknown_fields)]
 pub enum CloudRequest {
-    /// Starts the connection of a new disk with the client the owner registered.
+    /// Starts the connection of a new disk with the client the owner registered. Without a name the
+    /// folder is made afterwards, with `cloudFolder`.
     #[serde(rename_all = "camelCase")]
     CloudConnect {
-        name: String,
+        #[serde(default)]
+        name: Option<String>,
         provider: CloudProvider,
         client_id: String,
         client_secret: String,
@@ -225,6 +234,8 @@ pub enum CloudRequest {
         #[serde(default)]
         client_secret: Option<String>,
     },
+    /// Makes the folder of the disk just authorized, which completes its connection.
+    CloudFolder { name: String },
     /// Gives up the authorization under way.
     CloudCancel {},
     #[serde(rename_all = "camelCase")]
@@ -281,6 +292,8 @@ struct Access {
 struct Pending {
     number: u64,
     view: CloudPending,
+    /// Credentials of an authorized disk that has no folder yet, kept in memory only.
+    granted: Option<Secret>,
 }
 
 #[derive(Default)]
@@ -290,6 +303,8 @@ struct Shared {
     secrets: Mutex<HashMap<String, Option<Secret>>>,
     access: tokio::sync::Mutex<HashMap<String, Access>>,
     pending: Mutex<Option<Pending>>,
+    /// One folder is made at a time, so a request sent twice makes one disk.
+    completing: tokio::sync::Mutex<()>,
     lost: Mutex<HashSet<String>>,
 }
 
@@ -356,6 +371,14 @@ fn valid_file_name(name: &str) -> bool {
         && !matches!(name, "." | "..")
 }
 
+fn disk_name(name: &str) -> Result<(), ApiFailure> {
+    if plain(name, MAX_NAME) && valid_file_name(name) {
+        Ok(())
+    } else {
+        Err(ApiFailure::bad("cloud_name"))
+    }
+}
+
 fn validate(request: &CloudRequest) -> Result<(), ApiFailure> {
     let client = |id: &str, secret: &str| {
         if token_like(id, 200) && token_like(secret, 200) {
@@ -375,11 +398,10 @@ fn validate(request: &CloudRequest) -> Result<(), ApiFailure> {
                 client_secret,
                 ..
             } => {
-                if !plain(name, MAX_NAME) || !valid_file_name(name) {
-                    return Err(ApiFailure::bad("cloud_name"));
-                }
+                name.as_deref().map_or(Ok(()), disk_name)?;
                 client(client_id, client_secret)
             }
+            CloudRequest::CloudFolder { name } => disk_name(name),
             _ => Ok(()),
         };
     };
@@ -399,9 +421,8 @@ fn validate(request: &CloudRequest) -> Result<(), ApiFailure> {
         CloudRequest::CloudChange {
             name, upload_limit, ..
         } => {
-            if !plain(name, MAX_NAME) || !valid_file_name(name) {
-                Err(ApiFailure::bad("cloud_name"))
-            } else if upload_limit.is_some_and(|limit| !(1..=10_000_000).contains(&limit)) {
+            disk_name(name)?;
+            if upload_limit.is_some_and(|limit| !(1..=10_000_000).contains(&limit)) {
                 Err(ApiFailure::bad("invalid upload limit"))
             } else {
                 Ok(())
@@ -503,13 +524,7 @@ impl Cloud {
                 client_secret,
                 provider: CloudProvider::GoogleDrive,
             } => {
-                let known = self.rows().await?;
-                if known.len() as i64 >= MAX_DISKS {
-                    return Err(ApiFailure::bad("cloud_too_many"));
-                }
-                if known.iter().any(|disk| disk.name == name) {
-                    return Err(ApiFailure::bad("cloud_name_taken"));
-                }
+                self.room_for(name.as_deref()).await?;
                 self.authorize(None, name, client_id, client_secret).await?;
             }
             CloudRequest::CloudReconnect {
@@ -525,10 +540,19 @@ impl Cloud {
                         (secret.client_id, secret.client_secret)
                     }
                 };
-                self.authorize(Some(id), known.name, client_id, client_secret)
+                self.authorize(Some(id), Some(known.name), client_id, client_secret)
                     .await?;
             }
-            CloudRequest::CloudCancel {} => *locked(&self.shared.pending) = None,
+            CloudRequest::CloudFolder { name } => {
+                self.room_for(Some(&name)).await?;
+                self.complete(&name).await?;
+            }
+            CloudRequest::CloudCancel {} => {
+                let left = locked(&self.shared.pending).take();
+                if let Some(secret) = left.and_then(|pending| pending.granted) {
+                    self.withdraw(&secret, None).await?;
+                }
+            }
             CloudRequest::CloudChange {
                 id,
                 name,
@@ -553,10 +577,46 @@ impl Cloud {
         self.list().await
     }
 
+    async fn room_for(&self, name: Option<&str>) -> Result<(), ApiFailure> {
+        let known = self.rows().await?;
+        if known.len() as i64 >= MAX_DISKS {
+            return Err(ApiFailure::bad("cloud_too_many"));
+        }
+        if known.iter().any(|disk| Some(disk.name.as_str()) == name) {
+            return Err(ApiFailure::bad("cloud_name_taken"));
+        }
+        Ok(())
+    }
+
+    /// Makes the folder with an access of its own, since the person may take longer to name it than
+    /// the first one lasts. A failure leaves the disk waiting, so the name can be sent again.
+    async fn complete(&self, name: &str) -> Result<(), Failure> {
+        let _one = self.shared.completing.lock().await;
+        let (number, secret) = locked(&self.shared.pending)
+            .as_ref()
+            .and_then(|pending| Some((pending.number, pending.granted.clone()?)))
+            .ok_or(Failure::Expired)?;
+        let client = Client {
+            id: &secret.client_id,
+            secret: &secret.client_secret,
+        };
+        let tokens = self
+            .google()
+            .await?
+            .refresh(client, &secret.refresh_token)
+            .await?;
+        self.settle(None, name, secret, &tokens).await?;
+        let mut pending = locked(&self.shared.pending);
+        if pending.as_ref().is_some_and(|now| now.number == number) {
+            *pending = None;
+        }
+        Ok(())
+    }
+
     async fn authorize(
         &self,
         id: Option<String>,
-        name: String,
+        name: Option<String>,
         client_id: String,
         client_secret: String,
     ) -> Result<(), Failure> {
@@ -574,12 +634,14 @@ impl Cloud {
                 number,
                 view: CloudPending {
                     id: id.clone(),
-                    name: name.clone(),
+                    name: name.clone().unwrap_or_default(),
                     code: device.user_code.clone(),
                     address: device.verification_url.clone(),
                     expires_at: now_ms() + (device.expires_in.min(3600) * 1000) as i64,
+                    authorized: false,
                     error: None,
                 },
+                granted: None,
             });
             number
         };
@@ -590,11 +652,17 @@ impl Cloud {
         };
         let cloud = self.clone();
         tokio::spawn(async move {
-            let outcome = cloud.follow(number, id, &name, secret, &device).await;
+            let outcome = cloud.follow(number, id, name, secret, &device).await;
             let mut pending = locked(&cloud.shared.pending);
             if pending.as_ref().is_some_and(|now| now.number == number) {
                 match outcome {
-                    Ok(()) => *pending = None,
+                    Ok(None) => *pending = None,
+                    Ok(Some(secret)) => {
+                        if let Some(pending) = pending.as_mut() {
+                            pending.view.authorized = true;
+                            pending.granted = Some(secret);
+                        }
+                    }
                     Err(code) => {
                         if let Some(pending) = pending.as_mut() {
                             pending.view.error = Some(code.to_owned());
@@ -612,25 +680,25 @@ impl Cloud {
             .is_none_or(|pending| pending.number != number)
     }
 
+    /// Waits for the person. Gives back the credentials when the disk still needs a folder.
     async fn follow(
         &self,
         number: u64,
         id: Option<String>,
-        name: &str,
+        name: Option<String>,
         mut secret: Secret,
         device: &google::Device,
-    ) -> Result<(), &'static str> {
-        const EXPIRED: &str = "cloud_expired";
+    ) -> Result<Option<Secret>, &'static str> {
         let google = self.google().await.map_err(Failure::code)?;
         let until = Instant::now() + Duration::from_secs(device.expires_in.min(3600));
         let mut interval = Duration::from_secs(device.interval);
         let tokens = loop {
             tokio::time::sleep(interval).await;
             if self.dropped(number) {
-                return Ok(());
+                return Ok(None);
             }
             if Instant::now() >= until {
-                return Err(EXPIRED);
+                return Err(Failure::Expired.code());
             }
             let client = Client {
                 id: &secret.client_id,
@@ -639,21 +707,25 @@ impl Cloud {
             match google.poll(client, &device.device_code).await {
                 Ok(Poll::Granted(tokens)) => break tokens,
                 Ok(Poll::Denied) => return Err("cloud_denied"),
-                Ok(Poll::Expired) => return Err(EXPIRED),
+                Ok(Poll::Expired) => return Err(Failure::Expired.code()),
                 Ok(Poll::Slower) => interval += Duration::from_secs(5),
                 Ok(Poll::Waiting) | Err(Failure::Offline) => {}
                 Err(failure) => return Err(failure.code()),
             }
         };
         if self.dropped(number) {
-            return Ok(());
+            return Ok(None);
         }
         secret.refresh_token = tokens
             .refresh_token
             .clone()
             .ok_or(Failure::Unauthorized.code())?;
-        self.settle(id, name, secret, &tokens)
+        let Some(name) = name else {
+            return Ok(Some(secret));
+        };
+        self.settle(id, &name, secret, &tokens)
             .await
+            .map(|()| None)
             .map_err(Failure::code)
     }
 
@@ -700,9 +772,24 @@ impl Cloud {
         Ok(())
     }
 
-    /// Its files go first, while the access still works, and a failure there keeps the disk. The
-    /// access is withdrawn only when no other disk uses the same client, since Google withdraws it
-    /// for all.
+    /// Withdraws an access unless a disk other than `leaving` uses the same client, since Google
+    /// withdraws it for all.
+    async fn withdraw(&self, secret: &Secret, leaving: Option<&str>) -> Result<(), ApiFailure> {
+        for other in self.rows().await? {
+            if Some(other.id.as_str()) != leaving
+                && self
+                    .secret(&other.id)
+                    .await
+                    .is_some_and(|other| other.client_id == secret.client_id)
+            {
+                return Ok(());
+            }
+        }
+        let _ = self.google().await?.revoke(&secret.refresh_token).await;
+        Ok(())
+    }
+
+    /// Its files go first, while the access still works, and a failure there keeps the disk.
     async fn forget(&self, id: &str, trash_files: bool) -> Result<(), ApiFailure> {
         let known = self.known(id).await?;
         if trash_files {
@@ -718,16 +805,7 @@ impl Cloud {
             }
         }
         if let Some(secret) = self.secret(id).await {
-            let mut shared = false;
-            for other in self.rows().await?.iter().filter(|other| other.id != id) {
-                shared |= self
-                    .secret(&other.id)
-                    .await
-                    .is_some_and(|other| other.client_id == secret.client_id);
-            }
-            if !shared {
-                let _ = self.google().await?.revoke(&secret.refresh_token).await;
-            }
+            self.withdraw(&secret, Some(id)).await?;
         }
         self.vault.forget(id).await?;
         sqlx::query("DELETE FROM cloud_disks WHERE id = ?")

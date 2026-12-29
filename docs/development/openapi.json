@@ -6726,7 +6726,7 @@
       "CloudPending": {
         "type": "object",
         "description": "An authorization under way, with the code the person types on the page of the service.",
-        "required": ["name", "code", "address", "expiresAt"],
+        "required": ["name", "code", "address", "expiresAt", "authorized"],
         "properties": {
           "id": {
             "type": ["string", "null"],
@@ -6746,6 +6746,10 @@
             "format": "int64",
             "description": "Unix milliseconds."
           },
+          "authorized": {
+            "type": "boolean",
+            "description": "The account let the NAS in, and the new disk waits for the name of its folder."
+          },
           "error": {
             "type": ["string", "null"],
             "description": "Why it stopped, `cloud_denied`, `cloud_expired` or the code of a failure."
@@ -6760,11 +6764,11 @@
         "oneOf": [
           {
             "type": "object",
-            "description": "Starts the connection of a new disk with the client the owner registered.",
-            "required": ["name", "provider", "clientId", "clientSecret", "op"],
+            "description": "Starts the connection of a new disk with the client the owner registered. Without a name the\nfolder is made afterwards, with `cloudFolder`.",
+            "required": ["provider", "clientId", "clientSecret", "op"],
             "properties": {
               "name": {
-                "type": "string"
+                "type": ["string", "null"]
               },
               "provider": {
                 "$ref": "#/components/schemas/CloudProvider"
@@ -6798,6 +6802,20 @@
               "op": {
                 "type": "string",
                 "enum": ["cloudReconnect"]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Makes the folder of the disk just authorized, which completes its connection.",
+            "required": ["name", "op"],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "op": {
+                "type": "string",
+                "enum": ["cloudFolder"]
               }
             }
           },

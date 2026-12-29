@@ -10,10 +10,26 @@ fn folder(name: &str) -> PathBuf {
 
 fn connect(name: &str) -> CloudRequest {
     CloudRequest::CloudConnect {
-        name: name.to_owned(),
+        name: Some(name.to_owned()),
         provider: CloudProvider::GoogleDrive,
         client_id: "client.apps".to_owned(),
         client_secret: "client-secret".to_owned(),
+    }
+}
+
+/// The connection that names its folder only once the account let the NAS in.
+fn sign_in() -> CloudRequest {
+    CloudRequest::CloudConnect {
+        name: None,
+        provider: CloudProvider::GoogleDrive,
+        client_id: "client.apps".to_owned(),
+        client_secret: "client-secret".to_owned(),
+    }
+}
+
+fn make_folder(name: &str) -> CloudRequest {
+    CloudRequest::CloudFolder {
+        name: name.to_owned(),
     }
 }
 
@@ -23,7 +39,7 @@ async fn settled(cloud: &Cloud) -> CloudDisks {
         if disks
             .pending
             .as_ref()
-            .is_none_or(|pending| pending.error.is_some())
+            .is_none_or(|pending| pending.authorized || pending.error.is_some())
         {
             return disks;
         }
@@ -126,6 +142,72 @@ async fn the_credentials_stay_private_and_open_the_disk_after_a_restart() {
 }
 
 #[tokio::test]
+async fn the_folder_is_made_after_the_account_lets_the_nas_in() {
+    let (fake, folder) = (Fake::start().await, folder("later"));
+    let cloud = fake.cloud(folder.clone()).await;
+    assert_eq!(
+        code(cloud.request(make_folder("Backup")).await),
+        "cloud_expired"
+    );
+
+    cloud.request(sign_in()).await.expect("started");
+    let waiting = settled(&cloud).await;
+    let pending = waiting.pending.as_ref().expect("pending");
+    assert!(pending.authorized && pending.error.is_none() && pending.name.is_empty());
+    assert!(waiting.disks.is_empty() && fake.names().is_empty());
+    let told = serde_json::to_string(&waiting).expect("json");
+    assert!(!told.contains("secret") && !told.contains("refresh"));
+
+    assert_eq!(code(cloud.request(make_folder("a/b")).await), "cloud_name");
+    fake.drive().refusals = vec![(403, "forbidden")];
+    assert_eq!(
+        code(cloud.request(make_folder("Backup")).await),
+        "cloud_refused"
+    );
+    assert!(cloud.list().await.expect("disks").pending.is_some());
+
+    let (one, two) = tokio::join!(
+        cloud.request(make_folder("Backup")),
+        cloud.request(make_folder("Backup"))
+    );
+    assert!(
+        one.is_ok() != two.is_ok(),
+        "a request sent twice makes one disk"
+    );
+    let disks = cloud.list().await.expect("disks");
+    assert_eq!(disks.pending, None);
+    assert_eq!(disks.disks.len(), 1);
+    assert_eq!(fake.names(), ["Backup"]);
+    assert!(cloud.usage(&disks.disks[0].id).await.is_ok());
+
+    cloud.request(sign_in()).await.expect("started");
+    settled(&cloud).await;
+    assert_eq!(
+        code(cloud.request(make_folder("Backup")).await),
+        "cloud_name_taken"
+    );
+    let cancel = CloudRequest::CloudCancel {};
+    cloud.request(cancel).await.expect("given up");
+    assert!(fake.drive().revoked.is_empty(), "the other disk uses it");
+    std::fs::remove_dir_all(folder).expect("removed");
+}
+
+#[tokio::test]
+async fn an_access_given_up_before_its_folder_is_withdrawn() {
+    let fake = Fake::start().await;
+    let cloud = fake.cloud(folder("given-up")).await;
+    cloud.request(sign_in()).await.expect("started");
+    settled(&cloud).await;
+    let left = cloud
+        .request(CloudRequest::CloudCancel {})
+        .await
+        .expect("given up");
+    assert_eq!(left.pending, None);
+    assert_eq!(fake.drive().revoked, ["refresh"]);
+    assert!(fake.names().is_empty());
+}
+
+#[tokio::test]
 async fn an_authorization_denied_or_expired_says_why() {
     for (reason, expected) in [
         ("access_denied", "cloud_denied"),
@@ -180,7 +262,7 @@ async fn wrong_requests_are_refused_before_they_leave() {
         );
     }
     let with = |client_id: &str, client_secret: &str| CloudRequest::CloudConnect {
-        name: "Drive".to_owned(),
+        name: Some("Drive".to_owned()),
         provider: CloudProvider::GoogleDrive,
         client_id: client_id.to_owned(),
         client_secret: client_secret.to_owned(),

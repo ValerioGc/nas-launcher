@@ -2121,6 +2121,8 @@ export interface components {
        * @description Unix milliseconds.
        */
       expiresAt: number;
+      /** @description The account let the NAS in, and the new disk waits for the name of its folder. */
+      authorized: boolean;
       /** @description Why it stopped, `cloud_denied`, `cloud_expired` or the code of a failure. */
       error?: string | null;
     };
@@ -2129,7 +2131,7 @@ export interface components {
     /** @description What the disk manager asks. */
     CloudRequest:
       | {
-          name: string;
+          name?: string | null;
           provider: components['schemas']['CloudProvider'];
           clientId: string;
           clientSecret: string;
@@ -2142,6 +2144,11 @@ export interface components {
           clientSecret?: string | null;
           /** @enum {string} */
           op: 'cloudReconnect';
+        }
+      | {
+          name: string;
+          /** @enum {string} */
+          op: 'cloudFolder';
         }
       | {
           /** @enum {string} */

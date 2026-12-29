@@ -2,6 +2,7 @@
 //! pauses and cancellations asked for.
 
 use crate::{
+    apps::services::cipher,
     http::error::ApiFailure,
     services::notifications::{self, Notice, Tone},
     utils::now_ms,
@@ -282,11 +283,13 @@ async fn update_with_notification(
         } else if saved.source == "nas-disk-manager" && saved.id == "initialize-storage" {
             notice = notice.log(operation_log("initialize-storage.log"));
         } else {
+            let unit = (saved.source == cipher::APP && saved.id == cipher::INSTALL_TASK)
+                .then_some(cipher::INSTALL_UNIT);
             notice = notice
                 .detail(
                     &format!("task-{}-{}", saved.source, saved.id),
                     &saved.detail,
-                    None,
+                    unit,
                 )
                 .await;
         }

@@ -20,6 +20,7 @@ const NETWORK_OPERATIONS = new Set([
 ]);
 const CLOUD_OPERATIONS = new Set([
   'cloudConnect',
+  'cloudFolder',
   'cloudReconnect',
   'cloudCancel',
   'cloudChange',
