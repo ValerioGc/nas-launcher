@@ -1,3 +1,4 @@
+pub mod app_settings;
 pub mod background;
 pub mod caches;
 pub mod cleanup;

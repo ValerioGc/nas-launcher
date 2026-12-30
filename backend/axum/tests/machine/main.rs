@@ -2,6 +2,7 @@ mod antivirus;
 mod apps;
 mod binary;
 mod cipher;
+mod config;
 mod mail;
 mod manager;
 mod packages;

@@ -59,6 +59,7 @@ pub const CATALOGUE: &[(&str, &str)] = &[
     ("iconic", "github"),
     ("worker", "github"),
     ("updated", "github"),
+    ("keeper", "github"),
     ("nas-antivirus", "github"),
 ];
 

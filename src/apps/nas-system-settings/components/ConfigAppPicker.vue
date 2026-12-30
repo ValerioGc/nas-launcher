@@ -4,20 +4,33 @@ import { computed } from 'vue';
 import { t } from '@/i18n';
 import { useAppsStore } from '@/stores/appsStore';
 
+import CommonSwitch from '@/components/commons/CommonSwitch.vue';
+
 interface Props {
+  /** The applications that can be chosen. */
   exportable: readonly string[];
+  /** Lists those only, installed or not, as for the applications inside a file. */
+  only?: boolean;
   disabled?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), { disabled: false });
+const props = withDefaults(defineProps<Props>(), { only: false, disabled: false });
 
 const selected = defineModel<string[]>({ required: true });
 
 const apps = useAppsStore();
 
+const listed = computed(() =>
+  props.only
+    ? props.exportable.map((id) => ({
+        id,
+        name: apps.apps.find((app) => app.id === id)?.name ?? id,
+      }))
+    : apps.apps,
+);
 const rows = computed(() =>
-  apps.apps
-    .map((app) => ({ id: app.id, name: app.name, exportable: props.exportable.includes(app.id) }))
+  listed.value
+    .map(({ id, name }) => ({ id, name, exportable: props.exportable.includes(id) }))
     .sort(
       (left, right) =>
         Number(right.exportable) - Number(left.exportable) || left.name.localeCompare(right.name),
@@ -35,21 +48,17 @@ function toggle(id: string, chosen: boolean) {
 <template>
   <fieldset class="config_app_picker" :disabled="disabled" data-testid="config_apps">
     <legend>{{ t('configApps') }}</legend>
-    <p class="muted">{{ t('configAppsNote') }}</p>
+    <p v-if="!only" class="muted">{{ t('configAppsNote') }}</p>
     <ul class="config_app_list">
       <li v-for="app in rows" :key="app.id">
-        <label :class="{ muted: !app.exportable }">
-          <input
-            type="checkbox"
-            :name="`config_app_${app.id}`"
-            :checked="selected.includes(app.id)"
-            :disabled="!app.exportable"
-            :data-testid="`config_app_${app.id}`"
-            @change="toggle(app.id, ($event.target as HTMLInputElement).checked)"
-          />
-          <span class="config_app_name">{{ app.name }}</span>
-          <small v-if="!app.exportable">{{ t('configAppNoSettings') }}</small>
-        </label>
+        <CommonSwitch
+          :model-value="selected.includes(app.id)"
+          :label="app.name"
+          :disabled="disabled || !app.exportable"
+          :testid="`config_app_${app.id}`"
+          @update:model-value="toggle(app.id, $event)"
+        />
+        <small v-if="!app.exportable" class="muted">{{ t('configAppNoSettings') }}</small>
       </li>
     </ul>
   </fieldset>
@@ -83,7 +92,7 @@ function toggle(id: string, chosen: boolean) {
   overflow-y: auto;
   list-style: none;
 
-  label {
+  li {
     display: flex;
     align-items: center;
     gap: $space_2;
@@ -93,10 +102,6 @@ function toggle(id: string, chosen: boolean) {
   small {
     margin-left: auto;
   }
-}
-
-.config_app_name {
-  @extend %truncated_text;
 }
 
 </style>

@@ -2202,6 +2202,10 @@ export interface components {
       /** @description Optional desktop settings omitted by version 1 exports, preserving the current desktop. */
       desktop?: components['schemas']['DesktopEntry'][] | null;
       apps?: components['schemas']['AppsConfig'];
+      /** @description The settings the other chosen applications gave, each under its identifier. */
+      appSettings?: {
+        [key: string]: Record<string, never>;
+      };
     };
     Connection: {
       kind: components['schemas']['LinkKind'];

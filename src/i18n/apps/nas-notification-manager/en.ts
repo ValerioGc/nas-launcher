@@ -146,6 +146,9 @@ export default {
   notice_settingsSaved_message: 'The {section} settings were updated.',
   notice_configAppMissing_title: 'Application not available',
   notice_configAppMissing_message: '{app} is in the configuration but not in the catalogue.',
+  notice_configAppSettingsFailed_title: 'Application settings not imported',
+  notice_configAppSettingsFailed_message:
+    'The settings of {app} in the configuration were not applied.',
   notice_configImported_title: 'Configuration imported',
   notice_configImported_message: 'NAS settings replaced with those of the imported file.',
   notice_launcherUpdateAvailable_title: 'Launcher update available',

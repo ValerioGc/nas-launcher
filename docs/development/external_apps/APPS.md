@@ -179,6 +179,14 @@ A trash is declared apart, as `trash` version 1 with an endpoint under `/interna
 `trash`. Never declare as a cache what cannot be made again: settings, databases of the user's data, the
 state a rule depends on.
 
+An application whose settings belong in the exported configuration of the NAS declares `config`
+version 1 with an endpoint under `/internal/` (nas-backup-manager uses `/internal/config`). `GET`
+answers the settings as a JSON object, `POST` takes the same object back and answers `2xx`. The user
+chooses the applications at the export and at the import, and an application installed by the import
+receives its settings once installed. Never put passwords, keys or tokens in the answer, since the
+file can be saved in clear, and check what comes back as any other input. All the settings together
+stay within 1 MB.
+
 Everything under `/internal/` is for the launcher only: the proxy answers 403 to a browser asking
 for it. Put your interface on one side of that line and the services you offer the launcher on the
 other.

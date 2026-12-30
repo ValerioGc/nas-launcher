@@ -228,10 +228,10 @@ describe('ConfigTransferModal', () => {
     const wrapper = mountModal('export');
     await flushPromises();
 
-    const terminal = byTestId('config_app_nas-system-terminal') as HTMLInputElement;
-    const explorer = byTestId('config_app_nas-file-manager') as HTMLInputElement;
+    const terminal = byTestId('config_app_nas-system-terminal_input') as HTMLInputElement;
+    const explorer = byTestId('config_app_nas-file-manager_input') as HTMLInputElement;
     expect(explorer.disabled).toBe(true);
-    expect(explorer.closest('label')?.textContent).toContain('Nessuna impostazione da esportare');
+    expect(explorer.closest('li')?.textContent).toContain('Nessuna impostazione da esportare');
     terminal.click();
     await flushPromises();
     await confirm('long enough');
@@ -248,7 +248,7 @@ describe('ConfigTransferModal', () => {
     const wrapper = mountModal('export');
     await flushPromises();
 
-    const terminal = byTestId('config_app_nas-system-terminal') as HTMLInputElement;
+    const terminal = byTestId('config_app_nas-system-terminal_input') as HTMLInputElement;
     terminal.click();
     await flushPromises();
     terminal.click();
@@ -260,12 +260,57 @@ describe('ConfigTransferModal', () => {
     wrapper.unmount();
   });
 
-  it('lists no application to choose when importing', async () => {
+  it('offers the applications inside a file and imports the chosen ones only', async () => {
+    const reload = vi.fn();
+    vi.stubGlobal('location', { reload });
     const wrapper = mountModal('import');
     await flushPromises();
-
     expect(byTestId('config_apps')).toBeNull();
     expect(request).not.toHaveBeenCalledWith('/system/config/apps');
+
+    const apps = { 'nas-system-terminal': { shell: 'bash' } };
+    const appSettings = { 'nas-backup-manager': { rules: [] } };
+    const full = { ...config, apps, appSettings };
+    await choose(await exported({ config: full, signIn: null }));
+    // An application still to be installed shows under its identifier.
+    expect(byTestId('config_apps')?.textContent).toContain('nas-backup-manager');
+    expect(byTestId('config_app_nas-file-manager')).toBeNull();
+    (byTestId('config_app_nas-system-terminal_input') as HTMLInputElement).click();
+    await confirm('long enough');
+    await vi.waitFor(() => expect(reload).toHaveBeenCalled());
+
+    const [, sent] = vi.mocked(request).mock.calls.find(([path]) => path === '/system/config')!;
+    expect(JSON.parse(String(sent?.body))).toEqual({ ...config, apps: {}, appSettings });
+    expect(saveSignInPolicy).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
+  it('opens an encrypted file with its password before asking what to import', async () => {
+    const reload = vi.fn();
+    vi.stubGlobal('location', { reload });
+    const wrapper = mountModal('import');
+    await flushPromises();
+    const full = { ...config, appSettings: { 'nas-backup-manager': { rules: [] } } };
+    await choose(await exported({ config: full, signIn: null }, 'for the file'));
+    expect(byTestId('config_apps')).toBeNull();
+
+    const enter = async (password: string) => {
+      type('config_file_password', password);
+      byTestId('config_file_password')?.dispatchEvent(new Event('change'));
+    };
+    await enter('another one');
+    await vi.waitFor(() => expect(byTestId('config_failed')).not.toBeNull());
+    expect(byTestId('config_apps')).toBeNull();
+
+    // Confirmed at once, it stops at the list instead of importing what was never shown.
+    await confirm('long enough', 'for the file');
+    await vi.waitFor(() => expect(byTestId('config_apps')).not.toBeNull());
+    expect(configCalls()).toEqual([]);
+    await enter('for the file');
+    await vi.waitFor(() => expect(byTestId('config_apps')).not.toBeNull());
+    await confirm('long enough');
+    await vi.waitFor(() => expect(reload).toHaveBeenCalled());
+    expect(configCalls()).toHaveLength(1);
     wrapper.unmount();
   });
 });

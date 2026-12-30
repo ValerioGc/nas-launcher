@@ -10,7 +10,7 @@ use crate::{
     apps::services::antivirus,
     http::error::ApiFailure,
     services::{
-        database, desktop, grants, lifecycle, mail_events, manifest,
+        app_settings, database, desktop, grants, lifecycle, mail_events, manifest,
         notifications::{self, Notice, Tone},
         packages::catalogue::CatalogueApp,
         registry, shares, sync_ports, system_packages,
@@ -215,7 +215,11 @@ pub async fn start_install(db: &SqlitePool, id: &str) -> Result<String, ApiFailu
         if let Err(reason) = &outcome {
             trace(&log, &format!("FAILED\n{reason}")).await;
         }
+        let installed = outcome.is_ok();
         finish(&pool, &running, &app, outcome, context).await;
+        if installed {
+            app_settings::installed(&pool, &app.id).await;
+        }
     });
     Ok(task)
 }

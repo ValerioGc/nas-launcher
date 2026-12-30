@@ -12,6 +12,7 @@ use crate::{
     },
     http::error::ApiFailure,
     services::{
+        app_settings::{self, AppSettings},
         desktop::{self, ShortcutKind},
         notifications::{self, Notice, Tone},
         packages::catalogue::{self, Catalogue, CatalogueApp},
@@ -36,7 +37,8 @@ const MAX_INSTALLED: usize = 128;
 const APP_MANAGER: &str = "nas-app-manager";
 const NOTIFICATIONS: &str = "nas-notification-manager";
 const TERMINAL: &str = "nas-system-terminal";
-/// The applications whose settings can go in the file. The others keep none on the NAS yet.
+/// The applications whose settings the launcher keeps. The others give their own, see
+/// `app_settings`.
 pub const EXPORTABLE: [&str; 3] = [APP_MANAGER, NOTIFICATIONS, TERMINAL];
 
 /// The general settings without the name of the NAS, which stays the one of the machine.
@@ -145,16 +147,28 @@ pub struct Config {
     pub desktop: Option<Vec<DesktopEntry>>,
     #[serde(default)]
     pub apps: AppsConfig,
+    /// The settings the other chosen applications gave, each under its identifier.
+    #[serde(default, skip_serializing_if = "AppSettings::is_empty")]
+    #[schema(value_type = std::collections::BTreeMap<String, Object>)]
+    pub app_settings: AppSettings,
 }
 
-fn chosen(wanted: &[String]) -> Result<HashSet<&str>, ApiFailure> {
+/// Every application whose settings can go in the file.
+pub async fn exportable() -> Vec<String> {
+    EXPORTABLE
+        .iter()
+        .map(|id| (*id).to_owned())
+        .chain(app_settings::holders().await)
+        .collect()
+}
+
+fn chosen<'a>(wanted: &'a [String], exportable: &[String]) -> Result<HashSet<&'a str>, ApiFailure> {
     wanted
         .iter()
         .map(|id| {
-            EXPORTABLE
-                .iter()
-                .find(|exportable| **exportable == id.as_str())
-                .copied()
+            exportable
+                .contains(id)
+                .then_some(id.as_str())
                 .ok_or_else(|| ApiFailure::bad(format!("{id} has no settings to export")))
         })
         .collect()
@@ -176,8 +190,7 @@ async fn export_app_manager(db: &SqlitePool) -> Result<AppManagerConfig, ApiFail
     })
 }
 
-async fn export_apps(db: &SqlitePool, wanted: &[String]) -> Result<AppsConfig, ApiFailure> {
-    let chosen = chosen(wanted)?;
+async fn export_apps(db: &SqlitePool, chosen: &HashSet<&str>) -> Result<AppsConfig, ApiFailure> {
     let mut apps = AppsConfig::default();
     if chosen.contains(APP_MANAGER) {
         apps.app_manager = Some(export_app_manager(db).await?);
@@ -193,7 +206,13 @@ async fn export_apps(db: &SqlitePool, wanted: &[String]) -> Result<AppsConfig, A
 }
 
 pub async fn export(db: &SqlitePool, apps: &[String]) -> Result<Config, ApiFailure> {
-    let apps = export_apps(db, apps).await?;
+    let chosen = chosen(apps, &exportable().await)?;
+    let apps = export_apps(db, &chosen).await?;
+    let external: Vec<&str> = chosen
+        .into_iter()
+        .filter(|id| !EXPORTABLE.contains(id))
+        .collect();
+    let app_settings = app_settings::export(&external).await?;
     let general = super::load_general(db).await?;
     Ok(Config {
         format: FORMAT.to_owned(),
@@ -241,6 +260,7 @@ pub async fn export(db: &SqlitePool, apps: &[String]) -> Result<Config, ApiFailu
                 .collect(),
         ),
         apps,
+        app_settings,
     })
 }
 
@@ -334,6 +354,7 @@ fn validate(config: &Config, name: String) -> Result<Checked, ApiFailure> {
     if let Some(settings) = &config.apps.terminal {
         settings.validate()?;
     }
+    app_settings::validate(&config.app_settings)?;
     let catalogue = match &config.apps.app_manager {
         Some(manager) => checked_app_manager(manager)?,
         None => None,
@@ -463,11 +484,7 @@ pub fn plan(present: &[String], wanted: &[InstalledApp], entries: &[CatalogueApp
     plan
 }
 
-async fn match_installed(db: &SqlitePool, wanted: &[InstalledApp], present: &[String]) {
-    if !utils::is_real(Mode::Packages) {
-        return;
-    }
-    let plan = plan(present, wanted, &catalogue::read(db).await);
+async fn match_installed(db: &SqlitePool, plan: Plan) {
     for id in plan.remove {
         if let Err(failure) = nas_app_manager::uninstall(db, id.clone(), false).await {
             eprintln!("{id} was not removed by the import: {}", failure.1);
@@ -504,9 +521,20 @@ pub async fn import(db: &SqlitePool, config: Config) -> Result<Config, ApiFailur
 
     super::apply_screen(config.power.screen_off_minutes).await;
     schedule::rules_changed();
-    if let Some(manager) = &config.apps.app_manager {
-        match_installed(db, &manager.installed, &present).await;
-    }
+    let plan = match &config.apps.app_manager {
+        Some(manager) if utils::is_real(Mode::Packages) => {
+            plan(&present, &manager.installed, &catalogue::read(db).await)
+        }
+        _ => Plan::default(),
+    };
+    let (waiting, ready) = config
+        .app_settings
+        .clone()
+        .into_iter()
+        .partition(|(id, _)| plan.install.contains(id));
+    app_settings::wait(db, &waiting).await?;
+    match_installed(db, plan).await;
+    app_settings::deliver(db, ready).await;
     notifications::record(
         db,
         "nas-system-settings",

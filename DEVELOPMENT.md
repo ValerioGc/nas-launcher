@@ -200,10 +200,15 @@ Exports include general settings without NAS name, access settings and allowed a
 power scheduling, widget polling, and desktop state. They exclude networking, hostname, account,
 and token. Selected application sections are identified by their application IDs through
 `GET /api/system/config?apps=<id>,<id>`. `config::EXPORTABLE` defines supported sections, and
-`GET /api/system/config/apps` lists them. Terminal, notifications, and App Manager are currently
-supported; App Manager includes its saved catalog and installed-application list. Unsupported
-sections remain disabled. Backup rules are not stored there, and Explorer preferences are local
-to the browser.
+`GET /api/system/config/apps` lists them. The launcher keeps those of Terminal, notifications, and
+App Manager, which includes its saved catalog and installed-application list. The others are asked
+of the installed applications that declare the `config` capability, such as the rules of
+nas-backup-manager, and travel in `appSettings`. Applications without settings remain disabled.
+
+`services/app_settings.rs` hands `appSettings` back at the import. Those of an application the
+import installs wait in the settings section `waitingAppSettings` until its installation ends, and
+an application that cannot take them leaves a notification. The import lists the applications
+inside the file, and the page sends the sections of the chosen ones only.
 
 Import validates all sections using their normal save rules before writing. One transaction
 replaces the configuration, then applies the scheduling. The allowed addresses wait for the next

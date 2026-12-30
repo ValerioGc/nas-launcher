@@ -7,7 +7,7 @@ use crate::{
     },
 };
 use axum::{
-    extract::{Query, State},
+    extract::{DefaultBodyLimit, Query, State},
     Json,
 };
 use serde::Deserialize;
@@ -29,8 +29,8 @@ struct ExportQuery {
     path = "/system/config/apps",
     responses((status = OK, body = Vec<String>))
 )]
-async fn exportable() -> Json<Vec<&'static str>> {
-    Json(config::EXPORTABLE.to_vec())
+async fn exportable() -> Json<Vec<String>> {
+    Json(config::exportable().await)
 }
 
 /// The configuration of the NAS, for the page to encrypt and save. The gateway checks the password
@@ -81,5 +81,7 @@ async fn import(
 pub fn routes() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(export, import))
+        // Room for the settings the applications give.
+        .layer(DefaultBodyLimit::max(2 * 1024 * 1024))
         .routes(routes!(exportable))
 }

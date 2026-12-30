@@ -33,17 +33,17 @@ describe('ConfigAppPicker', () => {
     });
     await flushPromises();
 
-    const names = wrapper.findAll('.config_app_name').map((name) => name.text());
+    const names = wrapper.findAll('.common_switch_label').map((name) => name.text());
     expect(names).toEqual(['Gestore applicazioni', 'Terminale', 'Explorer']);
-    expect(wrapper.get('[data-testid="config_app_nas-file-manager"]').attributes()).toHaveProperty(
-      'disabled',
-    );
+    expect(
+      wrapper.get('[data-testid="config_app_nas-file-manager_input"]').attributes(),
+    ).toHaveProperty('disabled');
 
-    await wrapper.get('[data-testid="config_app_nas-system-terminal"]').setValue(true);
-    await wrapper.get('[data-testid="config_app_nas-app-manager"]').setValue(true);
+    await wrapper.get('[data-testid="config_app_nas-system-terminal_input"]').setValue(true);
+    await wrapper.get('[data-testid="config_app_nas-app-manager_input"]').setValue(true);
     expect(wrapper.props('modelValue')).toEqual(['nas-system-terminal', 'nas-app-manager']);
 
-    await wrapper.get('[data-testid="config_app_nas-system-terminal"]').setValue(false);
+    await wrapper.get('[data-testid="config_app_nas-system-terminal_input"]').setValue(false);
     expect(wrapper.props('modelValue')).toEqual(['nas-app-manager']);
   });
 

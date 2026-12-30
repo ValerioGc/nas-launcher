@@ -1,4 +1,4 @@
-import type { ConfigContent } from './types/config';
+import type { ConfigContent, LauncherConfig } from './types/config';
 
 const FORMAT = 'nas-os-config-encrypted';
 const CLEAR_FORMAT = 'nas-os-config';
@@ -144,6 +144,25 @@ export async function readConfig(text: string, password = ''): Promise<ConfigCon
   return isRecord(file) && file.format === FORMAT
     ? decryptConfig(encrypted(file), password)
     : content(file);
+}
+
+const held = (settings: Record<string, unknown> | undefined) =>
+  Object.entries(settings ?? {}).filter(([, value]) => value !== null);
+
+/** The applications with settings in the file. */
+export function appsInside(config: LauncherConfig): string[] {
+  return [...held(config.apps), ...held(config.appSettings)].map(([id]) => id);
+}
+
+/** The configuration with the settings of those applications only. */
+export function withApps(config: LauncherConfig, chosen: string[]): LauncherConfig {
+  const kept = { ...config };
+  for (const field of ['apps', 'appSettings'] as const) {
+    if (config[field]) {
+      kept[field] = Object.fromEntries(held(config[field]).filter(([id]) => chosen.includes(id)));
+    }
+  }
+  return kept;
 }
 
 export function configFileName(now = new Date()) {

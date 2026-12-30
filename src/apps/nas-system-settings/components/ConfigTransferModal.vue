@@ -1,6 +1,6 @@
 <script setup lang="ts">
 
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, shallowRef } from 'vue';
 import { t } from '@/i18n';
 import { request } from '@/api/client';
 import {
@@ -9,7 +9,7 @@ import {
   saveSignInPolicy,
   signInPolicy,
 } from '@/api/gateway';
-import type { LauncherConfig } from '../types/config';
+import type { ConfigContent, LauncherConfig } from '../types/config';
 import fileIcon from '@/assets/icons/file.svg';
 
 import AlertBanner from '@/components/alerts/AlertBanner.vue';
@@ -19,10 +19,12 @@ import CommonModal from '@/components/commons/CommonModal.vue';
 import CommonPasswordInput from '@/components/commons/CommonPasswordInput.vue';
 import CommonSpinner from '@/components/commons/CommonSpinner.vue';
 import {
+  appsInside,
   isEncrypted,
   NotAConfigFile,
   readConfig,
   saveConfigFile,
+  withApps,
   WrongFilePassword,
   writeConfig,
 } from '../configFile';
@@ -43,6 +45,8 @@ const filePassword = ref('');
 const fileText = ref<string | null>(null);
 const fileName = ref('');
 const encrypted = ref(false);
+/** What the file holds, once it is open. */
+const content = shallowRef<ConfigContent | null>(null);
 const busy = ref(false);
 const failure = ref('');
 const saved = ref('');
@@ -63,9 +67,10 @@ const ready = computed(() => {
     return true;
   }
 
-  return fileText.value !== null && (!encrypted.value || filePassword.value !== '');
+  return content.value !== null || (fileText.value !== null && filePassword.value !== '');
 });
 
+const offersApps = computed(() => props.mode === 'export' || exportable.value.length > 0);
 const askFilePassword = computed(() => props.mode === 'export' || encrypted.value);
 
 const shown = computed({
@@ -87,9 +92,42 @@ function failed(error: unknown) {
   return passwordFailure(error);
 }
 
+function close() {
+  content.value = null;
+  exportable.value = [];
+  chosenApps.value = [];
+}
+
+/** Reads the file and offers the applications inside, all of them chosen. */
+async function openFile() {
+  const text = fileText.value;
+  const opened = await readConfig(text ?? '', filePassword.value);
+  if (text === fileText.value) {
+    content.value = opened;
+    exportable.value = appsInside(opened.config);
+    chosenApps.value = [...exportable.value];
+  }
+}
+
+/** Opens an encrypted file as soon as its password is entered. */
+async function filePasswordEntered() {
+  if (props.mode === 'export' || filePassword.value === '') {
+    return;
+  }
+  failure.value = '';
+  close();
+  try {
+    await openFile();
+  } catch (error) {
+    failure.value = failed(error);
+  }
+}
+
 async function chosen(event: Event) {
   failure.value = '';
   fileText.value = null;
+  filePassword.value = '';
+  close();
   encrypted.value = false;
   const chosenFile = (event.target as HTMLInputElement).files?.[0];
   fileName.value = chosenFile?.name ?? '';
@@ -100,6 +138,9 @@ async function chosen(event: Event) {
     const text = await chosenFile.text();
     encrypted.value = isEncrypted(text);
     fileText.value = text;
+    if (!encrypted.value) {
+      await openFile();
+    }
   } catch (error) {
     failure.value = failed(error);
   }
@@ -123,17 +164,27 @@ async function exportConfig() {
   saved.value = saveConfigFile(await writeConfig({ config, signIn }, filePassword.value));
 }
 
-async function importConfig(text: string) {
-  const content = await readConfig(text, filePassword.value);
+async function importConfig() {
+  if (!content.value) {
+    await openFile();
+    // The applications just listed are still to be chosen.
+    if (exportable.value.length) {
+      return;
+    }
+  }
+  if (!content.value) {
+    return;
+  }
+  const { config, signIn } = content.value;
   const code = await confirmPassword(password.value);
 
   await request<LauncherConfig>('/system/config', {
     method: 'POST',
-    body: JSON.stringify(content.config),
+    body: JSON.stringify(withApps(config, chosenApps.value)),
     headers: { [CONFIRMATION_HEADER]: code },
   });
-  if (content.signIn) {
-    await saveSignInPolicy(content.signIn);
+  if (signIn) {
+    await saveSignInPolicy(signIn);
   }
 
   globalThis.location.reload();
@@ -145,8 +196,8 @@ async function submit() {
   try {
     if (props.mode === 'export') {
       await exportConfig();
-    } else if (fileText.value !== null) {
-      await importConfig(fileText.value);
+    } else {
+      await importConfig();
     }
   } catch (error) {
     failure.value = failed(error);
@@ -206,10 +257,31 @@ async function submit() {
         <small id="config_file_note" class="muted">{{ t('configFileHint') }}</small>
       </div>
 
+      <div v-if="askFilePassword" class="config_field">
+        <label class="config_label" for="config_file_password">
+          {{ t(mode === 'export' ? 'filePasswordOptional' : 'filePassword') }}
+        </label>
+        <CommonPasswordInput
+          id="config_file_password"
+          v-model="filePassword"
+          :new-password="mode === 'export'"
+          :required="mode === 'import' && !content"
+          maxlength="128"
+          aria-describedby="config_file_password_note"
+          :disabled="busy"
+          data-testid="config_file_password"
+          @change="filePasswordEntered"
+        />
+        <small id="config_file_password_note" class="muted">
+          {{ t(mode === 'export' ? 'filePasswordExportNote' : 'filePasswordImportNote') }}
+        </small>
+      </div>
+
       <ConfigAppPicker
-        v-if="mode === 'export'"
+        v-if="offersApps"
         v-model="chosenApps"
         :exportable="exportable"
+        :only="mode === 'import'"
         :disabled="busy"
       />
 
@@ -226,25 +298,6 @@ async function submit() {
           data-testid="config_password"
         />
         <small id="config_password_note" class="muted">{{ t('configPasswordNote') }}</small>
-      </div>
-
-      <div v-if="askFilePassword" class="config_field">
-        <label class="config_label" for="config_file_password">
-          {{ t(mode === 'export' ? 'filePasswordOptional' : 'filePassword') }}
-        </label>
-        <CommonPasswordInput
-          id="config_file_password"
-          v-model="filePassword"
-          :new-password="mode === 'export'"
-          :required="mode === 'import'"
-          maxlength="128"
-          aria-describedby="config_file_password_note"
-          :disabled="busy"
-          data-testid="config_file_password"
-        />
-        <small id="config_file_password_note" class="muted">
-          {{ t(mode === 'export' ? 'filePasswordExportNote' : 'filePasswordImportNote') }}
-        </small>
       </div>
 
       <AlertBanner v-if="failure" tone="error" compact data-testid="config_failed">

@@ -27,9 +27,10 @@ pub enum Section {
     AutomaticCheck,
     AccessRestriction,
     AccessInForce,
+    WaitingAppSettings,
 }
 impl Section {
-    pub const ALL: [Section; 15] = [
+    pub const ALL: [Section; 16] = [
         Section::General,
         Section::Notifications,
         Section::Access,
@@ -45,6 +46,7 @@ impl Section {
         Section::AutomaticCheck,
         Section::AccessRestriction,
         Section::AccessInForce,
+        Section::WaitingAppSettings,
     ];
 
     pub fn id(self) -> &'static str {
@@ -64,6 +66,7 @@ impl Section {
             Section::AutomaticCheck => "automaticCheck",
             Section::AccessRestriction => "accessRestriction",
             Section::AccessInForce => "accessInForce",
+            Section::WaitingAppSettings => "waitingAppSettings",
         }
     }
 

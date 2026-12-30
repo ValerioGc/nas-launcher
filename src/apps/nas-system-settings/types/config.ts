@@ -16,7 +16,10 @@ export interface ConfigShortcut {
   name?: string | null;
 }
 
-/** `apps` holds the settings of the chosen applications under their identifiers. */
+/**
+ * `apps` and `appSettings` hold the settings of the chosen applications under their identifiers, the
+ * first those the launcher keeps, the second those the applications gave.
+ */
 export interface LauncherConfig {
   format: string;
   version: number;
@@ -30,6 +33,7 @@ export interface LauncherConfig {
   widgets: WidgetSettings;
   desktop?: ConfigShortcut[] | null;
   apps?: Record<string, unknown>;
+  appSettings?: Record<string, unknown>;
 }
 
 export interface ConfigContent {

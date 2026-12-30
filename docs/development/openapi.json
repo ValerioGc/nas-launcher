@@ -6976,6 +6976,16 @@
           },
           "apps": {
             "$ref": "#/components/schemas/AppsConfig"
+          },
+          "appSettings": {
+            "type": "object",
+            "description": "The settings the other chosen applications gave, each under its identifier.",
+            "additionalProperties": {
+              "type": "object"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
           }
         },
         "additionalProperties": false
